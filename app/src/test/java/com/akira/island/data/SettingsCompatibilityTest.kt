@@ -9,6 +9,26 @@ import org.junit.Test
 class SettingsCompatibilityTest {
     private val json = Json { ignoreUnknownKeys = true }
 
+    @Test fun switchingToChinesePreservesSettingsFromTheUpstreamRelease() {
+        val upstream = """{
+            "layoutVersion": 5, "width": 128, "height": 32, "fineOffsetY": 173,
+            "language": "EN", "cardAlarm": false, "noticeDelayMs": 350,
+            "quickActions": ["TIMER", "DND"], "lastSeenVersion": "1.7.4"
+        }"""
+        val restored = json.decodeIslandSettings(upstream)
+        assertEquals(128, restored.width)
+        assertEquals(32, restored.height)
+        assertEquals(17.3f, restored.topOffsetDp, 0f)
+        assertEquals(AppLanguage.EN, restored.language)
+        assertFalse(restored.cardAlarm)
+        assertEquals(350, restored.noticeDelayMs)
+        assertEquals(listOf(QuickAction.TIMER, QuickAction.DND), restored.quickActions)
+
+        val updated = json.decodeIslandSettings(json.encodeToString(restored.copy(language = AppLanguage.ZH)))
+        assertEquals(AppLanguage.ZH, updated.language)
+        assertEquals(restored, updated.copy(language = restored.language))
+    }
+
     @Test fun previousSettingsKeepUserChoicesAndInheritNewAppearance() {
         val previous = """{"width":120,"height":34,"outline":true,"outlineColor":4281554280,"outlineWidth":2.5,"language":"KK","landscape":"CAMERA","messageStyle":"PILL","quickActions":["TIMER","DND"]}"""
         val settings = json.decodeFromString<IslandSettings>(previous)

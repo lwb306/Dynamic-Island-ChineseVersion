@@ -43,6 +43,12 @@ macOS 或 Linux 可运行 `./gradlew testDebugUnitTest assembleDebug`。构建�
 
 简体中文文案位于 [`assets/i18n/zh.json`](app/src/main/assets/i18n/zh.json)，Android 系统可见的文本位于 [`values-zh/strings.xml`](app/src/main/res/values-zh/strings.xml)。同步上游时可运行 `testDebugUnitTest` 检查译文是否保留格式占位符。
 
+## 从原版 1.7.4 覆盖升级
+
+中文版 1.7.4.1 的 `versionCode` 为 54，沿用原版包名 `com.akira.island` 和本地设置存储。用原版发布签名签署后，在原版仍安装的情况下打开升级 APK，Android 会执行原地更新并保留应用数据和设置。如果原来手动选择了其他语言，升级后仍会沿用该选择，可自行切换到简体中文。
+
+发布维护者可运行 `assembleRelease` 生成 `app/build/outputs/apk/release/app-release-unsigned.apk`，再使用原版签名流程签署。原版 1.7.4 发布证书的 SHA-256 为 `c691aa99b1d38518d066066fcb31664374f6a21d65180f7c0565c37a073a12dd`。发布前可用 `apksigner verify --print-certs` 检查升级包的签名。调试包及待签名包无法覆盖原版，请保留已安装的原版及其数据。
+
 ## 致谢
 
 原项目使用 Kotlin、Jetpack Compose 和 Material 3。灵动岛交互的部分灵感来自 [Dynamic Island for Windows](https://github.com/mihailkotovski/DynamicIsland)，歌词来源之一为 [LRCLIB](https://lrclib.net)。
