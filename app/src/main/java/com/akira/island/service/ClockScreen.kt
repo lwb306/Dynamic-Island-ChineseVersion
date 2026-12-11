@@ -19,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import java.text.Normalizer
 import java.util.Calendar
 import kotlin.math.abs
 
@@ -32,14 +33,17 @@ object ClockApps {
         "com.coloros.alarmclock",
         "com.oplus.alarmclock",
         "com.huawei.deskclock",
+        "com.hihonor.deskclock",
+        "com.android.BBKClock",
         "com.motorola.timeweatherwidget",
     )
     private var found: Set<String>? = null
 
-    fun packages(context: Context): Set<String> = found ?: (known + runCatching {
-        @Suppress("DEPRECATION")
-        context.packageManager.queryIntentActivities(Intent(AlarmClock.ACTION_SET_TIMER), 0).map { it.activityInfo.packageName }
-    }.getOrDefault(emptyList()) - context.packageName).also { found = it }
+    fun packages(context: Context): Set<String> = found ?: (known +
+        listOf(AlarmClock.ACTION_SET_TIMER, AlarmClock.ACTION_SHOW_TIMERS).flatMap { action -> runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.queryIntentActivities(Intent(action), 0).map { it.activityInfo.packageName }
+        }.getOrDefault(emptyList()) } - context.packageName).also { found = it }
 
     fun isClock(context: Context, pkg: String) = pkg in packages(context)
 
@@ -58,23 +62,41 @@ object ClockApps {
 /** Что делает кнопка «Часов». */
 enum class ClockAction { START, PAUSE, RESET }
 
+internal enum class ClockKind { TIMER, STOPWATCH }
+
 /** Подписи кнопок «Часов» — для нажатий на экране, кнопок уведомления и поиска кнопки, которую нажмёт остров. */
 object ClockWords {
     private val start = listOf("старт", "start", "начать", "пуск", "запуст", "продолж", "возобнов", "resume")
     private val pause = setOf("пауза", "pause", "стоп", "stop")
     private val reset = listOf("сброс", "reset", "удал", "delete", "отмен", "cancel", "очист", "clear")
     private val nonLetters = Regex("[^\\p{L}]+")
+    private val chineseActions = mapOf(
+        ClockAction.START to setOf("开始", "開始", "启动", "啟動", "继续", "繼續", "恢复", "恢復", "开始计时", "開始計時", "继续计时", "繼續計時"),
+        ClockAction.PAUSE to setOf("暂停", "暫停", "停止", "暂停计时", "暫停計時", "停止计时", "停止計時"),
+        ClockAction.RESET to setOf("重置", "复位", "復位", "清零", "复零", "復零", "取消", "删除", "刪除", "重新计时", "重新計時"),
+    )
+    private val timerName = Regex("таймер|(?<![a-z])(?:timer|count[ _-]?down)(?![a-z])|倒计时|倒計時|计时器|計時器")
+    private val stopwatchName = Regex("секундомер|(?<![a-z])stop[ _-]?watch(?![a-z])|秒表|碼錶|碼表|秒錶")
 
     /** Кнопки на экране «Часов», которые остров ищет и нажимает сам, — подпись целиком. */
-    val labels = mapOf(
-        ClockAction.START to listOf("Старт", "Начать", "Продолжить", "Пуск", "Возобновить", "Start", "Resume"),
-        ClockAction.PAUSE to listOf("Пауза", "Стоп", "Pause", "Stop"),
-        ClockAction.RESET to listOf("Сбросить", "Сброс", "Удалить", "Reset", "Delete"),
-    )
+    internal val timerTabs = listOf("Таймер", "Timer", "Countdown", "计时器", "計時器", "倒计时", "倒計時")
+    internal val stopwatchTabs = listOf("Секундомер", "Stopwatch", "秒表", "秒錶", "碼錶", "碼表")
+
+    internal fun kind(label: CharSequence?): ClockKind? {
+        val text = label?.toString()?.lowercase() ?: return null
+        return when {
+            stopwatchName.containsMatchIn(text) -> ClockKind.STOPWATCH
+            timerName.containsMatchIn(text) -> ClockKind.TIMER
+            else -> null
+        }
+    }
 
     /** По началу слова; «стоп» — только целым словом, иначе совпадёт «Stopwatch». */
     fun action(label: CharSequence?): ClockAction? {
-        val words = label?.toString()?.lowercase()?.split(nonLetters)?.filter { it.isNotEmpty() } ?: return null
+        val text = label?.toString()?.lowercase() ?: return null
+        val words = text.split(nonLetters).filter { it.isNotEmpty() }
+        val command = words.distinct().singleOrNull()?.removeSuffix("按钮")?.removeSuffix("按鈕") ?: ""
+        chineseActions.entries.firstOrNull { command in it.value }?.let { return it.key }
         return when {
             words.any { w -> reset.any { w.startsWith(it) } } -> ClockAction.RESET
             words.any { w -> w in pause || w.startsWith("приостанов") } -> ClockAction.PAUSE
@@ -98,15 +120,23 @@ object ClockWords {
 /** Разбор надписей экрана «Часов». Отдельно от Android, чтобы можно было проверить на примерах. */
 object ClockScreenParser {
     /** «4:59», «00:04:59», «01:05,23», «1:02:03.4» */
-    private val time = Regex("""^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$""")
+    private val time = Regex("""(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?""")
 
-    private val anywhere = Regex("""(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?""")
+    private val units = Regex("""(?=\d)(?:(\d{1,2})\s*(?:小时|小時|时|時))?(?:\s*(\d{1,3})\s*(?:分钟|分鐘|分))?(?:\s*(\d{1,3}(?:[.,]\d{1,3})?)\s*秒)?""")
+    private val anywhere = Regex("""(?<![\d:])(?:${time.pattern}|${units.pattern})(?![\d:]|[.,]\d)""")
 
     /** Время где-нибудь в тексте: «Осталось 4:59» → 4:59. */
-    fun find(text: CharSequence?): Long? = text?.let { anywhere.find(it)?.value }?.let { parse(it) }
+    fun find(text: CharSequence?): Long? = text?.let { input ->
+        anywhere.findAll(Normalizer.normalize(input, Normalizer.Form.NFKC)).firstNotNullOfOrNull { parse(it.value) }
+    }
 
-    fun parse(text: String): Long? {
-        val m = time.matchEntire(text.filterNot { it.isWhitespace() }) ?: return null
+    internal fun normalize(text: CharSequence): String = Normalizer.normalize(text, Normalizer.Form.NFKC)
+        .filterNot { it.isWhitespace() }
+
+    fun parse(text: String): Long? = parseDuration(normalize(text))
+
+    private fun parseDuration(text: String): Long? {
+        val m = time.matchEntire(text) ?: return parseUnits(text)
         val h = m.groupValues[1].toLongOrNull() ?: 0L
         val min = m.groupValues[2].toLong()
         val sec = m.groupValues[3].toLong()
@@ -114,6 +144,34 @@ object ClockScreenParser {
         val frac = m.groupValues[4].takeIf { it.isNotEmpty() }?.padEnd(3, '0')?.toLong() ?: 0L
         return ((h * 60 + min) * 60 + sec) * 1000 + frac
     }
+
+    private fun parseUnits(text: String): Long? {
+        val match = units.matchEntire(text) ?: return null
+        val (hours, minutes, seconds) = match.destructured
+        val secondsMs = seconds.replace(',', '.').toBigDecimalOrNull()?.movePointRight(3)?.toLong() ?: 0L
+        return (hours.toLongOrNull() ?: 0) * 3_600_000 + (minutes.toLongOrNull() ?: 0) * 60_000 + secondsMs
+    }
+}
+
+internal data class ClockNotificationReading(val millis: Long, val paused: Boolean)
+
+private val pausedClock = Regex("已暫停|已暂停|暫停中|暂停中|\\bpaused\\b|приостанов|пауза", RegexOption.IGNORE_CASE)
+
+internal fun readClockNotification(
+    texts: List<CharSequence?>,
+    actions: Set<ClockAction>,
+    kind: ClockKind?,
+    ongoing: Boolean,
+): ClockNotificationReading? {
+    val paused = when {
+        ClockAction.START in actions && ClockAction.PAUSE !in actions -> true
+        ClockAction.PAUSE in actions -> false
+        kind != null && texts.any { it != null && pausedClock.containsMatchIn(it) } -> true
+        kind != null && ongoing -> false
+        else -> return null
+    }
+    val time = texts.firstNotNullOfOrNull(ClockScreenParser::find) ?: return null
+    return if (time == 0L && !paused) null else ClockNotificationReading(time, paused)
 }
 
 /**
@@ -125,13 +183,12 @@ object ClockScreenParser {
  * Когда приложение закрывают, остров ведёт отсчёт сам. Другие приложения так не читаются.
  */
 class ClockScreenReader(private val service: AccessibilityService, private val scope: CoroutineScope) {
-    private enum class Kind { TIMER, STOPWATCH }
 
     /** Надпись со временем на экране; [key] — id вида или место, [height] — главная надпись крупнее */
     private class Display(val key: String, val node: AccessibilityNodeInfo, val height: Int)
 
     /** Что последним видели в надписи: значение, когда оно сменилось и сколько смен подряд шли «как часы» */
-    private class Seen(var value: Long, var changedAt: Long, var kind: Kind? = null, var streak: Int = 0, var fine: Boolean = false)
+    private class Seen(var value: Long, var changedAt: Long, var kind: ClockKind? = null, var streak: Int = 0, var fine: Boolean = false)
 
     /**
      * Что показывает остров: [base] — настенное время конца таймера или начала секундомера,
@@ -147,17 +204,18 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
     private var loop: Job? = null
     private var endJob: Job? = null
     private var displays: List<Display> = emptyList()
-    private var tab: Kind? = null
+    private var tab: ClockKind? = null
     private var scannedAt = 0L
     private var lastTick = 0L
     private var needRescan = true
     private val seen = HashMap<String, Seen>()
     private var hint: ClockAction? = null
     /** К чему относится нажатие: открытая вкладка или то, на что нажал сам остров */
-    private var hintKind: Kind? = null
+    private var hintKind: ClockKind? = null
     private var hintAt = 0L
     private var timer: Track? = null
     private var stopwatch: Track? = null
+    private var trackedPackage: String? = null
     private var timerMisses = 0
     private var stopwatchMisses = 0
     private val labels = HashMap<String, String>()
@@ -179,8 +237,8 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
             if (left != null && SettingsRepo.current.cardTimer) {
                 runCatching { tick() }
                 // Ушли с вкладки, где его больше нет (сбросили или удалили), — плашка не нужна
-                if (tab == Kind.TIMER && displays.none { it.key == timer?.key }) timer = null
-                if (tab == Kind.STOPWATCH && displays.none { it.key == stopwatch?.key }) stopwatch = null
+                if (tab == ClockKind.TIMER && displays.none { it.key == timer?.key }) timer = null
+                if (tab == ClockKind.STOPWATCH && displays.none { it.key == stopwatch?.key }) stopwatch = null
                 publish(left)
             }
             stopReading()
@@ -188,6 +246,14 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         }
         if (pkg == current) return
         stopReading()
+        if (trackedPackage != pkg) {
+            timer = null
+            stopwatch = null
+            endJob?.cancel()
+            cleanupJob?.cancel()
+            IslandBus.chrono.value = IslandBus.chrono.value - TIMER_KEY - STOPWATCH_KEY
+            trackedPackage = pkg
+        }
         current = pkg
         openedAt = SystemClock.elapsedRealtime()
         loop = scope.launch {
@@ -210,7 +276,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         val label = event.text.joinToString(" ") + " " + (event.contentDescription ?: "")
         // Подпись не узнали — смотрим на id кнопки; круглая кнопка Google Часов то запускает, то ставит на паузу
         val id = runCatching { event.source?.viewIdResourceName }.getOrNull().orEmpty().lowercase()
-        val running = if (tab == Kind.STOPWATCH) stopwatch?.pausedMs == null && stopwatch != null else timer?.pausedMs == null && timer != null
+        val running = if (tab == ClockKind.STOPWATCH) stopwatch?.pausedMs == null && stopwatch != null else timer?.pausedMs == null && timer != null
         val action = ClockWords.action(label) ?: when {
             "reset" in id || "delete" in id -> ClockAction.RESET
             "pause" in id || ("stop" in id && "stopwatch" !in id) -> ClockAction.PAUSE
@@ -289,9 +355,9 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         }
         val root = service.rootInActiveWindow ?: return
         if (root.packageName?.toString() != current) return
-        val want = if (p.timer) Kind.TIMER else Kind.STOPWATCH
+        val want = if (p.timer) ClockKind.TIMER else ClockKind.STOPWATCH
         if (tab != null && tab != want) {
-            if (clickTab(root, if (p.timer) TIMER_TABS else STOPWATCH_TABS)) needRescan = true
+            if (clickTab(root, if (p.timer) ClockWords.timerTabs else ClockWords.stopwatchTabs)) needRescan = true
             return
         }
         val main = displays.maxByOrNull { it.height }
@@ -413,11 +479,16 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
     }
 
     /** Уведомление «Часов» снова приходит — остров берёт таймер из него, прочитанный с экрана больше не нужен. */
-    fun onNotificationChrono(pkg: String) {
-        if (timer == null && stopwatch == null) return
-        timer = null
-        stopwatch = null
-        publish(pkg)
+    fun onNotificationChrono(pkg: String, countDown: Boolean) {
+        val key = if (countDown) TIMER_KEY else STOPWATCH_KEY
+        if (IslandBus.chrono.value[key]?.pkg != pkg) return
+        if (countDown) {
+            timer = null
+            endJob?.cancel()
+        } else {
+            stopwatch = null
+        }
+        IslandBus.chrono.value = IslandBus.chrono.value - key
     }
 
     /** Ушли из «Часов»: читать перестаём, но таймер и секундомер остров ведёт дальше сам. */
@@ -427,6 +498,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         current = null
         displays = emptyList()
         seen.clear()
+        tab = null
         hint = null
         needRescan = true
         scannedAt = 0L
@@ -435,8 +507,10 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
     fun stop() {
         stopReading()
         endJob?.cancel()
+        cleanupJob?.cancel()
         timer = null
         stopwatch = null
+        trackedPackage = null
         IslandBus.chrono.value = IslandBus.chrono.value - TIMER_KEY - STOPWATCH_KEY
     }
 
@@ -457,14 +531,13 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
                 needRescan = true
                 continue
             }
-            val text = (d.node.text ?: d.node.contentDescription)?.toString() ?: continue
-            if (isTimeOfDay(text, wall)) continue
-            val v = ClockScreenParser.parse(text) ?: continue
+            val (text, v) = durationLabel(d.node) ?: continue
+            if (tab == null && isTimeOfDay(text, wall)) continue
             // Секундомер с долями секунды меняется постоянно — его паузу видно почти сразу
-            seen[d.key]?.fine = text.contains('.') || text.contains(',')
+            seen[d.key]?.fine = text.any { it in ".,．，" }
             when (observe(d.key, v, now, hinted)) {
-                Kind.TIMER -> if (d.height > (bestTimer?.first?.height ?: -1)) bestTimer = d to v
-                Kind.STOPWATCH -> if (d.height > (bestStopwatch?.first?.height ?: -1)) bestStopwatch = d to v
+                ClockKind.TIMER -> if (d.height > (bestTimer?.first?.height ?: -1)) bestTimer = d to v
+                ClockKind.STOPWATCH -> if (d.height > (bestStopwatch?.first?.height ?: -1)) bestStopwatch = d to v
                 null -> Unit
             }
         }
@@ -477,23 +550,23 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         if (hinted == ClockAction.START && main != null && mainValue != null) {
             val t = timer
             val w = stopwatch
-            if (hintKind == Kind.TIMER && bestTimer == null && mainValue > 0 && (t == null || t.pausedMs != null)) {
+            if (hintKind == ClockKind.TIMER && bestTimer == null && mainValue > 0 && (t == null || t.pausedMs != null)) {
                 timer = Track(main.key, wall + mainValue, null)
                 seen[main.key]?.changedAt = now
             }
-            if (hintKind == Kind.STOPWATCH && bestStopwatch == null && (w == null || w.pausedMs != null)) {
+            if (hintKind == ClockKind.STOPWATCH && bestStopwatch == null && (w == null || w.pausedMs != null)) {
                 stopwatch = Track(main.key, wall - mainValue, null)
                 seen[main.key]?.changedAt = now
             }
         }
         if (hinted == ClockAction.PAUSE && main != null && mainValue != null) {
             // Встаём на то время, что показывают «Часы», — оно точнее того, что остров успел насчитать сам
-            if (hintKind == Kind.TIMER) timer?.let { timer = Track(it.key, it.base, mainValue, it.pausedAt.takeIf { at -> at > 0 } ?: now) }
-            if (hintKind == Kind.STOPWATCH) stopwatch?.let { stopwatch = Track(it.key, it.base, mainValue, it.pausedAt.takeIf { at -> at > 0 } ?: now) }
+            if (hintKind == ClockKind.TIMER) timer?.let { timer = Track(it.key, it.base, mainValue, it.pausedAt.takeIf { at -> at > 0 } ?: now) }
+            if (hintKind == ClockKind.STOPWATCH) stopwatch?.let { stopwatch = Track(it.key, it.base, mainValue, it.pausedAt.takeIf { at -> at > 0 } ?: now) }
         }
         if (hinted == ClockAction.RESET) {
-            if (hintKind == Kind.TIMER) timer = null
-            if (hintKind == Kind.STOPWATCH) stopwatch = null
+            if (hintKind == ClockKind.TIMER) timer = null
+            if (hintKind == ClockKind.STOPWATCH) stopwatch = null
         }
 
         // Сразу после «Старт» цифры ещё не успели сдвинуться — это не пауза
@@ -510,7 +583,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
      * Новое значение надписи. Возвращает, что это — идущий таймер или секундомер, — когда это уже ясно:
      * две смены подряд с ходом часов, или одна, если открыта своя вкладка или только что нажали «Старт».
      */
-    private fun observe(key: String, v: Long, now: Long, hinted: ClockAction?): Kind? {
+    private fun observe(key: String, v: Long, now: Long, hinted: ClockAction?): ClockKind? {
         val s = seen[key]
         if (s == null) {
             seen[key] = Seen(v, now)
@@ -521,10 +594,10 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         val since = now - s.changedAt
         val paused = listOfNotNull(timer, stopwatch).firstOrNull { it.key == key && it.pausedMs != null }
         val kind = when {
-            dv < 0 && -dv <= since + 1_100 && since <= -dv + 1_300 -> Kind.TIMER
-            dv > 0 && dv <= since + 1_100 && since <= dv + 1_300 -> Kind.STOPWATCH
+            dv < 0 && -dv <= since + 1_100 && since <= -dv + 1_300 -> ClockKind.TIMER
+            dv > 0 && dv <= since + 1_100 && since <= dv + 1_300 -> ClockKind.STOPWATCH
             // Сняли с паузы: после долгой стоянки цифры снова сдвинулись на шаг
-            paused != null && kotlin.math.abs(dv) <= 1_500 -> if (dv < 0) Kind.TIMER else Kind.STOPWATCH
+            paused != null && kotlin.math.abs(dv) <= 1_500 -> if (dv < 0) ClockKind.TIMER else ClockKind.STOPWATCH
             else -> null
         }
         s.streak = if (kind != null && kind == s.kind) s.streak + 1 else if (kind != null) 1 else 0
@@ -543,6 +616,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
             if (timer?.key == key) timer = null
             return null
         }
+        if (tab != null && tab != kind) return null
         val sure = s.streak >= 2 || tab == kind || hinted == ClockAction.START || paused != null
         return if (sure) kind else null
     }
@@ -574,15 +648,15 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         needRescan = false
         val root = service.rootInActiveWindow?.takeIf { it.packageName?.toString() == pkg } ?: windowRoot(pkg) ?: return
         val found = ArrayList<Display>()
-        val tabs = arrayOfNulls<Kind>(1)
+        val tabs = arrayOfNulls<ClockKind>(1)
         collect(root, found, tabs, 0, HashMap())
         tab = tabs[0]
         @Suppress("DEPRECATION")
         displays.forEach { runCatching { it.node.recycle() } }
         displays = found.sortedByDescending { it.height }.take(6)
         // Пропал с открытой вкладки «Таймер»/«Секундомер» — его удалили
-        timerMisses = if (tab == Kind.TIMER && timer != null && displays.none { it.key == timer?.key }) timerMisses + 1 else 0
-        stopwatchMisses = if (tab == Kind.STOPWATCH && stopwatch != null && displays.none { it.key == stopwatch?.key }) stopwatchMisses + 1 else 0
+        timerMisses = if (tab == ClockKind.TIMER && timer != null && displays.none { it.key == timer?.key }) timerMisses + 1 else 0
+        stopwatchMisses = if (tab == ClockKind.STOPWATCH && stopwatch != null && displays.none { it.key == stopwatch?.key }) stopwatchMisses + 1 else 0
         if (timerMisses >= 2) timer = null
         if (stopwatchMisses >= 2) stopwatch = null
     }
@@ -592,12 +666,12 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         service.windows.firstNotNullOfOrNull { w -> w.root?.takeIf { it.packageName?.toString() == pkg } }
     }.getOrNull()
 
-    private fun collect(node: AccessibilityNodeInfo, out: MutableList<Display>, tabs: Array<Kind?>, depth: Int, ids: HashMap<String, Int>) {
+    private fun collect(node: AccessibilityNodeInfo, out: MutableList<Display>, tabs: Array<ClockKind?>, depth: Int, ids: HashMap<String, Int>) {
         if (out.size > 20 || depth > 40) return
         val text = (node.text ?: node.contentDescription)?.toString()?.trim().orEmpty()
         var keep = false
-        if (text.isNotEmpty() && node.isVisibleToUser) {
-            if (ClockScreenParser.parse(text) != null) {
+        if (node.isVisibleToUser) {
+            if (durationLabel(node) != null) {
                 val b = Rect()
                 node.getBoundsInScreen(b)
                 // У нескольких таймеров в списке id одинаковый — различаем по порядку
@@ -607,13 +681,8 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
                 out += Display("$id#$n", node, b.height())
                 keep = true
             }
-            if (node.isSelected && tabs[0] == null) {
-                val t = text.lowercase()
-                tabs[0] = when {
-                    "секундомер" in t || "stopwatch" in t -> Kind.STOPWATCH
-                    "таймер" in t || "timer" in t -> Kind.TIMER
-                    else -> null
-                }
+            if ((node.isSelected || node.isChecked) && tabs[0] == null) {
+                tabs[0] = ClockWords.kind(text) ?: ClockWords.kind(node.contentDescription)
             }
         }
         for (i in 0 until node.childCount) {
@@ -626,9 +695,13 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         }
     }
 
+    private fun durationLabel(node: AccessibilityNodeInfo): Pair<String, Long>? = sequenceOf(node.text, node.contentDescription)
+        .filterNotNull().map(CharSequence::toString)
+        .firstNotNullOfOrNull { text -> ClockScreenParser.parse(text)?.let { text to it } }
+
     /** Время суток на вкладке «Часы» и в мировом времени тоже похоже на «ч:мм» — его не путаем с таймером. */
     private fun isTimeOfDay(text: String, wall: Long): Boolean {
-        val t = text.filterNot { it.isWhitespace() }
+        val t = ClockScreenParser.normalize(text)
         return (-1..1).any { m ->
             val c = Calendar.getInstance().apply { timeInMillis = wall + m * 60_000L }
             val h24 = c.get(Calendar.HOUR_OF_DAY)
@@ -643,12 +716,12 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
 
     private fun publish(pkg: String) {
         // Если уведомления «Часов» включены, остров берёт таймер из них — второй не нужен
-        val fromNotification = IslandBus.chrono.value.any { (k, v) -> v.pkg == pkg && k != TIMER_KEY && k != STOPWATCH_KEY }
         val map = IslandBus.chrono.value.toMutableMap()
+        val notificationKinds = map.values.filter { it.pkg == pkg && !it.key.startsWith(KEY_PREFIX) && !it.recording }
         val label = labels.getOrPut(pkg) { NotificationParser.appLabel(service, pkg) }
         val icon = NotificationParser.icon(service, pkg)
-        val t = timer?.takeUnless { fromNotification }
-        val w = stopwatch?.takeUnless { fromNotification }
+        val t = timer?.takeUnless { notificationKinds.any { it.countDown } }
+        val w = stopwatch?.takeUnless { notificationKinds.any { !it.countDown } }
         if (t != null) {
             val old = map[TIMER_KEY]
             map[TIMER_KEY] = ChronoInfo(TIMER_KEY, pkg, trf("Таймер · {0}", "Timer · {0}", label), icon, t.base, true,
@@ -702,8 +775,6 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         val INACTIVE_MS: Long get() = SettingsRepo.current.noticeDurationMs.toLong()
         private const val TIMER_KEY = KEY_PREFIX + "timer"
         private const val STOPWATCH_KEY = KEY_PREFIX + "stopwatch"
-        private val TIMER_TABS = listOf("Таймер", "Timer")
-        private val STOPWATCH_TABS = listOf("Секундомер", "Stopwatch")
     }
 }
 

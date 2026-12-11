@@ -56,6 +56,9 @@
         <intent>
             <action android:name="android.intent.action.SET_TIMER" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.SHOW_TIMERS" />
+        </intent>
         <!-- Будильник в острове — только от приложений-будильников, а не от календарей и напоминалок -->
         <intent>
             <action android:name="android.intent.action.SET_ALARM" />

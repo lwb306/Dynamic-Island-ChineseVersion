@@ -241,34 +241,32 @@ object NotificationParser {
         // Кнопки «Часов» (пауза, продолжить, сброс) — их нажимают кнопки острова
         val clock = ClockApps.isClock(context, sbn.packageName)
         val buttons = if (clock) ClockWords.buttons(n.actions) else emptyMap()
-        // Таймер или секундомер «Часов» на паузе: счёт стоит, время только в тексте, а в кнопках — «Продолжить»
-        val pausedMs = if (clock && !ticking && call == null && !isMedia && ClockAction.START in buttons) {
-            listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT, Notification.EXTRA_BIG_TEXT)
-                .firstNotNullOfOrNull { ClockScreenParser.find(ex.getCharSequence(it)) }
+        val texts = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT, Notification.EXTRA_BIG_TEXT)
+            .map { ex.getCharSequence(it) }
+        val clockKind = if (clock) ClockWords.kind(title) ?: ClockWords.kind(n.channelId)
+            ?: texts.firstNotNullOfOrNull(ClockWords::kind) else null
+        val clockReading = if (clock && !ticking && call == null && !isMedia && !recorder) {
+            readClockNotification(texts, buttons.keys, clockKind, ongoing)
         } else {
             null
         }
-        // Идущий таймер или секундомер «Часов», у которого время только в тексте (каждую секунду новое), а не
-        // системным отсчётом: так у части оболочек (Xiaomi, vivo и др.) — остров ведёт отсчёт сам от этого времени
-        val texts = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT, Notification.EXTRA_BIG_TEXT)
-        val runningMs = if (clock && !ticking && pausedMs == null && call == null && !isMedia && ClockAction.PAUSE in buttons) {
-            texts.firstNotNullOfOrNull { ClockScreenParser.find(ex.getCharSequence(it)) }
-        } else {
-            null
+        val pausedMs = clockReading?.takeIf { it.paused }?.millis
+        val runningMs = clockReading?.takeUnless { it.paused }?.millis
+        val down = when {
+            recorder -> false
+            clockReading != null -> clockKind != ClockKind.STOPWATCH
+            clock && clockKind == ClockKind.STOPWATCH -> false
+            clock && clockKind == ClockKind.TIMER && !ex.containsKey(Notification.EXTRA_CHRONOMETER_COUNT_DOWN) -> true
+            else -> ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false)
         }
         // Неактивный (на паузе) таймер, который остров уже убрал, снова не показываем
         val chrono = call == null && !recording.playback && !recording.finished &&
             (recorder || !isMedia && (ticking || pausedMs != null || runningMs != null)) &&
             !ClockControl.wasDismissed(sbn.key, pausedMs)
-        if (clock && chrono) ClockControl.reader?.onNotificationChrono(sbn.packageName)
+        if (clock && chrono && !recorder) ClockControl.reader?.onNotificationChrono(sbn.packageName, down)
         if (pausedMs != null && chrono) ClockControl.dropPausedLater(sbn.key)
         IslandBus.chrono.value = IslandBus.chrono.value.toMutableMap().apply {
             if (chrono) {
-                val down = when {
-                    recorder -> false
-                    pausedMs != null || runningMs != null -> looksLikeTimer(n, title)
-                    else -> ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false)
-                }
                 val stop = if (recorder) recordingStop ?: n.contentIntent.takeIf { recording.stopOnTap } else n.actions?.firstOrNull { a ->
                     val t = a.title?.toString()?.lowercase().orEmpty()
                     isStopRecordingAction(t)
@@ -438,15 +436,6 @@ object NotificationParser {
             hangUp = hangUp ?: decline,
             open = n.contentIntent,
         )
-    }
-
-    /** Таймер на паузе или секундомер — по заголовку и каналу; по умолчанию таймер. */
-    private fun looksLikeTimer(n: Notification, title: String): Boolean {
-        val t = (title + " " + n.channelId.orEmpty()).lowercase()
-        return when {
-            "секундомер" in t || "stopwatch" in t -> false
-            else -> true
-        }
     }
 
     @Suppress("DEPRECATION")
