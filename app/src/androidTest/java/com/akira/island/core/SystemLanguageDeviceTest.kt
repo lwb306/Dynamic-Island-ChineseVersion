@@ -24,7 +24,11 @@ class SystemLanguageDeviceTest {
             SettingsRepo.update { copy(language = AppLanguage.SYSTEM) }
             assertEquals("zh", Lang.code)
             assertEquals("灵动岛中文版", chineseContext.getString(R.string.app_name))
+            assertEquals("动态卡片", chineseContext.getString(R.string.cards_title))
+            assertEquals("系统事件", chineseContext.getString(R.string.events_title))
+            assertEquals("电量降至 5% 时显示", chineseContext.getString(R.string.events_low_battery_hint, 5))
             assertEquals("搜索设置", tr("Поиск по настройкам", "Search settings"))
+            assertEquals("液态玻璃", com.akira.island.data.IslandMaterial.GLASS.title)
 
             val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }
             Lang.init(context.createConfigurationContext(english))

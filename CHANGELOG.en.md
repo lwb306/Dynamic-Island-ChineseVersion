@@ -6,6 +6,11 @@ Versioning: the second number (1.5, 1.6…) means new and changed features, the 
 
 > Since 1.6.1 the app and the island speak English (Features → General → Language). Earlier versions were in Russian only, so older entries give the Russian label in brackets.
 
+## [1.7.4.2] — 2026-12-11
+
+- Complete the Simplified Chinese labels, descriptions, and previews on the Dynamic Cards and System Events pages.
+- Translate the Liquid Glass option, its search result, and the bundled What's New notes.
+
 ## [1.7.4.1] — 2026-12-11
 
 - Independent Simplified Chinese edition based on 1.7.4.

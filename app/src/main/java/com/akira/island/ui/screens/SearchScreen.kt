@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.akira.island.core.Lang
 import com.akira.island.core.tr
 import com.akira.island.data.CompactTrackInfo
+import com.akira.island.data.IslandMaterial
 import com.akira.island.data.PlayerStyle
 import com.akira.island.data.VinylStyle
 import com.akira.island.data.matchesSettingsSearch
@@ -70,7 +71,8 @@ private fun searchCatalog(): List<SearchItem> {
             )).joinToString(" ")),
         SearchItem(tr("Градиент плеера", "Player gradient"), appearance, Screen.PLAYER_LOOK, "обложка фон блик музыка touch artwork player background"),
         SearchItem(tr("Цвет текста", "Text color"), appearance, Screen.COLORS, "цвет шрифт текст капсула карточка сводка font text color capsule card brief"),
-        SearchItem("Liquid Glass", appearance, Screen.COLORS, "стекло плотность блики прозрачность glass reflections density material"),
+        SearchItem(IslandMaterial.GLASS.title, appearance, Screen.COLORS,
+            "стекло плотность блики прозрачность glass reflections density material 玻璃 材质 密度 反光 透明 模糊"),
         SearchItem(tr("Шрифт острова", "Island font"), appearance, Screen.FONT, "системный жирный начертание текст font bold typeface text"),
         SearchItem(tr("Раскрытие острова", "Island expansion"), appearance, Screen.ANIM, "жидкое анимация пружина упругость скорость liquid expansion animation spring motion speed elasticity HyperOS"),
         SearchItem(tr("Карточки под строкой состояния", "Cards below the status bar"), appearance, Screen.ANIM, "положение статус бар размещение placement wide card"),

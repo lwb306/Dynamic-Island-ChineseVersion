@@ -2,12 +2,14 @@ package com.akira.island.core
 
 import com.akira.island.data.AppLanguage
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
 
 /** Translation tables are data: validate their contract without starting Android. */
 class TranslationAssetsTest {
@@ -54,6 +56,30 @@ class TranslationAssetsTest {
             .flatMap { Json.parseToJsonElement(it.readText()).jsonObject.keys }
             .toSet() - chinese
         assertTrue("Missing Simplified Chinese entries: $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun simplifiedChineseSettingsScreensCoverAndroidResources() {
+        fun readStrings(directory: String): Map<String, String> {
+            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(File("src/main/res/$directory/settings_screens.xml"))
+            val nodes = document.documentElement.getElementsByTagName("string")
+            return (0 until nodes.length).associate { index ->
+                val node = nodes.item(index) as Element
+                node.getAttribute("name") to node.textContent
+            }
+        }
+
+        val defaults = readStrings("values")
+        val chinese = readStrings("values-zh")
+        assertEquals(defaults.keys, chinese.keys)
+        val androidPlaceholders = Regex("%%|%(?:\\d+\\$)?(?:\\.\\d+)?[sdf]")
+        for ((key, value) in defaults) {
+            val localized = chinese.getValue(key)
+            assertTrue("Missing text for $key", localized.isNotBlank())
+            assertEquals(key, androidPlaceholders.findAll(value).map { it.value }.sorted().toList(),
+                androidPlaceholders.findAll(localized).map { it.value }.sorted().toList())
+        }
     }
 
     @Test

@@ -2,13 +2,13 @@
 
 [English](README.en.md) · [Русский](README.ru.md) · [中文版 Releases](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.4.1** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.4.2** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
 | 项目 | 本仓库的独立中文版 | 上游原版 1.7.4 |
 | --- | --- | --- |
-| 界面语言 | 新增 1,120 条简体中文文案，覆盖首次设置、权限说明、设置页面和灵动岛卡片，保留上游已有语言 | 内置英语、俄语、印尼语、巴西葡萄牙语、哈萨克语、法语、西班牙语、土耳其语和乌克兰语 |
+| 界面语言 | 支持简体中文，覆盖首次设置、权限说明、设置页面和灵动岛卡片，保留上游已有语言 | 内置英语、俄语、印尼语、巴西葡萄牙语、哈萨克语、法语、西班牙语、土耳其语和乌克兰语 |
 | Android 包名 | `io.github.lwb306.dynamicisland` | `com.akira.island` |
 | 发布签名 | `lwb306` 的独立签名 | 上游维护者的发布签名 |
 | 安装与设置 | 可与原版同时安装。首次打开需单独配置权限、位置和外观，后续更新同一中文版会保留其设置 | 使用原版自己的权限和设置，按上游发布渠道更新 |
@@ -48,7 +48,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.1`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.2`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 
@@ -56,7 +56,7 @@ macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 
 484745c9a6167b084fb4675ae88cb5e2542058adeb460f9d4a632509f50420b0
 ```
 
-界面译文维护在 [`zh.json`](app/src/main/assets/i18n/zh.json)，Android 系统资源维护在 [`strings.xml`](app/src/main/res/values-zh/strings.xml)。
+界面译文维护在 [`zh.json`](app/src/main/assets/i18n/zh.json)，动态卡片和系统事件的文案维护在 [`settings_screens.xml`](app/src/main/res/values-zh/settings_screens.xml)。
 
 ## 致谢
 
