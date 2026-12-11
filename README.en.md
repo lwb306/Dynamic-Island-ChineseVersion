@@ -3,6 +3,8 @@
 <a href="README.md"><img src="docs/lang/ru-off.svg" height="46" alt="Русский"></a>&nbsp;&nbsp;<a href="README.en.md"><img src="docs/lang/en-on.svg" height="46" alt="English"></a>
 </p>
 
+> [Independent Simplified Chinese edition 1.7.4.1](README.zh-CN.md) can be installed alongside the upstream app.
+
 <div align="center">
 
 # 🏝️ Dynamic Island for Android

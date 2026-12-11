@@ -10,11 +10,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.akira.island"
+        applicationId = "io.github.lwb306.dynamicisland"
         minSdk = 26
         targetSdk = 35
-        versionCode = 53
-        versionName = "1.7.4"
+        versionCode = 54
+        versionName = "1.7.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

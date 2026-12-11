@@ -23,7 +23,7 @@ class SystemLanguageDeviceTest {
             Lang.init(chineseContext)
             SettingsRepo.update { copy(language = AppLanguage.SYSTEM) }
             assertEquals("zh", Lang.code)
-            assertEquals("灵动岛", chineseContext.getString(R.string.app_name))
+            assertEquals("灵动岛中文版", chineseContext.getString(R.string.app_name))
             assertEquals("搜索设置", tr("Поиск по настройкам", "Search settings"))
 
             val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }

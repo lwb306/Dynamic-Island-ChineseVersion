@@ -6,6 +6,11 @@ Versioning: the second number (1.5, 1.6…) means new and changed features, the 
 
 > Since 1.6.1 the app and the island speak English (Features → General → Language). Earlier versions were in Russian only, so older entries give the Russian label in brackets.
 
+## [1.7.4.1] — 2026-12-11
+
+- Independent Simplified Chinese edition based on 1.7.4.
+- The edition has its own application ID and release signature. It installs alongside the upstream app and checks this repository for updates.
+
 ## [1.7.4] — 2026-12-07
 
 ### New features

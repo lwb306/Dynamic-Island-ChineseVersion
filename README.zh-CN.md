@@ -4,7 +4,7 @@
 
 灵动岛在 Android 手机前置摄像头上方显示可交互的胶囊。点按即可展开播放器、回复消息、查看导航和下载进度，或使用计时器、秒表和手电筒。
 
-本仓库基于 [Arusaky/Dynamic-Island-](https://github.com/Arusaky/Dynamic-Island-) 的 1.7.4 版本，支持 Android 8.0 及以上版本。
+本仓库基于 [Arusaky/Dynamic-Island-](https://github.com/Arusaky/Dynamic-Island-) 1.7.4。独立中文版 1.7.4.1 使用包名 `io.github.lwb306.dynamicisland`，支持 Android 8.0 及以上版本，可以和原版同时安装。两版各自保存设置。
 
 <img src="app/src/main/res/drawable-nodpi/release174_player.webp" width="820" alt="波浪风格播放器与黑胶唱片封面">
 
@@ -12,7 +12,7 @@
 
 在应用里打开 **功能 → 通用 → 语言 → 简体中文**。中文系统可以使用默认的 **跟随系统**。语言设置同时应用于应用界面和灵动岛；Android 系统设置中的应用名称、快捷设置磁贴和无障碍说明随系统语言显示。
 
-1. 安装本仓库构建的 APK 并打开应用，按首次设置的提示开启灵动岛无障碍服务。
+1. 安装签名 APK 并打开应用，按首次设置的提示开启“灵动岛中文版”无障碍服务。
 2. 需要显示音乐、消息、下载进度或系统时钟活动时，在 **首页 → 权限** 中开启通知访问权限。
 3. 使用来电卡片时，按需授予电话、通话记录和联系人权限。Android 12 及以上版本可授予蓝牙权限以显示耳机名称。
 4. 在 **外观 → 位置和大小** 中调整胶囊的宽度、高度和偏移，使其对准前置摄像头。
@@ -42,6 +42,12 @@
 macOS 或 Linux 可运行 `./gradlew testDebugUnitTest assembleDebug`。构建完成后，调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。调试 APK 使用调试签名，Android 会按签名校验能否覆盖已安装版本。
 
 简体中文文案位于 [`assets/i18n/zh.json`](app/src/main/assets/i18n/zh.json)，Android 系统可见的文本位于 [`values-zh/strings.xml`](app/src/main/res/values-zh/strings.xml)。同步上游时可运行 `testDebugUnitTest` 检查译文是否保留格式占位符。
+
+## 更新和发布签名
+
+中文版从本仓库的 Releases 检查更新，并在安装前核验 APK 包名、版本和签名。此后使用同一份发布密钥签署较新的中文版，即可覆盖更新并保留中文版的设置。原版及此前的调试包使用其他签名。
+
+维护者可运行 `assembleRelease` 生成未签名 APK，再使用中文版发布密钥签署。发布资产命名为 `DynamicIsland.apk`，发布标签和应用版本应一致，例如 `v1.7.4.1`。可通过 `apksigner verify --print-certs` 核对签名证书的 SHA-256 指纹 `484745c9a6167b084fb4675ae88cb5e2542058adeb460f9d4a632509f50420b0`。
 
 ## 致谢
 

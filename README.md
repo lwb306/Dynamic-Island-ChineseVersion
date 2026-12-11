@@ -3,6 +3,8 @@
 <a href="README.md"><img src="docs/lang/ru-on.svg" height="46" alt="Русский"></a>&nbsp;&nbsp;<a href="README.en.md"><img src="docs/lang/en-off.svg" height="46" alt="English"></a>
 </p>
 
+> [独立简体中文版 1.7.4.1](README.zh-CN.md) · 可与原版同时安装
+
 <div align="center">
 
 # 🏝️ Динамический остров для Android
