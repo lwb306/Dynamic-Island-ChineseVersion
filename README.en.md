@@ -1,9 +1,9 @@
 <p align="center">
-<a href="README.zh-CN.md">简体中文</a>&nbsp;&nbsp;
-<a href="README.md"><img src="docs/lang/ru-off.svg" height="46" alt="Русский"></a>&nbsp;&nbsp;<a href="README.en.md"><img src="docs/lang/en-on.svg" height="46" alt="English"></a>
+<a href="README.md">简体中文</a>&nbsp;&nbsp;
+<a href="README.ru.md"><img src="docs/lang/ru-off.svg" height="46" alt="Русский"></a>&nbsp;&nbsp;<a href="README.en.md"><img src="docs/lang/en-on.svg" height="46" alt="English"></a>
 </p>
 
-> [Independent Simplified Chinese edition 1.7.4.1](README.zh-CN.md) can be installed alongside the upstream app.
+> This page documents upstream 1.7.4. See the [independent Simplified Chinese edition](README.md) for installation and updates from this repository.
 
 <div align="center">
 
