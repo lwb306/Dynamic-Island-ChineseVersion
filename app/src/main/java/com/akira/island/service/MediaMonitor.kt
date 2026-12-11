@@ -562,9 +562,9 @@ class MediaMonitor(private val context: Context) {
 
     private companion object {
         const val PAUSE_KEEP_MS = 45_000L
-        val DislikeWords = Regex("dislike|не нрав|thumbs?.?down|ban|block")
-        val LikeWords = Regex("like|нрав|favou?rite|heart|thumbs?.?up|любим|избран")
-        val UndoWords = Regex("unlike|un_like|undo|remove|убрать|удалить|отмен")
+        val DislikeWords = Regex("dislike|не нрав|thumbs?.?down|ban|block|不喜欢|不喜歡|不感兴趣|不感興趣")
+        val LikeWords = Regex("like|нрав|favou?rite|heart|thumbs?.?up|любим|избран|喜欢|喜歡|收藏|点赞|點讚")
+        val UndoWords = Regex("unlike|un_like|undo|remove|убрать|удалить|отмен|取消|移除|撤销|撤銷")
     }
 }
 

@@ -19,7 +19,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.text.Normalizer
 import java.util.Calendar
 import kotlin.math.abs
 
@@ -127,10 +126,10 @@ object ClockScreenParser {
 
     /** Время где-нибудь в тексте: «Осталось 4:59» → 4:59. */
     fun find(text: CharSequence?): Long? = text?.let { input ->
-        anywhere.findAll(Normalizer.normalize(input, Normalizer.Form.NFKC)).firstNotNullOfOrNull { parse(it.value) }
+        anywhere.findAll(normalizeRecognitionText(input)).firstNotNullOfOrNull { parse(it.value) }
     }
 
-    internal fun normalize(text: CharSequence): String = Normalizer.normalize(text, Normalizer.Form.NFKC)
+    internal fun normalize(text: CharSequence): String = normalizeRecognitionText(text)
         .filterNot { it.isWhitespace() }
 
     fun parse(text: String): Long? = parseDuration(normalize(text))

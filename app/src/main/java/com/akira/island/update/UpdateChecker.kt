@@ -342,11 +342,20 @@ object UpdateChecker {
  * Описание релиза на двух языках («## 🇬🇧 English» и «## 🇷🇺 Русский») — строки на языке приложения.
  * Если нужного раздела нет, описание целиком.
  */
-fun localNotes(markdown: String): List<String> {
+fun localNotes(markdown: String): List<String> = localNotes(markdown, Lang.code)
+
+internal fun localNotes(markdown: String, language: String): List<String> {
     val all = markdown.lines()
-    val start = all.indexOfFirst { it.startsWith("## ") && (if (Lang.en) "English" in it else "Русский" in it) }
+    val headings = listOf("简体中文", "English", "Русский")
+    val preferred = when (language) {
+        "zh" -> "简体中文"
+        "ru" -> "Русский"
+        else -> "English"
+    }
+    val localized = all.indexOfFirst { it.startsWith("## ") && preferred in it }
+    val start = if (localized >= 0) localized else all.indexOfFirst { it.startsWith("## ") && "English" in it }
     if (start < 0) return all
     val rest = all.drop(start + 1)
-    val end = rest.indexOfFirst { it.startsWith("## ") && ("English" in it || "Русский" in it) }
+    val end = rest.indexOfFirst { line -> line.startsWith("## ") && headings.any { it in line } }
     return if (end < 0) rest else rest.take(end)
 }

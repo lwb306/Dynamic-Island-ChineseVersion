@@ -199,7 +199,7 @@ object LyricsRepo {
     }
 
     /** NetEase в начале пишет авторов: «作词 : …», «Composer: …» */
-    private val credit = Regex("""^(作词|作曲|编曲|制作人|lyrics|composer|producer|arranger|автор|музыка|слова)\s*[:：]""", RegexOption.IGNORE_CASE)
+    private val credit = Regex("""^(作词|作詞|作曲|编曲|編曲|制作人|製作人|演唱|混音|lyrics|composer|producer|arranger|автор|музыка|слова)\s*[:：]""", RegexOption.IGNORE_CASE)
     private fun isCredit(text: String): Boolean = credit.containsMatchIn(text)
 
     private fun norm(s: String) = s.lowercase().replace(noise, "").filter { it.isLetterOrDigit() }

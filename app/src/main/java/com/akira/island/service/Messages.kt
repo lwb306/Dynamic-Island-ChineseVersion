@@ -178,7 +178,8 @@ object Messages {
         }.orEmpty()
         val reply = all.firstOrNull { it.isReply }
         val read = all.firstOrNull { a ->
-            !a.isReply && listOf("прочит", "read").any { it in a.title.lowercase() }
+            !a.isReply && listOf("прочит", "read", "标为已读", "标记为已读", "标记已读", "设为已读", "標為已讀", "標記為已讀", "標記已讀", "設為已讀")
+                .any { it in a.title.lowercase() }
         }
         val other = all.firstOrNull { !it.isReply }
         return listOfNotNull(reply, read ?: other)

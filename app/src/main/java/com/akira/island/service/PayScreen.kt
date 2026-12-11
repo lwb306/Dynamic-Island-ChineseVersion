@@ -23,10 +23,10 @@ object PayScreenParser {
     /** Сумма с разрядами и копейками: «89,99», «1 250», «50.000», «12500.5» */
     private const val NUMBER = """\d{1,3}(?:[ .,]?\d{3})*(?:[.,]\d{1,2})?"""
     /** Валюта после суммы: «350 ₽», «12.50 USD», «500р» */
-    private const val CURRENCY = """₽|руб\.?|р\.?(?!\p{L})|RUB|RUR|USD|EUR|GBP|KZT|UAH|BYN|CNY|TRY|INR|IDR|PHP|MYR|THB|VND|BRL|""" +
+    private const val CURRENCY = """人民币|人民幣|港元|港币|港幣|日元|日圆|日圓|新台币|新台幣|新臺幣|元|圆|圓|RMB|HKD|TWD|JPY|₽|руб\.?|р\.?(?!\p{L})|RUB|RUR|USD|EUR|GBP|KZT|UAH|BYN|CNY|TRY|INR|IDR|PHP|MYR|THB|VND|BRL|""" +
         """AMD|GEL|UZS|AZN|KGS|€|£|₸|₴|₹|₱|₩|¥|฿|₫|₺|\$"""
     /** Валюта перед суммой: «$12.50», «Rp 50.000», «₹500» */
-    private const val PREFIX = """[$€£₹₱₩¥฿₫₺₸]|R\$|Rp|RM|RUB|USD|EUR|INR|IDR|PHP|MYR|THB|KZT"""
+    private const val PREFIX = """人民币|人民幣|港币|港幣|新台币|新台幣|新臺幣|HK\$|NT\$|R\$|[$€£₹₱₩¥฿₫₺₸]|Rp|RM|RUB|USD|EUR|INR|IDR|PHP|MYR|THB|KZT|CNY|RMB|HKD|TWD|JPY"""
 
     /** Списание на экране: «−89,99 ₽», «- 1 250 ₽», «–$12.50». Нужна валюта или копейки — иначе это не деньги. */
     private val charge = Regex(
@@ -36,7 +36,7 @@ object PayScreenParser {
 
     /** Сумма с валютой где угодно в тексте. Перед ней не цифра и не звёздочка — «*1234» это номер карты. */
     private val amount = Regex(
-        """(?<![\d*])$NUMBER\s?(?:$CURRENCY)|(?<!\p{L})(?:$PREFIX)\s?$NUMBER""",
+        """(?<![\d*])$NUMBER\s?(?:$CURRENCY)|(?<![a-zа-я])(?:$PREFIX)\s?$NUMBER""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -47,7 +47,8 @@ object PayScreenParser {
     private val readyWords = Regex(
         "(подне|прилож|поднос|приклад)\\S*\\s+(\\S+\\s+){0,3}?к\\s+(\\S+\\s+)?(терминал|считыва|ридер)|" +
             "hold\\s+(\\S+\\s+){0,4}?(to|near|close to|against)\\s+(the\\s+)?(payment\\s+)?(terminal|reader)|" +
-            "tap\\s+(\\S+\\s+){0,3}?(to|on)\\s+(the\\s+)?(terminal|reader)|ready to pay|готов\\S*\\s+к\\s+оплате",
+            "tap\\s+(\\S+\\s+){0,3}?(to|on)\\s+(the\\s+)?(terminal|reader)|ready to pay|готов\\S*\\s+к\\s+оплате|" +
+            "(?:靠近|贴近|貼近|碰触|碰觸|感应|感應)(?:收款|支付)?(?:终端|終端|读卡器|讀卡器|感应区|感應區)|准备付款|準備付款",
         RegexOption.IGNORE_CASE,
     )
 
@@ -55,12 +56,14 @@ object PayScreenParser {
     private val paidWords = Regex(
         "оплачено|оплачена|оплата прошла|оплата выполнена|оплата совершена|оплата успешна|успешная оплата|покупка совершена|" +
             "покупка прошла|платёж выполнен|платеж выполнен|платёж прошёл|платеж прошел|payment successful|payment complete|" +
-            "payment approved|\\bpaid\\b|аплачана|аплата прайшла|аплата выканана|плацёж выкананы|pembayaran berhasil|pago realizado|pagamento aprovado",
+            "payment approved|\\bpaid\\b|аплачана|аплата прайшла|аплата выканана|плацёж выкананы|pembayaran berhasil|pago realizado|pagamento aprovado|" +
+            "支付成功|付款成功|交易成功|已支付|已付款|扣款成功|扣帳成功",
         RegexOption.IGNORE_CASE,
     )
 
     private val failureWords = Regex(
-        "не прошл|не удал|отклон|отказ|ошибк|недостаточно|не хватает|не оплач|declined|failed|error|insufficient|unsuccess|try again|повтор",
+        "не прошл|не удал|отклон|отказ|ошибк|недостаточно|не хватает|не оплач|declined|failed|error|insufficient|unsuccess|try again|повтор|" +
+            "支付失败|支付失敗|付款失败|付款失敗|交易失败|交易失敗|余额不足|餘額不足|待支付|待付款|未支付|未付款|退款|已撤销|已撤銷",
         RegexOption.IGNORE_CASE,
     )
 
@@ -79,7 +82,7 @@ object PayScreenParser {
     }
 
     /** Пробелы внутри чисел (неразрывные, узкие) — обычные, чтобы суммы находились одинаково. */
-    fun normalize(text: String) = text.replace(spaces, " ")
+    fun normalize(text: String) = normalizeRecognitionText(text.replace(spaces, " "))
 
     /** Первая сумма с валютой в тексте: «89,99 ₽», «1 250 руб.», «$12.50», «Rp 50.000». */
     fun amount(text: String): String? = amount.find(normalize(text))?.value?.trim()

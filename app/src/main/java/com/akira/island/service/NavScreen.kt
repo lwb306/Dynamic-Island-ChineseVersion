@@ -130,18 +130,19 @@ object NavScreenParser {
     )
 
     private val number = Regex("""^\d{1,4}(?:[.,]\d{1,2})?$""")
-    private val unit = Regex("""^(км|м|мин|ч|km|m|mi|ft|min|h)\.?$""", RegexOption.IGNORE_CASE)
-    private val distanceRe = Regex("""^\d{1,4}(?:[.,]\d{1,2})?\s?(км|м|km|m|mi|ft)\.?$""", RegexOption.IGNORE_CASE)
+    private val unit = Regex("""^(?:${NavigationUnits.DISTANCE_UNIT}|${NavigationUnits.MINUTE_UNIT}|${NavigationUnits.HOUR_UNIT})\.?$""", RegexOption.IGNORE_CASE)
+    private val distanceRe = Regex("""^\d{1,4}(?:[.,]\d{1,2})?\s?(?:${NavigationUnits.DISTANCE_UNIT})\.?$""", RegexOption.IGNORE_CASE)
     private val clock = Regex("""^\d{1,2}:\d{2}$""")
-    private val minutes = Regex("""^\d{1,3}\s?(мин|min)\.?$""", RegexOption.IGNORE_CASE)
-    private val hours = Regex("""^\d{1,3}\s?(ч|h)\.?(\s?\d{1,2}\s?(мин|min)\.?)?$""", RegexOption.IGNORE_CASE)
-    private val letters = Regex("""\p{L}{3,}""")
+    private val minutes = Regex("""^\d{1,3}\s?(?:${NavigationUnits.MINUTE_UNIT})\.?$""", RegexOption.IGNORE_CASE)
+    private val hours = Regex("""^\d{1,3}\s?(?:${NavigationUnits.HOUR_UNIT})\.?(\s?\d{1,2}\s?(?:${NavigationUnits.MINUTE_UNIT})\.?)?$""", RegexOption.IGNORE_CASE)
+    private val letters = Regex("""\p{L}{3,}|\p{IsHan}{2,}""")
     private val noise = setOf(
         "следуйте по шагам", "двигайтесь по шагам", "продолжить по gps", "прибытие", "в пути", "маршрут", "обзор", "меню", "поиск", "назад",
+        "开始导航", "開始導航", "结束导航", "結束導航", "导航中", "導航中", "预计到达", "預計抵達", "路线", "路線", "搜索", "搜尋", "返回", "更多",
     )
 
     fun parse(raw: List<ScreenItem>): Result {
-        val items = raw.map { it.copy(text = it.text.replace(' ', ' ').trim()) }.filter { it.text.isNotEmpty() || it.image }
+        val items = raw.map { it.copy(text = normalizeRecognitionText(it.text).trim()) }.filter { it.text.isNotEmpty() || it.image }
         val texts = items.filter { it.text.isNotEmpty() }
         // «12» и «км» часто лежат отдельно: рядом в строке или одно под другим — склеиваем
         val joined = texts.filter { unit.matches(it.text) }.mapNotNull { u ->
@@ -310,6 +311,12 @@ class NavScreenReader(private val service: AccessibilityService, private val sco
         root.recycle()
         if (items.isEmpty()) return
         val r = NavScreenParser.parse(items)
+        if (pkg in LiveApps.chineseNav && r.instruction == null && IslandBus.live.value.values.none { it.pkg == pkg && it.kind == LiveKind.NAV }) {
+            // A route preview or nearby search also shows distances; do not treat it as active navigation.
+            NavScreen.data.value = NavScreen.data.value - pkg
+            turns.remove(pkg)
+            return
+        }
         LiveDebug.recordScreen(service, pkg, items, r)
 
         val meters = r.distance?.let(::meters) ?: -1.0
@@ -396,14 +403,5 @@ class NavScreenReader(private val service: AccessibilityService, private val sco
         }
     }
 
-    private fun meters(d: String): Double {
-        val m = Regex("""(\d+(?:[.,]\d+)?)\s?(км|km|м|m|mi|ft)""", RegexOption.IGNORE_CASE).find(d) ?: return -1.0
-        val v = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return -1.0
-        return when (m.groupValues[2].lowercase()) {
-            "км", "km" -> v * 1000
-            "mi" -> v * 1609
-            "ft" -> v * 0.3048
-            else -> v
-        }
-    }
+    private fun meters(d: String): Double = NavigationUnits.meters(d)
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.akira.island.R
 import com.akira.island.core.LiveInfo
+import com.akira.island.core.LiveKind
 import com.akira.island.core.Notice
 import com.akira.island.core.NoticeStyle
 import com.akira.island.core.Turn
@@ -28,6 +29,24 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
+internal object NavigationUnits {
+    const val DISTANCE_UNIT = "км|метров|метра|м|km|mi|ft|m|公里|千米|公尺|米|英里|英尺"
+    const val MINUTE_UNIT = "мин|min|分钟|分鐘|分"
+    const val HOUR_UNIT = "ч|h|小时|小時"
+    private val length = Regex("""^(\d+(?:[.,]\d+)?)\s?($DISTANCE_UNIT)\.?$""", RegexOption.IGNORE_CASE)
+
+    fun meters(text: String): Double {
+        val (number, unit) = length.matchEntire(normalizeRecognitionText(text).trim())?.destructured ?: return -1.0
+        val value = number.replace(',', '.').toDoubleOrNull() ?: return -1.0
+        return when (unit.lowercase()) {
+            "км", "km", "公里", "千米" -> value * 1000
+            "mi", "英里" -> value * 1609
+            "ft", "英尺" -> value * 0.3048
+            else -> value
+        }
+    }
+}
+
 /**
  * Разбор постоянных уведомлений навигаторов, такси и доставки. Кроме обычных полей берётся то, что
  * приложение рисует своей раскладкой (RemoteViews): у Яндекс Навигатора расстояние и время часто
@@ -37,9 +56,11 @@ object LiveParser {
     /** Что нашлось в раскладке уведомления: тексты по порядку и маленькая картинка (значок манёвра). */
     private class Remote(val texts: List<String>, val image: Bitmap?, val note: String)
 
-    private val distance = Regex("""(\d{1,3}(?:[.,]\d{1,2})?)\s?(км|метров|метра|м|km|mi|ft|m)\.?(?!\p{L})""", RegexOption.IGNORE_CASE)
-    private val clock = Regex("""\b\d{1,2}:\d{2}\b""")
-    private val minutes = Regex("""\b\d{1,3}\s?(мин|ч|min|h)\b""", RegexOption.IGNORE_CASE)
+    private val distance = Regex("""(?<![\d.,])\d{1,4}(?:[.,]\d{1,2})?\s?(?:(?:км|метров|метра|м|km|mi|ft|m)\.?(?!\p{L})|公里|千米|公尺|米|英里|英尺)""", RegexOption.IGNORE_CASE)
+    private val clock = Regex("""(?<![\d:])\d{1,2}:\d{2}(?![\d:])""")
+    private val minutes = Regex("""\b\d{1,3}\s?(?:мин|ч|min|h)\b|(?<!\d)\d{1,3}\s?(?:小时|小時)(?:\s?\d{1,2}\s?(?:分钟|分鐘|分))?|(?<!\d)\d{1,3}\s?(?:分钟|分鐘|分)""", RegexOption.IGNORE_CASE)
+    private val rideStatus = Regex("司机已接单|司機已接單|司机已到达|司機已抵達|司机正在|司機正在|等待上车|等待上車|行程进行中|行程進行中|即将上车|即將上車")
+    private val deliveryStatus = Regex("商家已接单|商家已接單|骑手已接单|騎手已接單|骑手正在|騎手正在|配送中|正在配送|正在送达|正在送達|订单已送达|訂單已送達|外送中")
 
     fun parse(context: Context, sbn: StatusBarNotification, fallbackTitle: String): LiveInfo? {
         val n = sbn.notification
@@ -65,6 +86,10 @@ object LiveParser {
 
         val all = fields + remote.texts
         val hint = instructionOf(all)
+        val tripDistance = findDistance(all)
+        val eta = findEta(all)
+        if (!acceptsLiveText(sbn.packageName, kind, n.category == Notification.CATEGORY_NAVIGATION,
+                all, hint, tripDistance, eta)) return null
         val turn = hint?.let { detectTurn(listOf(it)) }
         val art = if (turn == null) {
             runCatching { n.getLargeIcon()?.loadDrawable(context)?.toBitmap(128, 128) }.getOrNull() ?: remote.image
@@ -85,10 +110,18 @@ object LiveParser {
             art = art?.asImageBitmap(),
             postTime = sbn.postTime,
             open = n.contentIntent,
-            distance = findDistance(all),
-            eta = findEta(all),
+            distance = tripDistance,
+            eta = eta,
             turn = turn,
         )
+    }
+
+    internal fun acceptsLiveText(pkg: String, kind: LiveKind, navigationCategory: Boolean,
+        texts: List<String>, instruction: String?, distance: String?, eta: String?): Boolean = when (pkg) {
+        in LiveApps.chineseNav -> navigationCategory || instruction != null || distance != null && eta != null
+        in LiveApps.chineseRide -> kind == LiveKind.RIDE && texts.any(rideStatus::containsMatchIn)
+        in LiveApps.chineseDelivery -> kind == LiveKind.DELIVERY && texts.any(deliveryStatus::containsMatchIn)
+        else -> true
     }
 
     private val lastBanner = HashMap<String, Long>()
@@ -126,7 +159,7 @@ object LiveParser {
 
     /** «300 м», «3,7 км» — сначала короткие подписи, где расстояние стоит отдельно, потом любое упоминание. */
     internal fun findDistance(texts: List<String>): String? {
-        val cleaned = texts.map { it.trim() }.filter { it.isNotEmpty() }
+        val cleaned = texts.map { normalizeRecognitionText(it).trim() }.filter { it.isNotEmpty() }
         cleaned.firstOrNull { it.length <= 12 && distance.matchEntire(it) != null }?.let { return normalize(it) }
         for (t in cleaned) distance.find(t)?.let { return normalize(it.value) }
         return null
@@ -158,7 +191,7 @@ object LiveParser {
 
     /** «15:52 · 9 мин» из любых подписей уведомления. */
     internal fun findEta(texts: List<String>): String? {
-        val joined = texts.joinToString(" ")
+        val joined = normalizeRecognitionText(texts.joinToString(" "))
         val time = clock.find(joined)?.value
         val min = minutes.find(joined)?.value
         return listOfNotNull(time?.let { trf("Прибытие в {0}", "Arrive {0}", it) }, min?.replace(Regex("""\s+"""), " ")?.let(::units))
@@ -169,22 +202,24 @@ object LiveParser {
         "поверн", "держит", "съезд", "съехать", "развер", "разворот", "прямо", "налево", "направо", "левее", "правее",
         "turn", "keep", "exit", "u-turn", "continue",
     )
-    private val notInstruction = listOf("по шагам", "по gps", "шаг ")
+    private val chineseManeuvers = listOf("左转", "左轉", "右转", "右轉", "向左", "向右", "靠左", "靠右", "左侧", "左側", "右侧", "右側", "掉头", "掉頭", "调头", "調頭", "迴轉", "直行", "直走", "驶出", "駛出", "驶入", "駛入", "进入匝道", "進入匝道")
+    private val notInstruction = listOf("по шагам", "по gps", "шаг ", "上一步", "下一步", "上一个路口", "下一個路口")
 
     /** Подсказка навигатора: «Через 300 м поверните направо на Тверскую», «Держитесь левее», «Съезд 2». */
     internal fun instructionOf(texts: List<String>): String? = texts.map { it.trim() }.firstOrNull { t ->
         val l = t.lowercase()
-        t.length in 6..90 && maneuverWords.any { it in l } && notInstruction.none { it in l }
+        t.length <= 90 && (chineseManeuvers.any { it in l } || t.length >= 6 && maneuverWords.any { it in l }) &&
+            notInstruction.none { it in l }
     }
 
     /** Куда поворачивать, по тексту подсказки или описанию значка манёвра. */
     internal fun detectTurn(texts: List<String>): Turn? {
         val t = texts.joinToString(" ").lowercase()
         return when {
-            listOf("разворот", "развернитесь", "u-turn", "uturn", "make a u").any { it in t } -> Turn.UTURN
-            listOf("налево", "влево", "левее", "left").any { it in t } -> Turn.LEFT
-            listOf("направо", "вправо", "правее", "right").any { it in t } -> Turn.RIGHT
-            listOf("прямо", "straight", "продолжайте", "continue").any { it in t } -> Turn.STRAIGHT
+            listOf("разворот", "развернитесь", "u-turn", "uturn", "make a u", "掉头", "掉頭", "调头", "調頭", "迴轉").any { it in t } -> Turn.UTURN
+            listOf("налево", "влево", "левее", "left", "左转", "左轉", "向左", "靠左", "左侧", "左側").any { it in t } -> Turn.LEFT
+            listOf("направо", "вправо", "правее", "right", "右转", "右轉", "向右", "靠右", "右侧", "右側").any { it in t } -> Turn.RIGHT
+            listOf("прямо", "straight", "продолжайте", "continue", "直行", "直走").any { it in t } -> Turn.STRAIGHT
             else -> null
         }
     }

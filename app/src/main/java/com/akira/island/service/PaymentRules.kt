@@ -5,10 +5,15 @@ import java.util.Locale
 /** Pure payment identity logic: currencies and decimal zeros must not merge different amounts. */
 internal object PaymentRules {
     fun amountKey(amount: String): String {
-        val raw = amount.lowercase(Locale.ROOT).replace('\u00a0', ' ').replace('\u202f', ' ')
+        val raw = normalizeRecognitionText(amount).lowercase(Locale.ROOT)
         val currency = when {
             Regex("byn|бел.*руб").containsMatchIn(raw) -> "BYN"
             Regex("rub|rur|руб|₽|(?:^|\\s)р\\.?(?:$|\\s)").containsMatchIn(raw) -> "RUB"
+            listOf("hkd", "hk$", "港元", "港币", "港幣").any { it in raw } -> "HKD"
+            listOf("twd", "nt$", "新台币", "新台幣", "新臺幣").any { it in raw } -> "TWD"
+            listOf("jpy", "日元", "日圆", "日圓").any { it in raw } -> "JPY"
+            listOf("cny", "rmb", "人民币", "人民幣", "元", "圆", "圓").any { it in raw } -> "CNY"
+            "¥" in raw -> "YEN_SIGN"
             "usd" in raw || "$" in raw && "r$" !in raw -> "USD"
             "eur" in raw || "€" in raw -> "EUR"
             "brl" in raw || "r$" in raw -> "BRL"

@@ -77,7 +77,8 @@ object PayMonitor {
     private val bankSender = Regex(
         "^\\d{3,6}$|bank|банк|sber|сбер|tinkoff|т-банк|t-bank|vtb|втб|alfa|альфа|raiff|райф|gazprom|газпром|sovcom|совком|" +
             "pochta|почта|otkritie|открытие|mts|мтс|ozon|озон|psb|псб|rshb|россельхоз|uralsib|уралсиб|rosbank|росбанк|halva|халва|" +
-            "yoomoney|юmoney",
+            "yoomoney|юmoney|^(?:中国工商银行|中国建设银行|中国农业银行|中国银行|交通银行|招商银行|中国邮政储蓄银行|" +
+            "中國工商銀行|中國建設銀行|中國農業銀行|中國銀行|交通銀行|招商銀行|中國郵政儲蓄銀行)$",
         RegexOption.IGNORE_CASE,
     )
 
@@ -170,7 +171,8 @@ object PayMonitor {
 
     private val success = Regex(
         "покупк|оплат|списан|списал|paid|payment|purchase|charged|spent|" +
-            "pembayaran|transaksi|pago|compra|pagamento|zahlung|achat|paiement|ödeme|satın",
+            "pembayaran|transaksi|pago|compra|pagamento|zahlung|achat|paiement|ödeme|satın|" +
+            "支付成功|付款成功|交易成功|已支付|已付款|扣款成功|扣帳成功|消费支出|消費支出",
         RegexOption.IGNORE_CASE,
     )
     /**
@@ -180,7 +182,9 @@ object PayMonitor {
     private val skip = Regex(
         "пополн|зачисл|поступил|входящ|получен|вам перев|кэшбэк|кешбэк|cashback|возврат|refund|отклон|отказ|declined|не удал|ошибк|" +
             "не прошл|не выполн|недостаточно|не хватает|не оплач|к оплате|на оплату|оплатит|заплатит|" +
-            "напомина|будет списан|спишем|спишется|предстоящ|ожидает|обработке|pending|scheduled|due|remind|failed|unsuccessful|insufficient|request|received",
+            "напомина|будет списан|спишем|спишется|предстоящ|ожидает|обработке|pending|scheduled|due|remind|failed|unsuccessful|insufficient|request|received|" +
+            "支付失败|支付失敗|付款失败|付款失敗|交易失败|交易失敗|待支付|待付款|未支付|未付款|退款|" +
+            "余额不足|餘額不足|处理中|處理中|已撤销|已撤銷|转入|轉入|收款成功|已收到款項|已收到款项|入账|入帳|充值|儲值|优惠券|優惠券",
         RegexOption.IGNORE_CASE,
     )
 
@@ -188,7 +192,7 @@ object PayMonitor {
      * «Перевод» — не оплата, если до него не было экрана оплаты телефоном. Но сразу после экрана оплаты так
      * иногда подписывают саму оплату (СБП, QR), поэтому тогда это слово не мешает.
      */
-    private val transfer = Regex("перевод|transfer|transferred", RegexOption.IGNORE_CASE)
+    private val transfer = Regex("перевод|transfer|transferred|转账|轉帳|转帐|轉賬|汇款|匯款", RegexOption.IGNORE_CASE)
 
     private fun showPaid(context: Context, sum: String, caption: String, pkg: String) {
         clearReady()

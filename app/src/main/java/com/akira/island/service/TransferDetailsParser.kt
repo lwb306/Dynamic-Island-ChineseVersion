@@ -5,11 +5,14 @@ import com.akira.island.core.TransferDirection
 import java.util.Locale
 
 internal object TransferDetailsParser {
-    private val rate = Regex("(?<![\\p{L}\\p{N}.,−-])(\\d{1,9}(?:[.,]\\d{1,3})?)\\s*(KiB|MiB|KB|MB|КиБ|МиБ|КБ|МБ|B|Б)\\s*/(?:sec|s|с)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+    private val rate = Regex("(?<![\\p{N}.,−-])(?<![a-zа-я])(\\d{1,9}(?:[.,]\\d{1,3})?)\\s*(KiB|MiB|GiB|KB|MB|GB|КиБ|МиБ|КБ|МБ|B|Б)\\s*(?:/\\s*(?:sec|s|с)(?![a-zа-я\\p{N}])|/\\s*秒|每秒)", RegexOption.IGNORE_CASE)
     private val eta = Regex("(?<![\\p{L}\\p{N}])(?:ETA|remaining|осталось)\\s*[:=]?\\s*(\\d{1,6})\\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|сек(?:унд[аы]?)?|с|мин(?:ут[аы]?)?|м|час(?:а|ов)?|ч)(?![\\p{L}])|(?<![\\p{L}\\p{N}−-])(\\d{1,6})\\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|сек(?:унд[аы]?)?|мин(?:ут[аы]?)?|час(?:а|ов)?)\\s*(?:left|remaining|осталось)(?![\\p{L}])", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String): TransferDetails? {
-        if (text.length > 4096) return null
+    private val chineseEta = Regex("(?:预计剩余|預計剩餘|剩余|剩餘|还剩|還剩|还需|還需|预计|預計)\\s*[:=]?\\s*(?:约|約)?\\s*([^,。;；\\n]+)")
+
+    fun parse(rawText: String): TransferDetails? {
+        if (rawText.length > 4096) return null
+        val text = normalizeRecognitionText(rawText)
         val matches = rate.findAll(text).take(2).toList()
         // Two speeds may describe different operations/directions; never guess which belongs here.
         val match = matches.singleOrNull()?.takeUnless {
@@ -22,8 +25,10 @@ internal object TransferDetailsParser {
             val multiplier = when (unit) {
                 "kib", "киб" -> 1024.0
                 "mib", "миб" -> 1048576.0
+                "gib" -> 1073741824.0
                 "kb", "кб" -> 1000.0
                 "mb", "мб" -> 1000000.0
+                "gb" -> 1000000000.0
                 else -> 1.0
             }
             it.groupValues[1].replace(',', '.').toDoubleOrNull()?.times(multiplier)?.takeIf { n -> n.isFinite() && n in 0.0..1e12 }
@@ -31,13 +36,18 @@ internal object TransferDetailsParser {
         val direction = match?.let {
             val prefix = text.substring((it.range.first - 24).coerceAtLeast(0), it.range.first).lowercase(Locale.ROOT)
             when {
-                Regex("(?:↓|download(?:ing)?|скачивание|загрузка)\\s*[:=]?\\s*$").containsMatchIn(prefix) -> TransferDirection.DOWN
-                Regex("(?:↑|upload(?:ing)?|отправка|выгрузка)\\s*[:=]?\\s*$").containsMatchIn(prefix) -> TransferDirection.UP
+                Regex("(?:↓|download(?:ing)?|скачивание|загрузка|下载|下載)(?:速度|中)?\\s*[:=]?\\s*$").containsMatchIn(prefix) -> TransferDirection.DOWN
+                Regex("(?:↑|upload(?:ing)?|отправка|выгрузка|上传|上傳)(?:速度|中)?\\s*[:=]?\\s*$").containsMatchIn(prefix) -> TransferDirection.UP
                 else -> null
             }
         }
         val estimates = eta.findAll(text).take(2).toList()
-        val seconds = estimates.singleOrNull()?.let {
+        val chinese = chineseEta.findAll(text).take(2).toList()
+        val chineseSeconds = chinese.singleOrNull()?.let {
+            val duration = it.groupValues[1].trim().removeSuffix("后完成").removeSuffix("後完成").trimEnd()
+            ClockScreenParser.parse(duration)?.div(1000)?.takeIf { n -> n in 0..604800 }
+        }
+        val seconds = if (chinese.isNotEmpty()) chineseSeconds.takeIf { estimates.isEmpty() } else estimates.singleOrNull()?.let {
             if (Regex("^\\s*\\d").containsMatchIn(text.substring(it.range.last + 1))) return@let null
             val start = text.lastIndexOf('\n', it.range.first).let { i -> if (i < 0) 0 else i + 1 }
             val end = text.indexOf('\n', it.range.last).let { i -> if (i < 0) text.length else i }

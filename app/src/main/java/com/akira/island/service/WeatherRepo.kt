@@ -186,7 +186,9 @@ object WeatherRepo {
     suspend fun cities(query: String): List<WeatherCity> {
         require(query.trim().length in 2..100)
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        val a = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=5&format=json")).optJSONArray("results") ?: return emptyList()
+        val language = com.akira.island.core.Lang.code
+        val a = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=5&format=json&language=$language"))
+            .optJSONArray("results") ?: return emptyList()
         return (0 until a.length()).map { i ->
             val c = a.getJSONObject(i)
             WeatherCity(listOf(c.getString("name"), c.optString("admin1"), c.optString("country")).filter { it.isNotBlank() }.distinct().joinToString(", "), c.getDouble("latitude"), c.getDouble("longitude"))

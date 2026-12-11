@@ -10,6 +10,7 @@ Versioning: the second number (1.5, 1.6…) means new and changed features, the 
 
 - Recognize Chinese system-clock timer and stopwatch tabs, controls, and duration formats, including text-only clock notifications.
 - Keep screen and notification tracking separate for timers and stopwatches.
+- Recognize Chinese navigation, ride and delivery statuses, payments, recording, hotspot states, transfer progress, call controls, and media actions.
 
 ## [1.7.4.2] — 2026-12-11
 
