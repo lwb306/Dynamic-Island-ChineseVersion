@@ -33,7 +33,7 @@ class TranslationAssetsTest {
     @Test
     fun extendedTablesIncludeTheExistingCatalogAndPreservePlaceholders() {
         val baseline = Json.parseToJsonElement(File(assets, "fr.json").readText()).jsonObject.keys
-        for (language in listOf("tr", "uk")) {
+        for (language in listOf("tr", "uk", "zh")) {
             val table = Json.parseToJsonElement(File(assets, "$language.json").readText()).jsonObject
             assertTrue("$language must cover the baseline catalog", table.keys.containsAll(baseline))
             for ((key, value) in table) {
@@ -47,6 +47,16 @@ class TranslationAssetsTest {
     }
 
     @Test
+    fun simplifiedChineseCoversAllExistingCatalogs() {
+        val chinese = Json.parseToJsonElement(File(assets, "zh.json").readText()).jsonObject.keys
+        val missing = assets.listFiles().orEmpty()
+            .filter { it.extension == "json" && it.nameWithoutExtension != "zh" }
+            .flatMap { Json.parseToJsonElement(it.readText()).jsonObject.keys }
+            .toSet() - chinese
+        assertTrue("Missing Simplified Chinese entries: $missing", missing.isEmpty())
+    }
+
+    @Test
     fun translatedLanguagesAreSelectable() {
         assertEquals("id", AppLanguage.ID.code)
         assertEquals("pt", AppLanguage.PT.code)
@@ -56,5 +66,7 @@ class TranslationAssetsTest {
         assertEquals("tr", AppLanguage.TR.code)
         assertEquals("uk", AppLanguage.UK.code)
         assertEquals("Українська", AppLanguage.UK.title)
+        assertEquals("zh", AppLanguage.ZH.code)
+        assertEquals("简体中文", AppLanguage.ZH.title)
     }
 }

@@ -1,4 +1,5 @@
 <p align="center">
+<a href="README.zh-CN.md">简体中文</a>&nbsp;&nbsp;
 <a href="README.md"><img src="docs/lang/ru-on.svg" height="46" alt="Русский"></a>&nbsp;&nbsp;<a href="README.en.md"><img src="docs/lang/en-off.svg" height="46" alt="English"></a>
 </p>
 
