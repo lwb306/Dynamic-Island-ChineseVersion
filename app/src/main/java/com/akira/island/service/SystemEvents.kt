@@ -175,8 +175,7 @@ class SystemEvents(private val context: Context) {
             addAction(USB_STATE)
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-            // Optional OEM broadcast: no hidden API calls or control of tethering.
-            addAction(WIFI_AP_STATE_CHANGED)
+            addAction(HotspotBroadcast.ACTION)
         }
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
 
@@ -254,10 +253,9 @@ class SystemEvents(private val context: Context) {
 
     private fun handle(intent: Intent, initialSticky: Boolean) {
         when (intent.action) {
-            WIFI_AP_STATE_CHANGED -> {
-                val state = intent.getIntExtra("wifi_state", -1)
-                // Enabled/disabled only: intermediate or unknown OEM states are not events.
-                val enabled = when (state) { 13 -> true; 11 -> false; else -> return }
+            HotspotBroadcast.ACTION -> {
+                val mode = if (intent.hasExtra(HotspotBroadcast.MODE)) intent.getIntExtra(HotspotBroadcast.MODE, -1) else null
+                val enabled = HotspotBroadcast.enabled(intent.getIntExtra(HotspotBroadcast.STATE, -1), mode) ?: return
                 val old = HotspotMonitor.state.value.enabled
                 HotspotMonitor.onBroadcast(enabled)
                 // On is a persistent activity now. Only a confirmed transition to Off is a banner.
@@ -490,7 +488,6 @@ class SystemEvents(private val context: Context) {
         const val BT_BATTERY_CHANGED = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
         const val EXTRA_BT_BATTERY = "android.bluetooth.device.extra.BATTERY_LEVEL"
         const val USB_STATE = "android.hardware.usb.action.USB_STATE"
-        const val WIFI_AP_STATE_CHANGED = "android.net.wifi.WIFI_AP_STATE_CHANGED"
         const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
     }
 }

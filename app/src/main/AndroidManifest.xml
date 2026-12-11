@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android requires this permission to deliver Wi-Fi hotspot state broadcasts. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Optional face-only mode: granted explicitly through Shizuku, not at startup. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -48,6 +50,12 @@
         android:required="false" />
 
     <queries>
+        <!-- Hotspot notifications may come from modules without a launcher activity. -->
+        <package android:name="com.android.networkstack.tethering" />
+        <package android:name="com.google.android.networkstack.tethering" />
+        <package android:name="com.miui.securitycenter" />
+        <package android:name="com.oplus.wirelesssettings" />
+        <package android:name="com.coloros.wirelesssettings" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

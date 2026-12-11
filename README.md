@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [Русский](README.ru.md) · [中文版 Releases](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.4.3** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.4.4** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -42,6 +42,8 @@
 
 应用也会识别符合条件的中文导航、打车和配送通知，并能解析中文的来电按钮、支付金额与结果、录音和录屏状态、热点连接设备数、传输速率和剩余时间。相关功能仍依赖通知访问权限及来源应用实际提供的信息。
 
+要显示手机热点，请在 **功能 → 系统事件** 开启 **热点**。开启热点后，灵动岛会根据系统广播显示状态，连接设备数取自系统热点通知。若热点在服务启动前已开启，且系统未提供初始状态，可重新开关一次热点。
+
 ## 更新与源码构建
 
 覆盖更新中文版时，安装包需要使用相同的包名和发布签名，版本号应高于已安装版本。应用会在安装前核验 APK 的包名、版本和签名。调试 APK 使用 Android 调试签名，适合开发和测试。
@@ -52,7 +54,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.3`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.4`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 

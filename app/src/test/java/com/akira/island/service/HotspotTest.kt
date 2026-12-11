@@ -11,6 +11,24 @@ class HotspotTest {
     @Test fun untrustedAppsCannotCreateHotspotCards() {
         assertNull(parse("Hotspot is on", "2 devices connected", trusted = false))
     }
+
+    @Test fun acceptsTetheredApTransitionsAndRejectsLocalOnlyAndIntermediateStates() {
+        assertEquals(true, HotspotBroadcast.enabled(13, 1))
+        assertEquals(false, HotspotBroadcast.enabled(11, 1))
+        assertEquals(true, HotspotBroadcast.enabled(13, null))
+        assertNull(HotspotBroadcast.enabled(13, 2))
+        assertNull(HotspotBroadcast.enabled(11, 2))
+        assertNull(HotspotBroadcast.enabled(13, -1))
+        for (state in listOf(-1, 10, 12, 14)) assertNull(HotspotBroadcast.enabled(state, 1))
+    }
+
+    @Test fun systemHotspotNotificationsCanReportStateAndCountInSeparateChineseFields() {
+        assertEquals(HotspotEvidence(true), parse("WLAN 网络共享", "已打开", ongoing = false))
+        assertEquals(HotspotEvidence(true, 2), parse("Wi-Fi 網路共享", "已連線裝置：２", ongoing = false))
+        assertEquals(HotspotEvidence(false), parse("便携式热点", "已关闭。", ongoing = false))
+        assertNull(parse("配置 WLAN 热点", "USB 网络共享正在使用", ongoing = false))
+        assertNull(parse("蓝牙网络共享", "已打开", ongoing = false))
+    }
     @Test fun genericSettingsSuggestionIsNotAnActiveHotspot() {
         assertNull(parse("Configure your mobile hotspot", ongoing = false))
         assertNull(parse("Hotspot inactive", ongoing = false)?.takeIf { it.enabled })

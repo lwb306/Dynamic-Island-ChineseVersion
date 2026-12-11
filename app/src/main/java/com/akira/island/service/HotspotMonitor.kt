@@ -7,7 +7,7 @@ import android.service.notification.StatusBarNotification
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Passive sources only: no polling, private APIs, root, permissions or raw notification logs. */
+/** Observes Wi-Fi service broadcasts and verifies the source of hotspot notifications. */
 object HotspotMonitor {
     private val tracker = HotspotTracker()
     private val mutable = MutableStateFlow(HotspotStatus())

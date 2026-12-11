@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.lwb306.dynamicisland"
         minSdk = 26
         targetSdk = 35
-        versionCode = 56
-        versionName = "1.7.4.3"
+        versionCode = 57
+        versionName = "1.7.4.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

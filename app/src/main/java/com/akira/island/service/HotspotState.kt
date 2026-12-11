@@ -8,6 +8,25 @@ data class HotspotStatus(val enabled: Boolean? = null, val clients: Int? = null)
 internal data class HotspotEvidence(val enabled: Boolean, val clients: Int? = null)
 internal data class HotspotSnapshot(val key: String, val evidence: HotspotEvidence, val postedAt: Long)
 
+internal object HotspotBroadcast {
+    const val ACTION = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+    const val STATE = "wifi_state"
+    const val MODE = "android.net.wifi.extra.WIFI_AP_MODE"
+    private const val TETHERED = 1
+    private const val DISABLED = 11
+    private const val ENABLED = 13
+
+    fun enabled(state: Int, mode: Int?): Boolean? {
+        // Older vendors omit the mode. When present, exclude local-only access points.
+        if (mode != null && mode != TETHERED) return null
+        return when (state) {
+            DISABLED -> false
+            ENABLED -> true
+            else -> null
+        }
+    }
+}
+
 /** Event-driven reconciliation; removing an Android notification does not prove hotspot Off. */
 internal class HotspotTracker {
     private var broadcast: Boolean? = null
