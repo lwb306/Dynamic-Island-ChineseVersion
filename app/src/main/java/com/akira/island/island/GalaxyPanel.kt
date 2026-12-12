@@ -58,22 +58,22 @@ internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo, scroll: Scroll
     val linkColor = Color(0xFF89C7FF)
     Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = false),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GalaxySection(tr("Батарея", "Battery and charging"), batteryColor) {
+        GalaxySection("电量和充电", batteryColor) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text(if (battery.level in 0..100) "${battery.level}%" else "—", color = Color.White,
                     fontWeight = FontWeight.SemiBold.island, fontSize = 25.sp)
                 val source = when (battery.plugged) {
                     BatteryManager.BATTERY_PLUGGED_USB -> "USB"
-                    BatteryManager.BATTERY_PLUGGED_AC -> tr("Кабель", "Wired")
-                    BatteryManager.BATTERY_PLUGGED_WIRELESS -> tr("Беспроводная", "Wireless")
-                    BatteryManager.BATTERY_PLUGGED_DOCK -> tr("Док", "Dock")
+                    BatteryManager.BATTERY_PLUGGED_AC -> "有线供电"
+                    BatteryManager.BATTERY_PLUGGED_WIRELESS -> "无线供电"
+                    BatteryManager.BATTERY_PLUGGED_DOCK -> "充电底座"
                     else -> null
                 }
                 val status = when {
-                    battery.plugged == 0 -> tr("От батареи", "On battery")
-                    battery.full -> tr("Заряжено", "Fully charged")
-                    battery.charging -> tr("Зарядка", "Charging")
-                    else -> tr("Без зарядки", "Not charging")
+                    battery.plugged == 0 -> "电池供电"
+                    battery.full -> "已充满"
+                    battery.charging -> "充电"
+                    else -> "未充电"
                 }
                 Text(listOfNotNull(source, status).joinToString(" · "), color = batteryColor, fontSize = 14.sp)
             }
@@ -83,28 +83,32 @@ internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo, scroll: Scroll
                 battery.currentMa?.takeUnless { battery.full }?.let { String.format(Locale.ROOT, "%.0f mA", it) })
             if (readings.isNotEmpty()) Text(readings.joinToString("   ·   "), color = Color.White, fontSize = 14.sp)
             battery.powerWatts?.takeUnless { battery.full }?.let {
-                Metric(tr("На батарее", "Battery input"), String.format(Locale.ROOT, "%.1f W", it))
+                Metric("电池侧功率", String.format(Locale.ROOT, "%.1f W", it))
             }
             battery.remainingMs?.takeUnless { battery.full }?.let {
-                Metric(tr("До полной зарядки", "Time to full"), (if (battery.remainingApproximate) "≈ " else "") + formatDuration(it))
+                Metric("预计充满还需", (if (battery.remainingApproximate) "≈ " else "") + formatDuration(it))
             }
-            state?.protection?.let { Metric(tr("Защита батареи", "Battery protection"),
-                if (it) tr("Вкл", "On") else tr("Выкл", "Off")) }
-            heat?.let { Metric(tr("Нагрев системы", "Thermal status"), when (it) {
-                0 -> tr("Норма", "Normal")
-                1 -> tr("Низкий", "Light")
-                2 -> tr("Умеренный", "Moderate")
-                3 -> tr("Высокий", "Severe")
-                in 4..6 -> tr("Критический", "Critical")
+            state?.protection?.let { Metric("电池保护",
+                if (it) "开启" else "关闭") }
+            heat?.let { Metric("系统发热状态", when (it) {
+                0 -> "正常"
+                1 -> "轻微"
+                2 -> "中等"
+                3 -> "严重"
+                in 4..6 -> "临界"
                 else -> "—"
             }) }
         }
-        GalaxySection(tr("Сеть устройства", "Device network"), linkColor) {
-            val connection = if (link?.kind == "Mobile") tr("Мобильная сеть", "Mobile network") else link?.kind
+        GalaxySection("全机网络", linkColor) {
+            val connection = when (link?.kind) {
+                "Mobile" -> "移动网络"
+                "Ethernet" -> "有线网络"
+                else -> link?.kind
+            }
             val radio = listOfNotNull(connection, link?.frequency?.let(GalaxyTelemetry::wifiBand),
-                link?.signal?.let { "$it dBm" }, link?.signalBars?.let { trf("Сигнал {0}/4", "Signal {0}/4", it) })
+                link?.signal?.let { "$it dBm" }, link?.signalBars?.let { formatText("信号 {0}/4", it) })
             Text(radio.joinToString(" · ").ifEmpty { "—" }, color = Color.White, fontSize = 15.sp)
-            link?.linkMbps?.let { Metric(tr("Канал Wi-Fi", "Wi-Fi link"), "$it Mbps") }
+            link?.linkMbps?.let { Metric("Wi-Fi 协商速率", "$it Mbps") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("↓ " + (state?.rate?.incoming?.let(::hotspotSpeed) ?: "—"),
                     color = linkColor, fontSize = 15.sp, modifier = Modifier.weight(1f))
@@ -113,11 +117,11 @@ internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo, scroll: Scroll
             }
             if (s.galaxyMobileUsage) {
                 val totals by remember(context) { GalaxyTelemetry.mobileTotals(context) }.collectAsState(initial = null)
-                Metric(tr("Сегодня · мобильная", "Mobile today"), totals?.today?.let(::hotspotBytes) ?: "—")
-                Metric(tr("Месяц · мобильная", "Mobile this month"), totals?.month?.let(::hotspotBytes) ?: "—")
+                Metric("今日移动流量", totals?.today?.let(::hotspotBytes) ?: "—")
+                Metric("本月移动流量", totals?.month?.let(::hotspotBytes) ?: "—")
             }
         }
-        GalaxySection(tr("Устройство и инструменты", "Device and tools"), Color(0xFFCBB3FF)) {
+        GalaxySection("设备与工具", Color(0xFFCBB3FF)) {
             GalaxyTools(state?.audioType, state?.storageAvailable)
         }
     }

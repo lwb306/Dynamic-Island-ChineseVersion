@@ -55,8 +55,7 @@ import com.akira.island.core.Controls
 import com.akira.island.core.Lang
 import com.akira.island.core.Notice
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.IslandSettings
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -78,7 +77,10 @@ const val ALARM_LEAD_MS = 12 * 3_600_000L
 fun isWakeUp(triggerAt: Long): Boolean =
     Calendar.getInstance().apply { timeInMillis = triggerAt }.get(Calendar.HOUR_OF_DAY) in 3..11
 
-fun wakeTime(context: Context, triggerAt: Long): String = DateFormat.getTimeFormat(context).format(Date(triggerAt))
+fun wakeTime(context: Context, triggerAt: Long): String {
+    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "ah:mm"
+    return SimpleDateFormat(pattern, Lang.locale).format(Date(triggerAt))
+}
 
 /**
  * Цифры крупно, а «AM»/«PM» вдвое мельче, как на iPhone: в 12-часовом формате «11:45 PM» не распирает
@@ -99,14 +101,14 @@ fun clockText(time: String, size: TextUnit): AnnotatedString {
 
 /** «8 ч 15 мин», «45 мин», «меньше минуты» — как пишет Android, когда ставишь будильник. */
 fun durationWords(ms: Long): String {
-    if (ms < 60_000) return tr("меньше минуты", "less than a minute")
+    if (ms < 60_000) return "不到一分钟"
     val minutes = (ms + 59_999) / 60_000
     val h = minutes / 60
     val m = minutes % 60
     return when {
-        h == 0L -> trf("{0} мин", "{0} min", m)
-        m == 0L -> trf("{0} ч", "{0} h", h)
-        else -> trf("{0} ч {1} мин", "{0} h {1} min", h, m)
+        h == 0L -> formatText("{0} 分钟", m)
+        m == 0L -> formatText("{0} 小时", h)
+        else -> formatText("{0} 小时 {1} 分钟", h, m)
     }
 }
 
@@ -114,13 +116,11 @@ fun durationWords(ms: Long): String {
 fun alarmDay(triggerAt: Long, now: Long): String {
     val days = ((midnight(triggerAt) - midnight(now)) / DAY.toDouble()).roundToLong()
     return when (days) {
-        0L -> tr("сегодня", "today")
-        1L -> tr("завтра", "tomorrow")
+        0L -> "今天"
+        1L -> "明天"
         // По-русски, по-казахски и по-португальски день недели строчными («пятница», «sexta-feira»),
         // по-английски и по-индонезийски — с большой («Friday», «Jumat»)
-        else -> SimpleDateFormat("EEEE", Lang.locale).format(Date(triggerAt)).let {
-            if (Lang.code in setOf("ru", "kk", "pt")) it.lowercase(Lang.locale) else it
-        }
+        else -> SimpleDateFormat("EEEE", Lang.locale).format(Date(triggerAt))
     }
 }
 
@@ -219,7 +219,7 @@ fun SleepDial(now: Long, triggerAt: Long, modifier: Modifier = Modifier, compact
                     "%d:%02d".format(left / 3_600_000, left / 60_000 % 60),
                     color = Color.White, fontSize = 17.sp, style = Digits, maxLines = 1,
                 )
-                Text(if (isWakeUp(triggerAt)) tr("сна", "of sleep") else tr("до звонка", "until alarm"), color = Dim, fontSize = 9.sp, maxLines = 1)
+                Text(if (isWakeUp(triggerAt)) "睡眠时间" else "距闹钟响起", color = Dim, fontSize = 9.sp, maxLines = 1)
             }
         }
     }
@@ -273,15 +273,15 @@ fun AlarmExpanded(a: AlarmInfo, s: IslandSettings) {
         SleepDial(now, a.triggerAt, Modifier.size(96.dp), animate = !s.reduceEffects)
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
-            Text("${if (wake) tr("Подъём", "Wake up") else tr("Будильник", "Alarm")} · ${alarmDay(a.triggerAt, now)}",
+            Text("${if (wake) "起床" else "闹钟"} · ${alarmDay(a.triggerAt, now)}",
                 color = Dim, fontSize = 14.sp, maxLines = 1)
             Text(clockText(wakeTime(context, a.triggerAt), 44.sp), color = Color.White, fontSize = 44.sp,
                 style = Digits.copy(fontWeight = FontWeight.Normal.island), maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(if (wake) Ios.moon else Ios.alarm, null, tint = if (wake) NightTint else AlarmTint, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (wake) trf("Сон — {0}", "Sleep — {0}", durationWords(left))
-                    else trf("Через {0}", "In {0}", durationWords(left)),
+                Text(if (wake) formatText("睡眠 · {0}", durationWords(left))
+                    else formatText("{0} 后", durationWords(left)),
                     color = AlarmTint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold.island, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -308,13 +308,13 @@ fun AlarmBanner(n: Notice, a: AlarmInfo, s: IslandSettings, wideWidth: Dp) {
             SleepDial(now, a.triggerAt, Modifier.size(height * 0.64f), compact = true, animate = !s.reduceEffects)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text(if (wake) tr("Подъём", "Wake up") else tr("Будильник", "Alarm"), color = Dim, fontSize = 12.sp, maxLines = 1)
+                Text(if (wake) "起床" else "闹钟", color = Dim, fontSize = 12.sp, maxLines = 1)
                 Text(clockText(wakeTime(context, a.triggerAt), 20.sp), color = Color.White, fontSize = 20.sp, style = Digits, maxLines = 1)
             }
         }
         Spacer(Modifier.width(compactGap(s)))
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-            Text(if (wake) tr("сон", "sleep") else tr("через", "in"), color = Dim, fontSize = 12.sp, maxLines = 1)
+            Text(if (wake) "睡眠" else "后", color = Dim, fontSize = 12.sp, maxLines = 1)
             Text(durationWords((a.triggerAt - now).coerceAtLeast(0)), color = AlarmTint, fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold.island, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

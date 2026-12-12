@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Notice
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -50,7 +49,7 @@ internal class GalaxyEvents(private val context: Context) {
             val changed = pen.changed(value, isInitialStickyBroadcast)
             GalaxyDevice.inserted.value = value
             if (changed && SettingsRepo.current.galaxyPenEvents && IslandBus.screenOn.value) {
-                IslandBus.post(Notice("S Pen", if (value) tr("Вставлено", "Pen inserted") else tr("Извлечено", "Pen removed"),
+                IslandBus.post(Notice("S Pen", if (value) "已插回" else "已拔出",
                     Icons.Rounded.Edit, if (value) Tints.Green else Tints.Blue))
             }
         }
@@ -75,7 +74,7 @@ internal class GalaxyEvents(private val context: Context) {
                 if (before != null && before < PowerManager.THERMAL_STATUS_SEVERE &&
                     level >= PowerManager.THERMAL_STATUS_SEVERE && IslandBus.screenOn.value &&
                     SettingsRepo.current.galaxyThermalEvents) {
-                    IslandBus.post(Notice(tr("Высокая температура", "Thermal throttling"), null,
+                    IslandBus.post(Notice("系统报告严重发热", null,
                         Icons.Rounded.Warning, Tints.Orange))
                 }
             }

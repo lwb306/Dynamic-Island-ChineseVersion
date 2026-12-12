@@ -43,7 +43,7 @@ class NotificationLayoutDeviceTest {
             instrumentation.runOnMainSync {
                 SettingsRepo.init(context)
                 SettingsRepo.update {
-                    IslandSettings(language = AppLanguage.RU, reduceEffects = true, autoUpdateCheck = false,
+                    IslandSettings(reduceEffects = true, autoUpdateCheck = false,
                         lastSeenVersion = UpdateChecker.currentVersion(context))
                 }
                 IslandBus.locked.value = false
@@ -95,7 +95,7 @@ class NotificationLayoutDeviceTest {
                 val s = SettingsRepo.current.copy(messageStyle = style, height = 44, cameraGap = 80,
                     messageIconMode = mode, messageIconPosition = MessageIconPosition.CENTER)
                 content(s, notice(m))
-                val icon = compose.onNodeWithContentDescription("Значок уведомления")
+                val icon = compose.onNodeWithContentDescription("通知图标")
                 if (mode == MessageIconMode.NONE) {
                     icon.assertDoesNotExist()
                 } else {
@@ -117,10 +117,10 @@ class NotificationLayoutDeviceTest {
         compose.runOnUiThread { IslandBus.locked.value = true }
         for (style in listOf(MessageStyle.CARD, MessageStyle.PILL)) {
             content(SettingsRepo.current.copy(messageStyle = style, messageIconPosition = MessageIconPosition.CENTER), notice(m))
-            compose.onNodeWithText("Содержимое скрыто").assertIsDisplayed()
+            compose.onNodeWithText("内容已隐藏").assertIsDisplayed()
             compose.onNodeWithText(m.text).assertDoesNotExist()
             compose.onNodeWithText("Private sender").assertDoesNotExist()
-            val bitmap = compose.onNodeWithContentDescription("Значок уведомления").captureToImage().asAndroidBitmap()
+            val bitmap = compose.onNodeWithContentDescription("通知图标").captureToImage().asAndroidBitmap()
             assertEquals("Sensitive avatars must use the app icon", android.graphics.Color.BLUE,
                 bitmap.getPixel(bitmap.width / 2, bitmap.height / 2))
         }
@@ -131,10 +131,10 @@ class NotificationLayoutDeviceTest {
             SettingsRepo.update { copy(messageIconRight = true, messageIconMode = MessageIconMode.APP) }
             compose.activity.setContent { IslandTheme { NotificationsScreen({}, {}) } }
         }
-        compose.onNodeWithText("Значок справа").assertDoesNotExist()
-        compose.onNodeWithText("Положение значка").performScrollTo().performClick()
-        compose.onNodeWithText("Справа").assertIsDisplayed()
-        compose.onNodeWithText("По центру под камерой").performClick()
+        compose.onNodeWithText("图标靠右").assertDoesNotExist()
+        compose.onNodeWithText("图标位置").performScrollTo().performClick()
+        compose.onNodeWithText("右侧").assertIsDisplayed()
+        compose.onNodeWithText("在摄像头下方居中").performClick()
         compose.runOnIdle {
             assertEquals(MessageIconPosition.CENTER, SettingsRepo.current.notificationIconPosition)
             assertFalse(SettingsRepo.current.messageIconRight)

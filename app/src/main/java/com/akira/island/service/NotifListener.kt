@@ -131,7 +131,7 @@ class NotifListener : NotificationListenerService() {
         // Third-party extras/icons can be malformed. One bad notification must not take down
         // the notification listener and the accessibility overlay sharing this process.
         val acceptMedia = runCatching { NotificationParser.onPosted(this, sbn, initial) }.getOrElse {
-            NotifDebug.add(sbn.packageName, com.akira.island.core.tr("Не удалось прочитать уведомление", "Could not read notification"))
+            NotifDebug.add(sbn.packageName, "无法读取通知")
             true
         }
         runCatching { media?.onNotificationPosted(sbn, excludedCapture = !acceptMedia) }
@@ -151,7 +151,7 @@ internal fun Notification.statusChip(): String? = if (Build.VERSION.SDK_INT >= 3
 
 object NotificationParser {
     private val icons = android.util.LruCache<String, ImageBitmap>(64)
-    private val elapsedLabel = Regex("""^(?:elapsed(?: time)?|duration|recording time|время записи|длительность|тривалість|dauer|durée|duración|duração|录制时长|錄製時長|录音时长|錄音時長|录音时间|錄音時間|录屏时长|錄屏時長|已录制|已錄製)\s*[:：·]\s*""",
+    private val elapsedLabel = Regex("""^(?:elapsed(?: time)?|duration|recording time|录制时长|錄製時長|录音时长|錄音時長|录音时间|錄音時間|录屏时长|錄屏時長|已录制|已錄製)\s*[:：·]\s*""",
         RegexOption.IGNORE_CASE)
     private data class RecorderLayout(val status: String?, val elapsedMs: Long?)
 
@@ -628,26 +628,8 @@ internal fun callButton(title: CharSequence?): CallButton? {
     }
 }
 
-private val AnswerWords = listOf(
-    "ответ", "принять", "жауап", "қабылдау", "answer", "accept", "trả lời", "nghe", "jawab", "terima", "angkat", "contestar", "responder",
-    "atender", "aceptar", "aceitar", "รับสาย", "cevapla", "yanıtla", "kabul", "annehmen", "répondre", "rispondi", "accetta",
-    "odbierz", "відповісти", "прийняти", "sagutin", "接听", "接聽", "接受来电", "接受來電", "응답", "応答", "받기",
-)
-private val DeclineWords = listOf(
-    "отклон", "сброс", "қабылдамау", "бас тарту", "decline", "reject", "dismiss", "từ chối", "tolak", "rechazar", "recusar", "rejeitar", "ปฏิเสธ",
-    "reddet", "ablehnen", "refuser", "rifiuta", "odrzuć", "відхилити", "tanggihan", "拒接", "拒绝", "拒絕", "拒否", "거절",
-)
-private val HangUpWords = listOf(
-    "заверш", "положить", "hang", "end call", "kết thúc", "gác máy", "akhiri", "colgar", "finalizar", "desligar",
-    "encerrar", "วางสาย", "kapat", "auflegen", "beenden", "raccrocher", "riaggancia", "zakończ", "завершити", "ibaba",
-    "挂断", "掛斷", "掛線", "挂掉", "结束通话", "結束通話", "終了", "종료", "аяқтау",
-)
-
-/** «Присоединиться» к звонку (Discord и др.) — как «Принять» */
-private val JoinWords = listOf("join", "присоедин", "gabung", "entrar", "participar", "қосылу", "beitreten", "rejoindre", "unirse", "加入通话", "加入通話", "加入会议", "加入會議")
-
-/** «Отключиться», «Выйти» из звонка (Discord, Zoom и др.) — как «Завершить» */
-private val LeaveWords = listOf(
-    "disconnect", "leave", "отключ", "выйти", "покинуть", "putus", "keluar", "tinggalkan", "desconectar", "sair", "ажырату", "шығу",
-    "trennen", "verlassen", "quitter", "salir", "退出通话", "退出通話", "离开会议", "離開會議", "断开通话", "斷開通話",
-)
+private val AnswerWords = listOf("answer", "accept", "接听", "接聽", "接受来电", "接受來電")
+private val DeclineWords = listOf("decline", "reject", "dismiss", "拒接", "拒绝", "拒絕")
+private val HangUpWords = listOf("hang", "end call", "挂断", "掛斷", "掛線", "挂掉", "结束通话", "結束通話")
+private val JoinWords = listOf("join", "加入通话", "加入通話", "加入会议", "加入會議")
+private val LeaveWords = listOf("disconnect", "leave", "退出通话", "退出通話", "离开会议", "離開會議", "断开通话", "斷開通話")

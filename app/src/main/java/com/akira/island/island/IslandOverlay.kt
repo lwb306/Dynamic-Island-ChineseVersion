@@ -121,8 +121,7 @@ import com.akira.island.core.Lyrics
 import com.akira.island.core.NoticeStyle
 import com.akira.island.core.RecordingKind
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.usesCardSurface
 import com.akira.island.data.BubbleSide
 import com.akira.island.data.Elasticity
@@ -147,7 +146,7 @@ import kotlin.math.sqrt
 /** Пример активности для подбора ширины: стрелка направо и «300 м». */
 private val WidthDemo = com.akira.island.core.LiveInfo(
     key = "width-demo", pkg = "", kind = com.akira.island.core.LiveKind.NAV, title = "", text = "", sub = "",
-    icon = null, art = null, postTime = 0L, open = null, distance = tr("300 м", "300 m"), turn = com.akira.island.core.Turn.RIGHT,
+    icon = null, art = null, postTime = 0L, open = null, distance = "300 米", turn = com.akira.island.core.Turn.RIGHT,
 )
 
 /** Цвет острова на экране «Размер и положение»: его нужно спрятать под вырезом камеры. */
@@ -527,7 +526,7 @@ fun IslandOverlay(
 /** Only the area at the camera remains tappable after a timed hide, not the old wide capsule. */
 @Composable
 internal fun CameraWakeTarget(s: IslandSettings, onBounds: (Rect) -> Unit, onWake: () -> Unit) {
-    val label = tr("Показать остров", "Show the island")
+    val label = "显示灵动岛"
     Box(Modifier.layout { measurable, constraints ->
         val p = measurable.measure(constraints)
         val room = ((constraints.maxWidth - s.widthDp.dp.roundToPx() - 2 * ISLAND_PAD_DP.dp.roundToPx()) / 2).coerceAtLeast(0)
@@ -1239,7 +1238,7 @@ private fun perform(context: Context, action: TapAction, act: Act) {
             TapAction.OPEN_APP -> Controls.openNotice(context, act.n)
             TapAction.DISMISS_NOTIFICATION -> {
                 if (!com.akira.island.service.NotifListener.dismiss(message.key)) android.widget.Toast.makeText(context,
-                    tr("Не удалось удалить уведомление", "Couldn't dismiss notification"), android.widget.Toast.LENGTH_SHORT).show()
+                    "无法清除通知", android.widget.Toast.LENGTH_SHORT).show()
             }
             else -> Unit
         }
@@ -1337,18 +1336,18 @@ private fun BubbleContent(act: Act, s: IslandSettings, h: Dp) {
                     modifier = Modifier.size(inner),
                     stroke = 2.5.dp,
                 )
-                Icon(act.t.statusIcon, if (act.t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"),
+                Icon(act.t.statusIcon, if (act.t.paused) "已暂停" else "计时器",
                     tint = Tints.Orange, modifier = Modifier.size(inner * 0.55f))
             }
-            is Act.StopwatchA -> Icon(act.w.statusIcon, if (act.w.running) tr("Секундомер", "Stopwatch") else tr("Пауза", "Paused"),
+            is Act.StopwatchA -> Icon(act.w.statusIcon, if (act.w.running) "秒表" else "已暂停",
                 tint = Tints.Orange, modifier = Modifier.size(inner * 0.8f))
-            is Act.AlarmA -> Icon(Ios.alarm, tr("Будильник", "Alarm"), tint = AlarmTint, modifier = Modifier.size(inner * 0.8f))
+            is Act.AlarmA -> Icon(Ios.alarm, "闹钟", tint = AlarmTint, modifier = Modifier.size(inner * 0.8f))
             is Act.TorchA -> Icon(Ios.flashlight, null, tint = Tints.Yellow, modifier = Modifier.size(inner * 0.75f))
             is Act.ChronoA -> {
                 val kind = act.c.recordingKind
                 val tint = if (kind != null) Tints.Red else Tints.Orange
                 when {
-                    act.c.pausedMs != null -> Icon(Ios.pause, tr("Пауза", "Paused"), tint = tint, modifier = Modifier.size(inner))
+                    act.c.pausedMs != null -> Icon(Ios.pause, "已暂停", tint = tint, modifier = Modifier.size(inner))
                     kind != null -> Icon(kind.icon, kind.title, tint = tint, modifier = Modifier.size(inner))
                     else -> AppIcon(act.c.icon, inner, Ios.timer, tint)
                 }
@@ -1360,9 +1359,9 @@ private fun BubbleContent(act: Act, s: IslandSettings, h: Dp) {
             }
             is Act.CallA -> Icon(Ios.call, null, tint = Tints.Green, modifier = Modifier.size(inner * 0.7f))
             is Act.LiveA -> LiveGlyph(act.l, inner, liveTint(act.l.kind))
-            is Act.ChargingA -> Icon(Ios.flash, tr("Зарядка", "Charging"), tint = Tints.Green, modifier = Modifier.size(inner * 0.7f))
+            is Act.ChargingA -> Icon(Ios.flash, "充电", tint = Tints.Green, modifier = Modifier.size(inner * 0.7f))
             is Act.HotspotA -> Icon(androidx.compose.material.icons.Icons.Rounded.WifiTethering,
-                tr("Точка доступа", "Hotspot"), tint = Tints.Blue, modifier = Modifier.size(inner))
+                "热点", tint = Tints.Blue, modifier = Modifier.size(inner))
             is Act.InboxA -> AppIcon(act.items.last().appIcon, inner, Ios.chatbubble, Tints.Blue)
             else -> Unit
         }
@@ -1451,7 +1450,7 @@ internal fun groupedProgress(items: List<com.akira.island.core.ProgressInfo>): c
     val first = items.minWithOrNull(compareBy<com.akira.island.core.ProgressInfo> { it.postTime }.thenBy { it.key })!!
     if (items.size == 1) return first
     val unknown = items.any { it.indeterminate || it.max <= 0 }
-    return first.copy(key = "downloads", title = trf("Загрузок: {0}", "Downloads: {0}", items.size),
+    return first.copy(key = "downloads", title = formatText("下载：{0}", items.size),
         progress = (items.sumOf { it.fraction.toDouble() } / items.size * 1000).toInt(), max = 1000,
         indeterminate = unknown, transferDetails = null)
 }

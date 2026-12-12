@@ -15,8 +15,8 @@ import java.util.Locale
 
 internal fun transferRateText(bytes: Double): String {
     if (!bytes.isFinite() || bytes < 0) return "—"
-    return if (bytes >= 1_000_000) String.format(Locale.ROOT, "%.1f", bytes / 1_000_000) + " " + tr("МБ/с", "MB/s")
-        else String.format(Locale.ROOT, "%.1f", bytes / 1000) + " " + tr("КБ/с", "KB/s")
+    return if (bytes >= 1_000_000) String.format(Locale.ROOT, "%.1f", bytes / 1_000_000) + " " + "MB/s"
+        else String.format(Locale.ROOT, "%.1f", bytes / 1000) + " " + "KB/s"
 }
 
 @Composable
@@ -32,19 +32,19 @@ internal fun TransferRateLines(details: TransferDetails?, general: NetworkRate?,
         details?.bytesPerSecond?.let {
             val arrow = when (details.direction) { TransferDirection.DOWN -> "↓ "; TransferDirection.UP -> "↑ "; null -> "" }
             Text(arrow + transferRateText(it), color = Color.White, fontSize = 13.sp, modifier = Modifier.testTag("operation-rate"))
-            Text(tr("Из уведомления приложения", "From the app's notification"), color = Color.Gray, fontSize = 11.sp)
+            Text("来自应用通知", color = Color.Gray, fontSize = 11.sp)
         }
         details?.etaSeconds?.let { seconds ->
             val remaining = when {
-                seconds >= 3600 -> trf("{0} ч {1} мин", "{0} h {1} min", seconds / 3600, seconds % 3600 / 60)
-                seconds >= 60 -> trf("{0} мин {1} с", "{0} min {1} s", seconds / 60, seconds % 60)
-                else -> trf("{0} с", "{0} s", seconds)
+                seconds >= 3600 -> formatText("{0} 小时 {1} 分钟", seconds / 3600, seconds % 3600 / 60)
+                seconds >= 60 -> formatText("{0} 分钟 {1} 秒", seconds / 60, seconds % 60)
+                else -> formatText("{0} 秒", seconds)
             }
-            Text(trf("Осталось: {0}", "Remaining: {0}", remaining), color = Color.Gray, fontSize = 12.sp,
+            Text(formatText("剩余：{0}", remaining), color = Color.Gray, fontSize = 12.sp,
                 modifier = Modifier.testTag("operation-eta"))
         }
         if (general != null || waitingForNetwork) {
-            Text(tr("Примерная общая скорость сети", "Approximate total network speed"), color = Color.Gray, fontSize = 11.sp)
+            Text("估算总网速", color = Color.Gray, fontSize = 11.sp)
             // Wrap directions independently on narrow cards and with large text.
             Text("↓ " + (general?.incoming?.let(::transferRateText) ?: "—"), color = Color.White, fontSize = 13.sp, modifier = Modifier.testTag("network-incoming"))
             Text("↑ " + (general?.outgoing?.let(::transferRateText) ?: "—"), color = Color.White, fontSize = 13.sp, modifier = Modifier.testTag("network-outgoing"))
@@ -57,7 +57,7 @@ internal fun TransferRateLines(details: TransferDetails?, general: NetworkRate?,
 internal fun NetworkRateExample() {
     Column(Modifier.fillMaxWidth().background(Color(0xFF111113), RoundedCornerShape(20.dp)).padding(16.dp)
         .testTag("network-rate-example")) {
-        Text(tr("Пример — не текущая скорость", "Example — not the current speed"), color = Color.Gray, fontSize = 12.sp)
+        Text("示例网速", color = Color.Gray, fontSize = 12.sp)
         TransferRateLines(null, NetworkRate(1_200_000.0, 80_000.0))
     }
 }

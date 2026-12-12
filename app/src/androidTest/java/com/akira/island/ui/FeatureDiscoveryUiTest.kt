@@ -15,7 +15,6 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.akira.island.core.tr
 import com.akira.island.data.ExpandStyle
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
@@ -43,9 +42,9 @@ class FeatureDiscoveryUiTest {
                 SettingsRepo.update { copy(expandStyle = ExpandStyle.FRUIT) }
                 compose.activity.setContent { IslandTheme { AnimScreen(onBack = {}) } }
             }
-            val status = tr("В работе", "Work in progress")
-            val styleRow = compose.onNodeWithText(tr("Стиль раскрытия", "Expansion style"))
-            val dots = compose.onAllNodesWithContentDescription(tr("Новое", "New"), useUnmergedTree = true)
+            val status = "开发中"
+            val styleRow = compose.onNodeWithText("展开样式")
+            val dots = compose.onAllNodesWithContentDescription("新功能", useUnmergedTree = true)
             dots.assertCountEquals(1)
             styleRow.performClick()
             compose.onNodeWithText(status).assertIsDisplayed()
@@ -88,7 +87,7 @@ class FeatureDiscoveryUiTest {
                 }
             }
 
-            val dots = compose.onAllNodesWithContentDescription(tr("Новое", "New"), useUnmergedTree = true)
+            val dots = compose.onAllNodesWithContentDescription("新功能", useUnmergedTree = true)
             dots.assertCountEquals(2)
             compose.onNodeWithText("Wi-Fi").performClick()
             dots.assertCountEquals(1)

@@ -1,10 +1,6 @@
 package com.akira.island.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.ui.res.painterResource
-import com.akira.island.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,9 +47,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akira.island.core.IslandBus
-import com.akira.island.core.Lang
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.SettingsRepo
 import com.akira.island.update.DownloadState
 import com.akira.island.update.UpdateChecker
@@ -80,10 +74,10 @@ fun UpdateSection() {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(trf("Доступна версия {0}", "Version {0} is available", release.version),
+                Text(formatText("版本 {0} 已发布", release.version),
                     color = Ui.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                val size = if (release.sizeBytes > 0) tr(" · %.1f МБ", " · %.1f MB").format(release.sizeBytes / 1_048_576.0) else ""
-                Text(trf("Сейчас установлена {0}{1}", "Installed: {0}{1}", UpdateChecker.currentVersion(context), size),
+                val size = if (release.sizeBytes > 0) " · %.1f MB".format(release.sizeBytes / 1_048_576.0) else ""
+                Text(formatText("已安装：{0}{1}", UpdateChecker.currentVersion(context), size),
                     color = Ui.Sub, fontSize = 14.sp)
             }
         }
@@ -92,7 +86,7 @@ fun UpdateSection() {
                 Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).clickable { notes = !notes }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(tr("Что нового", "What's new"), color = Ui.Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("更新内容", color = Ui.Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Icon(
                     Icons.Rounded.KeyboardArrowDown, null, tint = Ui.Primary,
                     modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = if (notes) 180f else 0f },
@@ -113,16 +107,15 @@ fun UpdateSection() {
                     color = Ui.Primary,
                     trackColor = Ui.IconBg,
                 )
-                Text(trf("Скачиваю… {0}%", "Downloading… {0}%", (d.progress * 100).toInt()),
+                Text(formatText("正在下载… {0}%", (d.progress * 100).toInt()),
                     color = Ui.Sub, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
             }
             ready != null -> {
                 Text(
-                    tr("Если установка не открылась, разрешите острову устанавливать приложения и нажмите «Установить» ещё раз.",
-                        "If the installer didn't open, allow the island to install apps and tap Install again."),
+                    "如果安装程序未打开，请在 Android 设置中查看灵动岛的安装应用权限，再点按“安装”。",
                     color = Ui.Sub, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 10.dp),
                 )
-                FilledPill(tr("Установить", "Install")) { UpdateChecker.install(context, ready, release) }
+                FilledPill("安装") { UpdateChecker.install(context, ready, release) }
             }
             else -> {
                 if (d is DownloadState.Failed) {
@@ -130,13 +123,13 @@ fun UpdateSection() {
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // Загрузка не обрывается, если уйти с экрана: она идёт в общей области приложения, как из острова
-                    FilledPill(tr("Обновить", "Update")) {
+                    FilledPill("更新") {
                         IslandBus.scope.launch { UpdateChecker.downloadAndInstall(context.applicationContext, release) }
                     }
                     Spacer(Modifier.width(10.dp))
                     Box(
                         Modifier.clip(CircleShape).clickable { UpdateChecker.skip(release.version) }.padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) { Text(tr("Позже", "Later"), color = Ui.Sub, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
+                    ) { Text("稍后", color = Ui.Sub, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
                 }
             }
         }
@@ -153,15 +146,15 @@ private fun FilledPill(text: String, onClick: () -> Unit) {
 
 /** Что показать про проверку обновлений: подпись под «Проверить сейчас». */
 fun updateStatusText(state: UpdateState, current: String): String = when (state) {
-    UpdateState.Checking -> tr("Проверяю…", "Checking…")
-    UpdateState.UpToDate -> trf("У вас последняя версия {0}", "You have the latest version {0}", current)
-    is UpdateState.Available -> trf("Доступна версия {0}", "Version {0} is available", state.release.version)
+    UpdateState.Checking -> "正在检查…"
+    UpdateState.UpToDate -> formatText("你已安装最新版本 {0}", current)
+    is UpdateState.Available -> formatText("版本 {0} 已发布", state.release.version)
     is UpdateState.Error -> state.message
-    UpdateState.Idle -> trf("Сейчас установлена версия {0}", "Installed version: {0}", current)
+    UpdateState.Idle -> formatText("已安装版本：{0}", current)
 }
 
 /**
- * «Что нового» после обновления: один раз показывает изменения текущей версии (assets/whatsnew.md).
+ * «Что нового» после обновления: один раз показывает изменения текущей версии (assets/whatsnew.zh.md).
  * После первой установки молчит, после обновления со старой версии — показывает.
  */
 @Composable
@@ -169,7 +162,7 @@ fun WhatsNewDialog() {
     val context = LocalContext.current
     val current = remember { UpdateChecker.currentVersion(context) }
     val notes = remember {
-        runCatching { context.assets.open(whatsNewFile(context)).bufferedReader().use { it.readText() } }.getOrNull()
+        runCatching { context.assets.open("whatsnew.zh.md").bufferedReader().use { it.readText() } }.getOrNull()
     }
     val seen = SettingsRepo.current.lastSeenVersion
     var show by remember {
@@ -187,48 +180,42 @@ fun WhatsNewDialog() {
     }
 }
 
-/** Изменения текущей версии (assets/whatsnew.md): после обновления и по кнопке «Что нового» в «О приложении». */
+/** Изменения текущей версии (assets/whatsnew.zh.md): после обновления и по кнопке «Что нового» в «О приложении». */
 @Composable
 fun NotesDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val current = remember { UpdateChecker.currentVersion(context) }
     val notes = remember {
-        runCatching { context.assets.open(whatsNewFile(context)).bufferedReader().use { it.readText() } }.getOrNull()
+        runCatching { context.assets.open("whatsnew.zh.md").bufferedReader().use { it.readText() } }.getOrNull()
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Ui.Card,
         titleContentColor = Ui.Text,
-        title = { Text(trf("Что нового в {0}", "What's new in {0}", current)) },
+        title = { Text(formatText("版本 {0} 的更新内容", current)) },
         text = {
             if (notes != null) {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                    Image(
-                        painterResource(R.drawable.release174_player),
-                        contentDescription = tr("Плеер «Волны» с виниловой обложкой", "Waves player with vinyl artwork"),
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1000f / 460f),
-                    )
                     ReleaseNotes(notes)
                 }
             } else {
-                Text(tr("Список изменений не найден", "No list of changes found"), color = Ui.Sub, fontSize = 14.sp)
+                Text("未找到更新内容", color = Ui.Sub, fontSize = 14.sp)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Понятно", "Got it"), color = Ui.Primary) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("知道了", color = Ui.Primary) } },
     )
 }
 
 /** Список изменений: «### Раздел» — заголовок, «- пункт» — маркер, **жирное** выделяется. */
 @Composable
 fun ReleaseNotes(markdown: String, modifier: Modifier = Modifier) {
-    // В релизе описание на двух языках — показываем часть на языке приложения
     val lines = localNotes(markdown)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         lines.forEach { raw ->
             val line = raw.trimEnd()
             when {
                 line.isBlank() || line.startsWith("## ") || line.startsWith("# ") || line == "---" ||
-                    line.startsWith("**Установка") || line.startsWith("**Install") -> Unit
+                    line.startsWith("**安装") -> Unit
                 line.startsWith("### ") -> Text(
                     line.removePrefix("### "), color = Ui.Primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 8.dp),
@@ -255,13 +242,4 @@ private fun inline(text: String): AnnotatedString {
             if (i % 2 == 1) withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = emphasis)) { append(part) } else append(part)
         }
     }
-}
-
-/** «Что нового» внутри приложения на его языке: свой файл языка, если он есть, иначе английский. */
-private fun whatsNewFile(context: android.content.Context): String {
-    val c = Lang.code
-    if (c == "ru") return "whatsnew.md"
-    val own = "whatsnew.$c.md"
-    val has = c != "en" && runCatching { context.assets.list("")?.contains(own) == true }.getOrDefault(false)
-    return if (has) own else "whatsnew.en.md"
 }

@@ -2,7 +2,6 @@ package com.akira.island.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.akira.island.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,181 +18,131 @@ import kotlinx.serialization.json.jsonObject
 
 /** Сколько раз в секунду рисуются живые украшения: эквалайзер, светящаяся точка. 0 — с частотой экрана */
 @Serializable
-enum class FxRate(val fps: Int, private val ru: String, private val en: String) {
-    ECO(30, "30 кадров — экономнее", "30 fps — saves power"),
-    SMOOTH(60, "60 кадров — плавно", "60 fps — smooth"),
-    MAX(0, "Как у экрана — до 120", "Screen rate — up to 120"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class FxRate(val fps: Int, val title: String) {
+    ECO(30, "30 帧/秒 · 更省电"),
+    SMOOTH(60, "60 帧/秒 · 更流畅"),
+    MAX(0, "跟随屏幕刷新率，最高 120 帧/秒"),
 }
 
 /** Что видно о песне в свёрнутом острове, кроме обложки и полосок. */
 @Serializable
-enum class CompactTrackInfo(private val ru: String, private val en: String) {
-    NONE("Только обложка", "Artwork only"),
-    TITLE("Название", "Title"),
-    TITLE_ARTIST("Название и исполнитель", "Title and artist"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class CompactTrackInfo(val title: String) {
+    NONE("仅显示封面"),
+    TITLE("标题"),
+    TITLE_ARTIST("歌名和歌手"),
 }
 
 /** Какой «винил» у обложки: вращается сама обложка или рисуется настоящая пластинка. */
 @Serializable
-enum class VinylStyle(private val ru: String, private val en: String) {
-    CLASSIC("Вращающаяся обложка", "Spinning artwork"),
-    RECORD("Виниловая пластинка", "Vinyl record"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class VinylStyle(val title: String) {
+    CLASSIC("旋转封面"),
+    RECORD("黑胶唱片"),
 }
 
 /** Как выглядит раскрытый плеер. */
 @Serializable
-enum class PlayerStyle(private val ru: String, private val en: String) {
-    IOS("Как на iPhone", "Like iPhone"),
-    WAVES("Волны", "Waves"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class PlayerStyle(val title: String) {
+    IOS("iPhone 风格"),
+    WAVES("波浪"),
 }
 
 /** Материал острова: обычная заливка, матовое стекло (размытие без бликов) или Liquid Glass. */
 @Serializable
-enum class IslandMaterial(private val ru: String, private val en: String) {
-    PLAIN("Обычная заливка", "Plain fill"),
-    FROSTED("Матовое стекло", "Frosted glass"),
-    GLASS("Liquid Glass", "Liquid Glass"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class IslandMaterial(val title: String) {
+    PLAIN("纯色填充"),
+    FROSTED("磨砂玻璃"),
+    GLASS("液态玻璃"),
 }
 
 @Serializable
-enum class ExpandStyle(private val ru: String, private val en: String) {
-    FRUIT("Как Фрукт", "Like a Fruit"),
-    SPRING("Пружина", "Spring"),
+enum class ExpandStyle(val title: String) {
+    FRUIT("果冻动画"),
+    SPRING("弹簧"),
     @SerialName("SMOOTH")
-    SOFT("Мягкое раскрытие", "Soft expansion"),
-    HYPEROS("Быстрое раскрытие (HyperOS)", "Quick expansion (HyperOS)"),
-    INSTANT("Без анимации", "No animation"),
-    ;
-
-    val title: String get() = tr(ru, en)
+    SOFT("柔和展开"),
+    HYPEROS("快速展开（HyperOS）"),
+    INSTANT("无动画"),
 }
 
 @Serializable
-enum class Elasticity(private val ru: String, private val en: String, val damping: Float) {
-    NONE("Без упругости", "No bounce", 1f),
-    LOW("Слабая упругость", "Light bounce", 0.8f),
-    MEDIUM("Средняя упругость", "Medium bounce", 0.62f),
-    HIGH("Сильная упругость", "Strong bounce", 0.48f),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class Elasticity(val title: String, val damping: Float) {
+    NONE("无回弹", 1f),
+    LOW("轻微回弹", 0.8f),
+    MEDIUM("中等回弹", 0.62f),
+    HIGH("强回弹", 0.48f),
 }
 
 @Serializable
-enum class TapAction(private val ru: String, private val en: String) {
-    EXPAND("Раскрыть капсулу", "Expand the capsule"),
-    OPEN_APP("Открыть приложение", "Open the app"),
-    PLAY_PAUSE("Пауза / воспроизведение", "Play / pause"),
-    NEXT_TRACK("Следующий трек", "Next track"),
-    SCREENSHOT("Скриншот без острова", "Screenshot without the island"),
-    NOTHING("Ничего", "Nothing"),
-    DISMISS_NOTIFICATION("Удалить уведомление", "Dismiss notification"),
-    SCROLL_TOP("Прокрутить наверх", "Scroll to top"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class TapAction(val title: String) {
+    EXPAND("展开胶囊"),
+    OPEN_APP("打开应用"),
+    PLAY_PAUSE("播放或暂停"),
+    NEXT_TRACK("下一首"),
+    SCREENSHOT("截取不含灵动岛的屏幕截图"),
+    NOTHING("无操作"),
+    DISMISS_NOTIFICATION("清除通知"),
+    SCROLL_TOP("滚动到顶部"),
 }
 
 /** Кнопки раскрытого пустого острова. Подпись на кнопке короче, чем в настройках */
 @Serializable
-enum class QuickAction(private val ru: String, private val en: String, private val shortRu: String, private val shortEn: String) {
-    TIMER("Таймер", "Timer", "Таймер", "Timer"),
-    STOPWATCH("Секундомер", "Stopwatch", "Секундомер", "Stopwatch"),
-    FLASHLIGHT("Фонарик", "Flashlight", "Фонарик", "Flashlight"),
-    SCREENSHOT("Скриншот без острова", "Screenshot without the island", "Скриншот", "Screenshot"),
-    CAMERA("Камера", "Camera", "Камера", "Camera"),
-    LOCK("Заблокировать экран", "Lock the screen", "Блокировка", "Lock"),
-    RINGER("Режим звука", "Sound mode", "Звук", "Sound"),
-    DND("Не беспокоить", "Do Not Disturb", "Не беспокоить", "Do Not Disturb"),
-    ;
-
-    val title: String get() = tr(ru, en)
-    val short: String get() = tr(shortRu, shortEn)
+enum class QuickAction(val title: String, val short: String) {
+    TIMER("计时器", "计时器"),
+    STOPWATCH("秒表", "秒表"),
+    FLASHLIGHT("手电筒", "手电筒"),
+    SCREENSHOT("截取不含灵动岛的屏幕截图", "截屏"),
+    CAMERA("摄像头", "摄像头"),
+    LOCK("锁定屏幕", "锁定"),
+    RINGER("声音模式", "声音"),
+    DND("勿扰模式", "勿扰模式"),
 }
 
 /** Откуда берётся цвет кнопок «Ответить», «Пометить прочитанным» и отправки в карточке уведомления. */
 @Serializable
-enum class AccentMode(private val ru: String, private val en: String, private val hintRu: String, private val hintEn: String) {
-    DEFAULT("Сиреневый", "Lavender", "Цвет приложения", "The app's color"),
-    SYSTEM("Системный", "System", "Цвет из обоев Android 12+ (Material You)", "From your Android 12+ wallpaper (Material You)"),
-    ADAPTIVE("Из аватара", "From the avatar", "Подбирается по аватару или значку приложения", "Matched to the avatar or app icon"),
-    CUSTOM("Свой", "Custom", "Любой цвет из набора", "Any color from the palette"),
-    ;
-
-    val title: String get() = tr(ru, en)
-    val hint: String get() = tr(hintRu, hintEn)
+enum class AccentMode(val title: String, val hint: String) {
+    DEFAULT("淡紫色", "应用颜色"),
+    SYSTEM("系统", "取自 Android 12 及以上版本的壁纸配色（Material You）"),
+    ADAPTIVE("使用头像颜色", "使用头像或应用图标的颜色"),
+    CUSTOM("自定义", "从调色板中任选颜色"),
 }
 
 /** С какой стороны от капсулы кружок второй активности. */
 @Serializable
-enum class BubbleSide(private val ru: String, private val en: String) {
-    RIGHT("Справа", "On the right"),
-    LEFT("Слева", "On the left"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class BubbleSide(val title: String) {
+    RIGHT("在右侧"),
+    LEFT("在左侧"),
 }
 
 /** Как выглядит уведомление приложения: большая карточка или маленькая пилюля у камеры. */
 @Serializable
-enum class MessageStyle(private val ru: String, private val en: String, private val hintRu: String, private val hintEn: String) {
-    CARD("Карточка", "Card", "Остров раскрывается сверху: аватар, текст и кнопки", "The island opens from the top: avatar, text and buttons"),
-    PILL("Пилюля", "Pill", "Небольшая капсула у камеры: имя и одна строка текста", "A small capsule at the camera: the name and one line of text"),
-    ICON("Компактный счётчик", "Compact count", "Без текста у камеры; считает текущее уведомление и историю острова. Нажмите, чтобы прочитать", "No text around the camera; counts the current notification and island history. Tap to read"),
-    ;
-
-    val title: String get() = tr(ru, en)
-    val hint: String get() = tr(hintRu, hintEn)
+enum class MessageStyle(val title: String, val hint: String) {
+    CARD("卡片", "灵动岛从屏幕顶部展开，显示头像、文字和按钮"),
+    PILL("胶囊", "用小胶囊显示名称和一行文字，竖屏时在状态栏下方弹出"),
+    ICON("紧凑计数", "仅显示应用图标和消息数量，点按即可阅读。"),
 }
 
 /** Шрифт текста в острове. */
 @Serializable
-enum class IslandFont(private val ru: String, private val en: String) {
-    INTER("Inter — как на iPhone", "Inter — like on iPhone"),
-    SYSTEM("Как в системе", "System font"),
-    CUSTOM("Свой файл шрифта", "Your own font file"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class IslandFont(val title: String) {
+    INTER("Inter · 类似 iPhone 的字体"),
+    SYSTEM("系统字体"),
+    CUSTOM("自定义字体文件"),
 }
 
 /** Остров на экране блокировки. */
 @Serializable
-enum class LockScreenMode(private val ru: String, private val en: String) {
-    SHOW("Показывать", "Show"),
-    HIDE("Скрывать до разблокировки", "Hide until unlocked"),
-    ;
-
-    val title: String get() = tr(ru, en)
+enum class LockScreenMode(val title: String) {
+    SHOW("显示"),
+    HIDE("解锁前隐藏"),
 }
 
 /** Остров в альбомной ориентации (игры, видео). */
 @Serializable
-enum class LandscapeMode(private val ru: String, private val en: String, private val hintRu: String, private val hintEn: String) {
-    HIDE("Скрывать", "Hide", "Не мешает играм и видео", "Stays out of games and videos"),
-    CAMERA("У камеры", "At the camera",
-        "Остров остаётся над камерой, как на iPhone: повёрнут вместе с телефоном и не уезжает",
-        "The island stays over the camera like on iPhone: it turns with the phone and doesn't move"),
-    TOP("Сверху по центру", "Top center", "Посередине верхнего края экрана", "In the middle of the top edge of the screen"),
-    ;
-
-    val title: String get() = tr(ru, en)
-    val hint: String get() = tr(hintRu, hintEn)
+enum class LandscapeMode(val title: String, val hint: String) {
+    HIDE("隐藏", "在游戏和视频中隐藏"),
+    CAMERA("摄像头旁",
+        "旋转手机时，灵动岛保持在摄像头上方"),
+    TOP("顶部居中", "在屏幕顶部边缘居中显示"),
 }
 
 /** Правило для уведомлений одного приложения. */
@@ -201,50 +150,20 @@ enum class LandscapeMode(private val ru: String, private val en: String, private
 enum class AppRule { ALWAYS, NEVER }
 
 @Serializable
-enum class MessageIconMode(private val ru: String, private val en: String) {
-    DEFAULT("Аватар", "Avatar"), APP("Значок приложения", "App icon"), NONE("Без значка", "No icon");
-    val title: String get() = tr(ru, en)
+enum class MessageIconMode(val title: String) {
+    DEFAULT("头像"), APP("应用图标"), NONE("无图标")
 }
 
 @Serializable
-enum class MessageIconPosition(private val ru: String, private val en: String) {
-    LEFT("Слева", "On the left"),
-    CENTER("По центру под камерой", "Centered below the camera"),
-    RIGHT("Справа", "On the right"),
-    ;
-
-    val title: String get() = tr(ru, en)
-}
-
-/**
- * Язык приложения и острова. «Как в системе» — язык телефона, если он есть в приложении, иначе английский.
- * Названия языков — на самих языках, чтобы свой язык нашёлся, даже если сейчас выбран непонятный.
- */
-@Serializable
-enum class AppLanguage(val code: String) {
-    SYSTEM(""), RU("ru"), EN("en"), ID("id"), PT("pt"), KK("kk"), FR("fr"), ES("es"), TR("tr"), UK("uk"), ZH("zh");
-
-    val title: String
-        get() = when (this) {
-            SYSTEM -> tr("Как в системе", "System default")
-            RU -> "Русский"
-            EN -> "English"
-            ID -> "Bahasa Indonesia"
-            PT -> "Português (Brasil)"
-            KK -> "Қазақ тілі"
-            FR -> "Français"
-            ES -> "Español"
-            TR -> "Türkçe"
-            UK -> "Українська"
-            ZH -> "简体中文"
-        }
+enum class MessageIconPosition(val title: String) {
+    LEFT("在左侧"),
+    CENTER("在摄像头下方居中"),
+    RIGHT("在右侧"),
 }
 
 @Serializable
 data class IslandSettings(
     val enabled: Boolean = true,
-    /** Язык приложения и острова */
-    val language: AppLanguage = AppLanguage.SYSTEM,
 
     // Динамические карточки
     val cardMedia: Boolean = true,
@@ -610,7 +529,8 @@ internal fun Json.decodeIslandSettings(raw: String): IslandSettings {
     val saved = parseToJsonElement(raw).jsonObject
     fun oldToggle(key: String) = (saved[key] as? JsonPrimitive)?.booleanOrNull ?: true
     val settings = buildJsonObject {
-        saved.forEach { (key, value) -> put(key, value) }
+        // 旧版语言字段不再使用，迁移时保留其余设置。
+        saved.forEach { (key, value) -> if (key != "language") put(key, value) }
         for ((key, pair) in legacyEventPairs) {
             val (on, off) = pair
             if (key !in saved && (on in saved || off in saved)) {

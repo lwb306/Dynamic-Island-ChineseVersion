@@ -15,7 +15,6 @@ class PrAdditionSettingsCompatibilityTest {
         assertFalse(restored.adaptiveChargeEta)
         assertFalse(restored.keepExpandedOnOutsideTouch)
         assertEquals(146, restored.width)
-        assertEquals(AppLanguage.FR, restored.language)
         assertTrue(restored.batteryPercentOnly)
         assertEquals(listOf(QuickAction.TIMER, QuickAction.STOPWATCH), restored.quickActions)
         assertEquals(85, restored.glassBlurStrength)
@@ -23,7 +22,7 @@ class PrAdditionSettingsCompatibilityTest {
     }
 
     @Test fun optInsAndCustomColorsPersistWithoutReplacingOtherSettings() {
-        val before = IslandSettings(language = AppLanguage.ID, width = 142, quickActions = listOf(QuickAction.TIMER),
+        val before = IslandSettings(width = 142, quickActions = listOf(QuickAction.TIMER),
             liquidGlass = true, glassBlurStrength = 72, batteryPercentOnly = true,
             showAlarmCreator = true, adaptiveChargeEta = true, keepExpandedOnOutsideTouch = true,
             textColorEnabled = true, textColor = 0xFF3596D8L, showPlayerBattery = true, trackRhythmEqualizer = true)

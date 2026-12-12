@@ -47,7 +47,7 @@ class LyricsRenderingDeviceTest {
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 SettingsRepo.init(context)
                 savedSettings = SettingsRepo.current
-                SettingsRepo.update { IslandSettings(language = AppLanguage.RU, autoUpdateCheck = false,
+                SettingsRepo.update { IslandSettings(autoUpdateCheck = false,
                     lastSeenVersion = UpdateChecker.currentVersion(context)) }
             }
         }
@@ -163,7 +163,7 @@ class LyricsRenderingDeviceTest {
         compose.onNodeWithText(FIRST, useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { lyrics.value = Lyrics("a", List(20) { LyricLine(0, "Обычный текст, строка ${it + 1}") }, synced = false) }
         compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithText("Текст без синхронизации").assertIsDisplayed()
+        compose.onNodeWithText("非同步歌词").assertIsDisplayed()
         val plain = (1..20).joinToString("\n") { "Обычный текст, строка $it" }
         compose.onNodeWithText(plain).assertExists().performTouchInput { swipeUp() }
         assertTrue(layout(plain).layoutInput.text.spanStyles.isEmpty())

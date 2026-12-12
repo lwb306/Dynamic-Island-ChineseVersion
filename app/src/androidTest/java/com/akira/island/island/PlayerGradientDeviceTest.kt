@@ -24,7 +24,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.akira.island.core.BatteryInfo
 import com.akira.island.core.MediaInfo
 import com.akira.island.core.Tints
-import com.akira.island.data.AppLanguage
 import com.akira.island.data.ExpandStyle
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.SettingsRepo
@@ -45,7 +44,7 @@ class PlayerGradientDeviceTest {
             runtime.runOnMainSync {
                 SettingsRepo.init(context)
                 SettingsRepo.update {
-                    IslandSettings(language = AppLanguage.EN, lastSeenVersion = UpdateChecker.currentVersion(context))
+                    IslandSettings(lastSeenVersion = UpdateChecker.currentVersion(context))
                 }
             }
         }
@@ -102,16 +101,16 @@ class PlayerGradientDeviceTest {
             ExpandedContent(Act.MediaA(info.value), IslandSettings(reduceEffects = true), null, BatteryInfo(60), 320.dp)
         }
 
-        compose.onNodeWithContentDescription("Buffering").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Pause").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Audio output").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Playback position").assertDoesNotExist()
+        compose.onNodeWithContentDescription("缓冲中").assertIsDisplayed()
+        compose.onNodeWithContentDescription("暂停").assertIsDisplayed()
+        compose.onNodeWithContentDescription("音频输出").assertIsDisplayed()
+        compose.onNodeWithContentDescription("播放进度").assertDoesNotExist()
 
         compose.runOnIdle { info.value = info.value.copy(loading = false, durationMs = 90_000, canSeek = true) }
 
-        compose.onNodeWithContentDescription("Paused").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Play").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Playback position").assertIsDisplayed()
+        compose.onNodeWithContentDescription("已暂停").assertIsDisplayed()
+        compose.onNodeWithContentDescription("播放").assertIsDisplayed()
+        compose.onNodeWithContentDescription("播放进度").assertIsDisplayed()
     }
 
     private fun PixelMap.lightAt(point: Offset): Float =

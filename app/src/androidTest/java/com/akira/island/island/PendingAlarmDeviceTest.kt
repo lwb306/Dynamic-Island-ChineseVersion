@@ -26,7 +26,7 @@ class PendingAlarmDeviceTest {
         val body=AtomicReference(Rect.Zero); val bubble=AtomicReference(Rect.Zero)
         try {
             compose.runOnUiThread {
-                SettingsRepo.update { IslandSettings(language=AppLanguage.EN, cardAlarm=true, bubble=true,
+                SettingsRepo.update { IslandSettings(cardAlarm=true, bubble=true,
                     reduceEffects=true, hideIdle=true, autoUpdateCheck=false, historyMinutes=0, fineHeight=287, activeExtra=12,
                     cardMedia=false,cardCharging=false,cardLive=false,cardCall=false,cardProgress=false,cardTorch=false) }
                 ExtrasRepo.update { ExtraSettings() }
@@ -37,17 +37,17 @@ class PendingAlarmDeviceTest {
                     IslandOverlay(onBodyBounds={body.set(it)},onBubbleBounds={bubble.set(it)})
                 } }
             }
-            compose.onNodeWithContentDescription("Alarm").assertIsDisplayed()
+            compose.onNodeWithContentDescription("闹钟").assertIsDisplayed()
             compose.onRoot().captureToImage()
             assertTrue(body.get().width>0); assertTrue(bubble.get().width>0)
             assertEquals(body.get().height, bubble.get().height, 1f)
             compose.onRoot().performTouchInput { click(body.get().center) }
             compose.runOnIdle { assertTrue(IslandBus.expanded.value); assertEquals("idle",IslandBus.focus.value) }
             compose.runOnUiThread { Controls.collapse() }
-            compose.onNodeWithContentDescription("Alarm").performClick()
+            compose.onNodeWithContentDescription("闹钟").performClick()
             compose.runOnIdle { assertTrue(IslandBus.expanded.value); assertEquals("alarm",IslandBus.focus.value) }
             compose.runOnUiThread { Controls.collapse() }
-            compose.onNodeWithContentDescription("Alarm").assertIsDisplayed()
+            compose.onNodeWithContentDescription("闹钟").assertIsDisplayed()
         } finally { compose.runOnUiThread {
             SettingsRepo.update { settings };ExtrasRepo.update { extras }
             IslandBus.nextAlarm.value=alarm;IslandBus.notice.value=notice;IslandBus.locked.value=locked

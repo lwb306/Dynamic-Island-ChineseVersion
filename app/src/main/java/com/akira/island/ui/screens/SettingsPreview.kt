@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import com.akira.island.core.GlassTilt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import com.akira.island.core.tr
 import com.akira.island.data.SettingsRepo
 import com.akira.island.island.Act
 import com.akira.island.island.AppearancePreview
@@ -55,10 +54,10 @@ fun SettingsPreview(
     respectVisibility: Boolean = false,
     onCardChange: ((Boolean) -> Unit)? = null,
     previewPlacement: Boolean = false,
-    previewTitle: String = tr("Живой пример", "Live preview"),
+    previewTitle: String = "实时预览",
     headerAction: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
-    hiddenLabel: String = tr("Пример скрыт", "Preview hidden"),
+    hiddenLabel: String = "预览已隐藏",
     previewKeyguard: Boolean = false,
     replayKey: Int = 0,
 ) {
@@ -91,14 +90,14 @@ fun SettingsPreview(
             } else if (onExpand != null) {
                 TextButton(onClick = onExpand, modifier = Modifier.align(Alignment.CenterVertically),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
-                    Text(if (card) tr("Свернуть", "Collapse") else tr("Раскрыть", "Expand"), color = Ui.Primary)
+                    Text(if (card) "收起" else "展开", color = Ui.Primary)
                 }
             } else if (onCardChange == null) {
                 val label = when {
-                    event != null -> tr("Пример события", "Sample event")
-                    twoActivities && scene != PreviewScene.IDLE && scene != PreviewScene.MESSAGE -> tr("Музыка + таймер", "Music + timer")
-                    card -> tr("Раскрытая карточка", "Expanded card")
-                    else -> tr("Капсула", "Capsule")
+                    event != null -> "示例事件"
+                    twoActivities && scene != PreviewScene.IDLE && scene != PreviewScene.MESSAGE -> "音乐和计时器"
+                    card -> "展开后的卡片"
+                    else -> "胶囊"
                 }
                 Text(label, color = Ui.Sub, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.align(Alignment.CenterVertically))
@@ -138,11 +137,11 @@ fun SettingsPreview(
             listOf(PreviewScene.IDLE, PreviewScene.MUSIC, PreviewScene.MESSAGE, PreviewScene.TIMER).forEach { candidate ->
                 TextButton(onClick = { onScene(candidate) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
                     Text(when (candidate) {
-                        PreviewScene.IDLE -> tr("Часы", "Clock")
-                        PreviewScene.MUSIC -> tr("Музыка", "Music")
-                        PreviewScene.MESSAGE -> tr("Сообщение", "Message")
-                        PreviewScene.TIMER -> tr("Таймер", "Timer")
-                        PreviewScene.CHARGING -> tr("Зарядка", "Charging")
+                        PreviewScene.IDLE -> "时钟"
+                        PreviewScene.MUSIC -> "音乐"
+                        PreviewScene.MESSAGE -> "消息"
+                        PreviewScene.TIMER -> "计时器"
+                        PreviewScene.CHARGING -> "充电"
                     }, color = if (scene == candidate) Ui.Primary else Ui.Sub,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (scene == candidate) FontWeight.SemiBold else FontWeight.Medium)
@@ -152,12 +151,12 @@ fun SettingsPreview(
         val playerLight = card && scene == PreviewScene.MUSIC && event == null && eventShown && s.playerGradient
         if (footer != null) footer()
         else if (playerLight || s.liquidGlass) Text(
-            if (playerLight) tr("Коснитесь плеера или проведите по нему, чтобы сдвинуть свет", "Tap or drag on the player to move the light")
-            else if (s.reduceEffects) tr("Статичное стекло: включено «Уменьшить эффекты»", "Static glass: Reduce effects is on")
-            else tr("Проведите по стеклу — блики следуют за пальцем", "Drag across the glass to move the reflections"),
+            if (playerLight) "在播放器上点按或拖动可移动光晕"
+            else if (s.reduceEffects) "已开启“减少视觉效果”，改用静态玻璃效果"
+            else "在玻璃表面拖动，移动反光位置",
             color = Ui.Sub, style = MaterialTheme.typography.bodySmall,
         )
     }
     if (onCardChange != null) SettingsTabs(listOf(false, true), card,
-        { if (it) tr("Карточка", "Card") else tr("Капсула", "Capsule") }, onCardChange)
+        { if (it) "卡片" else "胶囊" }, onCardChange)
 }

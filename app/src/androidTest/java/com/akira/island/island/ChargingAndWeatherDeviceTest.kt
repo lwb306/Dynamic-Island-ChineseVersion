@@ -24,7 +24,6 @@ import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
 import com.akira.island.core.MediaInfo
 import com.akira.island.core.Tints
-import com.akira.island.data.AppLanguage
 import com.akira.island.data.ExtraSettings
 import com.akira.island.data.ExtrasRepo
 import com.akira.island.data.IslandSettings
@@ -58,7 +57,6 @@ class ChargingAndWeatherDeviceTest {
                 extras = ExtrasRepo.state.value
                 SettingsRepo.update {
                     IslandSettings(
-                        language = AppLanguage.EN,
                         lastSeenVersion = UpdateChecker.currentVersion(context),
                         noticeDurationMs = 10_000,
                         autoUpdateCheck = false,
@@ -168,11 +166,11 @@ class ChargingAndWeatherDeviceTest {
         forecast.assertIsDisplayed()
         compose.onNodeWithText(city, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("16°", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Timer").assertIsDisplayed()
+        compose.onNodeWithText("计时器").assertIsDisplayed()
 
         compose.runOnIdle { IslandBus.battery.value = BatteryInfo(76, charging = true) }
         forecast.assertIsDisplayed()
-        compose.onNodeWithText("Stopwatch").performClick()
+        compose.onNodeWithText("秒表").performClick()
         forecast.assertDoesNotExist()
         compose.runOnIdle {
             assertTrue(IslandBus.expanded.value)
@@ -191,7 +189,7 @@ class ChargingAndWeatherDeviceTest {
             IslandBus.battery.value = BatteryInfo(72, charging = true)
         }
 
-        val charge = compose.onNodeWithContentDescription("Charging")
+        val charge = compose.onNodeWithContentDescription("充电")
         charge.assertIsDisplayed()
         compose.mainClock.autoAdvance = false
         charge.performClick()

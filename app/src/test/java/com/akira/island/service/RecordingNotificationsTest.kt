@@ -19,16 +19,16 @@ class RecordingNotificationsTest {
         }
     }
 
-    @Test fun russianPauseIsNeverAStopAction() {
-        assertTrue(isPauseRecordingAction("Приостановить запись"))
-        assertFalse(isStopRecordingAction("Приостановить запись"))
-        assertFalse(isFinishRecordingAction("com.google.android.apps.recorder", "Приостановить запись"))
-        assertTrue(isStopRecordingAction("Остановить запись"))
+    @Test fun chinesePauseIsNeverAStopAction() {
+        assertTrue(isPauseRecordingAction("暂停录音"))
+        assertFalse(isStopRecordingAction("暂停录音"))
+        assertFalse(isFinishRecordingAction("com.google.android.apps.recorder", "暂停录音"))
+        assertTrue(isStopRecordingAction("停止录音"))
     }
     @Test fun pixelRecorderMediaTokenDoesNotHideConfirmedLiveRecording() {
         assertEquals(RecordingKind.VOICE, classifyRecording("com.google.android.apps.recorder", "Recording", "00:12",
             false, false, hasElapsedTime = true, hasPauseAction = true, foregroundService = true, mediaNotification = true).kind)
-        assertEquals(RecordingKind.VOICE, classifyRecording("com.google.android.apps.recorder", "Запись", "",
+        assertEquals(RecordingKind.VOICE, classifyRecording("com.google.android.apps.recorder", "录音", "",
             false, false, hasPauseAction = true, mediaNotification = true).kind)
     }
     @Test fun pixelCurrentlyRecordingNeedsNoSaveButtonOrPersistentFlag() {
@@ -71,7 +71,7 @@ class RecordingNotificationsTest {
         val pkg = "com.vendor.camera.voicerecorder"
         assertTrue(isRecordingLayoutStatus("Screen recording"))
         assertTrue(isRecordingLayoutStatus("Recording video"))
-        assertTrue(isRecordingLayoutStatus("Запись сохранена"))
+        assertTrue(isRecordingLayoutStatus("录音已保存"))
         assertTrue(classifyRecording(pkg, "Recording video", "00:07", true, true).ignoreNotification)
         assertEquals(RecordingKind.SCREEN, classifyRecording(pkg, "Screen recording", "00:07", true, true).kind)
         assertEquals(RecordingKind.SCREEN, classifyRecording("com.vendor.voicerecorder", "Screen recording", "00:07", true, true).kind)
@@ -109,7 +109,7 @@ class RecordingNotificationsTest {
             false, false, hasElapsedTime = true, hasPauseAction = true).kind)
     }
     @Test fun recorderSaveIsAnExplicitFinishActionOnlyForTrustedRecorders() {
-        assertTrue(isFinishRecordingAction("com.google.android.apps.recorder", "Сохранить"))
+        assertTrue(isFinishRecordingAction("com.google.android.apps.recorder", "保存"))
         assertTrue(isFinishRecordingAction("com.google.android.apps.recorder", "Save recording"))
         assertFalse(isFinishRecordingAction("example.files", "Save recording"))
         assertFalse(isFinishRecordingAction("com.google.android.apps.recorder", "Delete"))
@@ -119,13 +119,13 @@ class RecordingNotificationsTest {
     @Test fun oemRecorderWithJustTimeAndPauseIsRecognized() {
         assertEquals(RecordingKind.VOICE, classifyRecording("com.sec.android.app.voicenote", "00:12", "", true, false,
             hasElapsedTime = true, hasPauseAction = true).kind)
-        assertEquals(RecordingKind.VOICE, classifyRecording("com.miui.soundrecorder", "Диктофон", "00:12", false, false,
+        assertEquals(RecordingKind.VOICE, classifyRecording("com.miui.soundrecorder", "录音机", "00:12", false, false,
             hasElapsedTime = true, foregroundService = true).kind)
     }
     @Test fun cameraAndVideoCapturesAreExcludedWhileScreenRecordingRemainsSupported() {
         assertTrue(classifyRecording("com.sec.android.app.camera", "Recording video", "00:12", true, true).ignoreNotification)
         assertEquals(RecordingKind.SCREEN, classifyRecording("com.miui.screenrecorder", "Recording video", "00:12", true, true).kind)
-        assertTrue(classifyRecording("example.capture", "Запись видео", "", true, true).ignoreNotification)
+        assertTrue(classifyRecording("example.capture", "录制视频", "", true, true).ignoreNotification)
         assertTrue(classifyRecording("com.google.android.GoogleCamera", "Recording", "", true, false,
             hasChronometer = true).ignoreNotification)
         assertEquals(RecordingKind.SCREEN, classifyRecording("example.camera", "Screen recording", "00:12", true, true).kind)
@@ -157,8 +157,8 @@ class RecordingNotificationsTest {
         val match = classifyRecording("com.android.systemui", "Tap here to stop recording.", "00:01", true, false)
         assertTrue(match.recording); assertTrue(match.screen); assertTrue(match.stopOnTap)
     }
-    @Test fun russianScreenRecordingIsDetected() {
-        val match = classifyRecording("com.miui.screenrecorder", "Запись экрана", "Нажмите, чтобы остановить запись", true, false)
+    @Test fun chineseScreenRecordingIsDetected() {
+        val match = classifyRecording("com.miui.screenrecorder", "屏幕录制", "点击停止录屏", true, false)
         assertTrue(match.screen); assertTrue(match.stopOnTap)
     }
     @Test fun aVoiceRecorderDoesNotHideTheScreen() {
@@ -172,6 +172,7 @@ class RecordingNotificationsTest {
     }
     @Test fun knownRecorderWithLocalizedStopActionWorksWithoutEnglishText() {
         assertTrue(classifyRecording("com.oplus.screenrecorder", "正在录制", "", true, true).screen)
-        assertTrue(isStopRecordingAction("Arrêter"))
+        assertTrue(isStopRecordingAction("停止录屏"))
+        assertFalse(isStopRecordingAction("Arrêter"))
     }
 }

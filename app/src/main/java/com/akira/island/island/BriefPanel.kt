@@ -40,8 +40,7 @@ import com.akira.island.core.BatteryInfo
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Lang
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.BriefClockStyle
 import com.akira.island.data.ExtraSettings
 import com.akira.island.data.IslandSettings
@@ -77,8 +76,8 @@ internal fun BriefPanel(
             if (s.reduceEffects) pager.scrollToPage(target) else pager.animateScrollToPage(target)
         }
     }
-    val pageTitles = listOf(tr("Дата и время", "Date and time"), tr("Шаги сегодня", "Steps today"), tr("Погода", "Weather"))
-    val pageDescription = trf("Страница {0} из {1}: {2}", "Page {0} of {1}: {2}", pager.currentPage + 1, 3, pageTitles[pager.currentPage])
+    val pageTitles = listOf("日期和时间", "今日步数", "天气")
+    val pageDescription = formatText("第 {0} 页，共 {1} 页：{2}", pager.currentPage + 1, 3, pageTitles[pager.currentPage])
     // Pages wrap their content. A finite cross-axis cap also supports the outer vertical scroller.
     val maxPageHeight = (480f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp
     // Keep line height relative when FitText reduces a clock or grows the step count.
@@ -89,9 +88,9 @@ internal fun BriefPanel(
                     onClick = { turnPage(-1) },
                     enabled = pager.currentPage > 0,
                     modifier = Modifier.size(48.dp).testTag("brief-previous"),
-                ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, tr("Предыдущая страница", "Previous page"), tint = Color.White.copy(alpha = if (pager.currentPage > 0) 0.8f else 0.2f)) }
+                ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "上一页", tint = Color.White.copy(alpha = if (pager.currentPage > 0) 0.8f else 0.2f)) }
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) { stateDescription = pageDescription }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    FitText(tr("Сводка", "Brief"), Color.White, 14.sp, 8.sp, FontWeight.SemiBold.island)
+                    FitText("概览", Color.White, 14.sp, 8.sp, FontWeight.SemiBold.island)
                     Row(Modifier.padding(top = 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         repeat(3) { page ->
                             Box(Modifier.size(5.dp).clip(CircleShape)
@@ -103,7 +102,7 @@ internal fun BriefPanel(
                     onClick = { turnPage(1) },
                     enabled = pager.currentPage < 2,
                     modifier = Modifier.size(48.dp).testTag("brief-next"),
-                ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, tr("Следующая страница", "Next page"), tint = Color.White.copy(alpha = if (pager.currentPage < 2) 0.8f else 0.2f)) }
+                ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "下一页", tint = Color.White.copy(alpha = if (pager.currentPage < 2) 0.8f else 0.2f)) }
             }
             HorizontalPager(
                 state = pager,
@@ -179,7 +178,7 @@ private fun ColumnScope.BriefClockPage(
     alarm?.takeIf { it.triggerAt - now in 1..86_400_000L }?.let { next ->
         val alarmTime = wakeTime(context, next.triggerAt)
         val remaining = durationWords(next.triggerAt - now)
-        val description = trf("{0} · через {1}", "{0} · in {1}", alarmTime, remaining)
+        val description = formatText("{0} · {1} 后", alarmTime, remaining)
         Row(Modifier.fillMaxWidth().testTag("brief-alarm")
             .then(if (!locked) Modifier.clickable { openAlarm(context, next) } else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = description },
@@ -196,13 +195,13 @@ private fun ColumnScope.BriefClockPage(
 @Composable
 private fun ColumnScope.BriefStepsPage(details: BriefDetails) {
     when (details.stepsStatus) {
-        BriefDataStatus.HIDDEN -> BriefMessage(tr("Разблокируйте телефон для просмотра", "Unlock your phone to view"))
-        BriefDataStatus.DISABLED -> BriefMessage(tr("Включите шагомер в дополнительной панели", "Enable the step counter in Extra controls"))
-        BriefDataStatus.UNAVAILABLE -> BriefMessage(tr("Ожидание данных датчика шагов", "Waiting for step sensor data"))
+        BriefDataStatus.HIDDEN -> BriefMessage("解锁手机后查看")
+        BriefDataStatus.DISABLED -> BriefMessage("在“更多控件”中启用计步器")
+        BriefDataStatus.UNAVAILABLE -> BriefMessage("正在等待计步传感器数据")
         BriefDataStatus.READY -> {
             FitText(NumberFormat.getIntegerInstance(Lang.locale).format(details.steps), Color.White, 44.sp, 12.sp,
                 FontWeight.Medium.island, Modifier.fillMaxWidth().testTag("brief-step-count"), Digits)
-            Text(tr("Шаги за день с момента включения", "Daily steps since enabling"), color = Color.LightGray,
+            Text("从启用起记录当天步数", color = Color.LightGray,
                 fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -217,12 +216,12 @@ private fun ColumnScope.BriefWeatherPage(details: BriefDetails, refresh: () -> U
         }
     }
     when (details.weatherStatus) {
-        BriefDataStatus.HIDDEN -> BriefMessage(tr("Разблокируйте телефон для просмотра", "Unlock your phone to view"))
-        BriefDataStatus.DISABLED -> BriefMessage(tr("Выберите город и включите погоду в дополнительной панели", "Choose a city and enable weather in Extra controls"))
+        BriefDataStatus.HIDDEN -> BriefMessage("解锁手机后查看")
+        BriefDataStatus.DISABLED -> BriefMessage("在“更多控件”中选择城市并启用天气")
         BriefDataStatus.UNAVAILABLE -> BriefMessage(when {
-            details.weatherLoading -> tr("Загрузка погоды…", "Loading weather…")
+            details.weatherLoading -> "正在加载天气…"
             details.weatherError != null -> details.weatherError
-            else -> tr("Погода пока недоступна", "Weather is not available yet")
+            else -> "暂时无法获取天气"
         })
         BriefDataStatus.READY -> details.weather?.let { weather ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,15 +238,15 @@ private fun ColumnScope.BriefWeatherPage(details: BriefDetails, refresh: () -> U
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 details.weather?.let { weather ->
-                    FitText(if (details.weatherLoading) tr("Загрузка погоды…", "Loading weather…") else tr("Обновлено", "Updated"),
+                    FitText(if (details.weatherLoading) "正在加载天气…" else "已更新",
                         Color.LightGray, 11.sp, 8.sp, FontWeight.Normal.island, Modifier.fillMaxWidth())
-                    FitText(DateFormat.getTimeFormat(LocalContext.current).format(Date(weather.updatedAt)),
+                    FitText(wakeTime(LocalContext.current, weather.updatedAt),
                         Color.LightGray, 11.sp, 8.sp, FontWeight.Normal.island, Modifier.fillMaxWidth(), Digits)
                 }
             }
             IconButton(onClick = refresh, enabled = !details.weatherLoading,
                 modifier = Modifier.size(40.dp).testTag("brief-weather-refresh")) {
-                Icon(Icons.Rounded.Refresh, tr("Обновить погоду", "Refresh weather"), tint = Color.White.copy(alpha = if (details.weatherLoading) 0.3f else 0.8f), modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Refresh, "刷新天气", tint = Color.White.copy(alpha = if (details.weatherLoading) 0.3f else 0.8f), modifier = Modifier.size(18.dp))
             }
         }
         FitText("Open-Meteo · CC BY 4.0", Color.Gray, 10.sp, 8.sp, FontWeight.Normal.island, Modifier.fillMaxWidth())

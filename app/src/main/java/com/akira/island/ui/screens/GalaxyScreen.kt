@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.akira.island.core.tr
 import com.akira.island.data.ExtrasRepo
 import com.akira.island.data.SettingsRepo
 import com.akira.island.face.FaceAvailability
@@ -35,54 +34,53 @@ fun GalaxyScreen(onBack: () -> Unit, open: (Screen) -> Unit) {
         FaceUnlockState.refresh()
         onPauseOrDispose {}
     }
-    Page(tr("Samsung One UI", "Samsung One UI"), onBack) {
+    Page("三星 One UI", onBack) {
         SectionHeader("${Build.MODEL}   ·   Android ${Build.VERSION.RELEASE}", topSpace = 0.dp)
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.Dashboard, tr("Вкладка устройства", "Galaxy device tab"),
-                tr("Заряд, сеть и инструменты в раскрытом острове", "Battery, network and device tools on the expanded island"),
+            GroupToggle(Pos.First, Icons.Rounded.Dashboard, "设备面板",
+                "展开灵动岛查看电池、网络和设备工具",
                 s.galaxyPanel, color = Tile.Blue) { on -> SettingsRepo.update { copy(galaxyPanel = on) } }
             if (GalaxyDevice.hasPen(context)) {
                 GroupToggle(Pos.Middle, Icons.Rounded.Edit, "S Pen",
-                    tr("Извлечение и возврат пера", "Notify when the pen is removed or inserted"),
+                    "拔出或插回触控笔时提示",
                     s.galaxyPenEvents, color = Tile.Indigo) { on -> SettingsRepo.update { copy(galaxyPenEvents = on) } }
             }
             if (Build.VERSION.SDK_INT >= 29) {
-                GroupToggle(Pos.Middle, Icons.Rounded.Warning, tr("Предупреждение о нагреве", "Thermal alert"),
-                    tr("Когда система сообщает о сильном нагреве", "When Android reports severe thermal throttling"),
+                GroupToggle(Pos.Middle, Icons.Rounded.Warning, "发热提醒",
+                    "系统报告严重发热时提醒",
                     s.galaxyThermalEvents, color = Tile.Orange) { on -> SettingsRepo.update { copy(galaxyThermalEvents = on) } }
             }
-            GroupToggle(Pos.Last, Icons.Rounded.Tune, tr("Громкость и яркость", "Volume and brightness"),
-                tr("Показать ползунки в инструментах", "Show sliders in Quick tools"),
+            GroupToggle(Pos.Last, Icons.Rounded.Tune, "音量和亮度",
+                "在「常用功能」里显示调节滑块",
                 extras.controls, color = Tile.Teal) { on -> ExtrasRepo.update { copy(controls = on) } }
         }
-        SectionHeader(tr("Мобильная сеть", "Mobile network"))
+        SectionHeader("移动网络")
         Group {
-            GroupToggle(Pos.Single, Icons.Rounded.DataUsage, tr("Мобильный трафик", "Mobile data totals"),
-                tr("Сегодня и с начала месяца на вкладке устройства", "Today and this calendar month on the device tab"),
+            GroupToggle(Pos.Single, Icons.Rounded.DataUsage, "移动流量统计",
+                "在「设备」中查看今日和本月移动流量",
                 s.galaxyMobileUsage, color = Tile.Blue) { on -> SettingsRepo.update { copy(galaxyMobileUsage = on) } }
         }
         if (s.galaxyMobileUsage) {
-            SettingsHint(tr("Нужен доступ к статистике. Запрашиваются только общие данные мобильной сети.",
-                "Usage access is broad. This feature only queries aggregate mobile totals for all SIMs."))
+            SettingsHint("使用情况访问权限范围较广。此功能只查询所有 SIM 卡的移动流量总和，不查询单个应用的使用记录。")
             if (!allowed) TextButton(onClick = {
                 val action = Settings.ACTION_USAGE_ACCESS_SETTINGS
                 settingsFailed = runCatching { context.startActivity(Intent(action, Uri.parse("package:${context.packageName}"))) }
                     .recoverCatching { context.startActivity(Intent(action)) }.isFailure
-            }) { Text(tr("Открыть доступ к статистике", "Open usage access settings")) }
-            if (settingsFailed && !allowed) SettingsHint(tr("Настройки недоступны", "Usage settings unavailable"))
+            }) { Text("打开使用情况访问设置") }
+            if (settingsFailed && !allowed) SettingsHint("无法打开使用情况访问设置")
         }
         SectionHeader("Shizuku")
         SettingsHint(when (access) {
-            FaceAvailability.CONNECTING -> tr("Подключено через ADB", "Connected via ADB")
-            FaceAvailability.PERMISSION_NEEDED -> tr("Нужно разрешение Shizuku", "Shizuku permission required")
-            else -> tr("Нужен Shizuku 13+ в режиме ADB, без root", "Requires Shizuku 13+ with the ADB backend")
+            FaceAvailability.CONNECTING -> "已通过 ADB 连接并授权"
+            FaceAvailability.PERMISSION_NEEDED -> "需要 Shizuku 权限"
+            else -> "需要 Shizuku 13 或更高版本，且通过 ADB 模式运行"
         })
         Group {
-            GroupItem(Pos.First, Icons.Rounded.WifiTethering, tr("Устройства точки доступа · Shizuku", "Hotspot device count · Shizuku"),
-                if (s.evHotspot && s.samsungHotspotCount) tr("Вкл", "On") else tr("Выкл", "Off"),
+            GroupItem(Pos.First, Icons.Rounded.WifiTethering, "热点设备数 · Shizuku",
+                if (s.evHotspot && s.samsungHotspotCount) "开启" else "关闭",
                 color = Tile.Blue, onClick = { open(Screen.EVENTS) }) { Arrow() }
-            GroupItem(Pos.Last, Icons.Rounded.Lock, tr("Разблокировка лицом", "Face unlock effect"),
-                if (s.faceUnlockOnly) tr("Вкл", "On") else tr("Выкл", "Off"),
+            GroupItem(Pos.Last, Icons.Rounded.Lock, "人脸解锁动效",
+                if (s.faceUnlockOnly) "开启" else "关闭",
                 color = Tile.Indigo, onClick = { open(Screen.EVENTS) }) { Arrow() }
         }
     }

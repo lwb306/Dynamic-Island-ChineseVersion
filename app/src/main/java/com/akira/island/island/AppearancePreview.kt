@@ -39,9 +39,9 @@ fun AppearancePreview(s: IslandSettings, card: Boolean, scene: PreviewScene, eve
         artworkSecondaryAccent = Color(0xFFF18A9B)) }
     val media = sampleMedia.copy(playing = !s.reduceEffects)
     val timer = remember { TimerState(300_000, SystemClock.elapsedRealtime() + 192_000, pausedLeft = 192_000) }
-    val message = remember { AppMessage("preview", "", "Messages", tr("Привет! Во сколько встречаемся?", "Hi! What time are we meeting?"), null, null, null) }
+    val message = remember { AppMessage("preview", "", "Messages", "你好！我们几点见面？", null, null, null) }
     val icon = Ios.chatbubble
-    val notice = remember(message, icon) { Notice(tr("Анна", "Anna"), icon = icon, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message) }
+    val notice = remember(message, icon) { Notice("安娜", icon = icon, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message) }
     val chargingStartedAt = remember(scene) { SystemClock.elapsedRealtime() }
     val act = when {
         event != null -> event
@@ -58,7 +58,7 @@ fun AppearancePreview(s: IslandSettings, card: Boolean, scene: PreviewScene, eve
     val positioned = canExpand && (settings.softExpansion || fixedViewport)
     val previewLabel = (event as? Act.NoticeA)?.n?.let { sample ->
         listOfNotNull(sample.title.takeIf(String::isNotBlank), sample.caption, sample.state).joinToString(", ").ifBlank { null }
-    } ?: tr("Живой пример — действия телефона отключены", "Live preview — phone actions are disabled")
+    } ?: "实时预览，手机操作在预览中已停用"
     val lightCallback by rememberUpdatedState(onLight)
     Box(Modifier.clearAndSetSemantics {
         contentDescription = previewLabel

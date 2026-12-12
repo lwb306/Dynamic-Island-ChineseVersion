@@ -93,10 +93,9 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.akira.island.core.tr
 import com.akira.island.R
 import com.akira.island.core.Lang
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
 
@@ -175,7 +174,7 @@ fun Page(
                 Spacer(Modifier.height(if (compact) 4.dp else 12.dp))
                 if (onBack != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconAction(Icons.AutoMirrored.Rounded.ArrowBack, tr("Назад", "Back"), onBack)
+                        IconAction(Icons.AutoMirrored.Rounded.ArrowBack, "返回", onBack)
                         Spacer(Modifier.width(6.dp))
                         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(width = 24.dp, height = 11.dp).background(Ui.Primary, CircleShape))
@@ -458,7 +457,7 @@ internal fun NewFeatureDot(
         if (label != null) {
             Badge(label, modifier, color = Tile.Time)
         } else {
-            val description = tr("Новое", "New")
+            val description = "新功能"
             Box(modifier.size(7.dp).background(color, CircleShape).semantics {
                 if (announceAsText) text = AnnotatedString(description)
                 else contentDescription = description
@@ -617,7 +616,7 @@ fun GroupStepSlider(
             SliderValue(valueLabel, modifier = Modifier.align(Alignment.CenterVertically))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            StepButton(Icons.Rounded.Remove, trf("{0}: уменьшить", "{0}: decrease", title)) {
+            StepButton(Icons.Rounded.Remove, formatText("{0}：减少", title)) {
                 tick()
                 change((value - 1).coerceAtLeast(range.first))
             }
@@ -638,7 +637,7 @@ fun GroupStepSlider(
                     stateDescription = valueLabel
                 },
             )
-            StepButton(Icons.Rounded.Add, trf("{0}: увеличить", "{0}: increase", title)) {
+            StepButton(Icons.Rounded.Add, formatText("{0}：增加", title)) {
                 tick()
                 change((value + 1).coerceAtMost(range.last))
             }
@@ -706,7 +705,7 @@ fun <T> ChoiceDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Закрыть", "Close"), color = Ui.Primary) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭", color = Ui.Primary) } },
     )
 }
 

@@ -55,7 +55,7 @@ class BriefPanelDeviceTest {
                 oldSteps = StepRepo.count.value; oldWeather = WeatherRepo.state.value
                 oldWeatherError = WeatherRepo.error.value; oldWeatherLoading = WeatherRepo.loading.value
                 oldAlarm = IslandBus.nextAlarm.value; oldLocked = IslandBus.locked.value
-                SettingsRepo.update { IslandSettings(language = AppLanguage.EN, reduceEffects = true, autoUpdateCheck = false,
+                SettingsRepo.update { IslandSettings(reduceEffects = true, autoUpdateCheck = false,
                     lastSeenVersion = UpdateChecker.currentVersion(context), quickActions = emptyList()) }
                 ExtrasRepo.update { ExtraSettings(briefEnabled = true, steps = true, weatherEnabled = true,
                     weatherCity = "Private test city", latitude = 50.0, longitude = 30.0) }
@@ -150,9 +150,9 @@ class BriefPanelDeviceTest {
         compose.onNodeWithTag("brief-weather-city").assertDoesNotExist()
         compose.onNodeWithTag("brief-step-count").assertDoesNotExist()
         compose.onNodeWithText("Private person").assertDoesNotExist()
-        compose.onNodeWithText("Media volume").assertDoesNotExist()
-        compose.onNodeWithText("Flashlight").assertDoesNotExist()
-        compose.onNode(hasText("Unlock your phone to view") and hasAnyAncestor(hasTestTag("brief-page-2"))).assertIsDisplayed()
+        compose.onNodeWithText("媒体音量").assertDoesNotExist()
+        compose.onNodeWithText("手电筒").assertDoesNotExist()
+        compose.onNode(hasText("解锁手机后查看") and hasAnyAncestor(hasTestTag("brief-page-2"))).assertIsDisplayed()
         compose.onNodeWithTag("brief-previous").performClick()
         compose.onNodeWithTag("brief-step-count").assertDoesNotExist()
         compose.onNodeWithTag("brief-previous").performClick()
@@ -169,11 +169,11 @@ class BriefPanelDeviceTest {
         compose.runOnUiThread { ExtrasRepo.update { copy(briefEnabled = false) } }
         content()
         compose.onNodeWithTag("brief-panel").assertDoesNotExist()
-        compose.onNodeWithText("Steps today: 4567").assertIsDisplayed()
+        compose.onNodeWithText("今日步数: 4567").assertIsDisplayed()
         compose.onAllNodesWithText("62%").assertCountEquals(1)
         compose.runOnUiThread { ExtrasRepo.update { copy(briefEnabled = true) } }
         compose.onNodeWithTag("brief-panel").assertIsDisplayed()
-        compose.onNodeWithText("Steps today: 4567").assertDoesNotExist()
+        compose.onNodeWithText("今日步数: 4567").assertDoesNotExist()
         compose.onAllNodesWithText("62%").assertCountEquals(1)
     }
 
@@ -201,16 +201,16 @@ class BriefPanelDeviceTest {
         content()
         compose.onNodeWithTag("brief-next").performClick()
         compose.onNodeWithTag("brief-next").performClick()
-        compose.onNodeWithText("Weather update failed. Check your connection.").assertIsDisplayed()
+        compose.onNodeWithText("天气更新失败，请检查网络连接。").assertIsDisplayed()
         compose.onNodeWithTag("brief-weather-refresh").assertIsEnabled().assertHasClickAction()
         compose.onNodeWithTag("brief-weather-city").assertTextEquals("Private test city")
         screenshot("weather-error")
         compose.runOnIdle { WeatherRepo.error.value = null; WeatherRepo.loading.value = true }
-        compose.onNodeWithText("Loading weather…").assertIsDisplayed()
+        compose.onNodeWithText("正在加载天气…").assertIsDisplayed()
         compose.onNodeWithTag("brief-weather-refresh").assertIsNotEnabled()
         compose.runOnIdle { IslandBus.locked.value = true }
         compose.onNodeWithTag("brief-weather-city").assertDoesNotExist()
         compose.onNodeWithTag("brief-weather-refresh").assertDoesNotExist()
-        compose.onNodeWithText("Loading weather…").assertDoesNotExist()
+        compose.onNodeWithText("正在加载天气…").assertDoesNotExist()
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.akira.island.core.system.AlarmCreationRequest
 import com.akira.island.core.system.AlarmWeekday
-import com.akira.island.core.tr
 
 /** Local draft; only Clock can confirm that a requested alarm was actually created. */
 @Composable
@@ -24,14 +23,14 @@ internal fun SystemAlarmDialog(onDismiss: () -> Unit, onConfirm: (AlarmCreationR
     val time = rememberTimePickerState(initialHour, initialMinute, true)
     var dayMask by rememberSaveable { mutableIntStateOf(0) }
     var label by rememberSaveable { mutableStateOf("") }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(tr("Новый будильник", "New alarm")) }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("新建闹钟") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("system-alarm-draft")
             .verticalScroll(rememberScrollState())) {
             TimeInput(time)
-            Text(if (dayMask == 0) tr("Один раз", "Once") else tr("Повторять по дням", "Repeat on selected days"))
-            val short = listOf(tr("Пн", "Mo"), tr("Вт", "Tu"), tr("Ср", "We"), tr("Чт", "Th"), tr("Пт", "Fr"), tr("Сб", "Sa"), tr("Вс", "Su"))
-            val full = listOf(tr("Понедельник", "Monday"), tr("Вторник", "Tuesday"), tr("Среда", "Wednesday"),
-                tr("Четверг", "Thursday"), tr("Пятница", "Friday"), tr("Суббота", "Saturday"), tr("Воскресенье", "Sunday"))
+            Text(if (dayMask == 0) "一次" else "在选定的日期重复")
+            val short = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+            val full = listOf("星期一", "星期二", "星期三",
+                "星期四", "星期五", "星期六", "星期日")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 AlarmWeekday.entries.forEachIndexed { index, _ ->
                     FilterChip(dayMask and (1 shl index) != 0, { dayMask = dayMask xor (1 shl index) },
@@ -40,17 +39,16 @@ internal fun SystemAlarmDialog(onDismiss: () -> Unit, onConfirm: (AlarmCreationR
                 }
             }
             OutlinedTextField(label, { label = it.take(80) }, singleLine = true,
-                label = { Text(tr("Подпись", "Label")) }, modifier = Modifier.fillMaxWidth().testTag("alarm-label"))
-            Text(tr("Откроются системные «Часы», где можно подтвердить будильник.",
-                "Clock will open so you can confirm the alarm."), style = MaterialTheme.typography.bodySmall)
+                label = { Text("标签") }, modifier = Modifier.fillMaxWidth().testTag("alarm-label"))
+            Text("将在时钟应用中打开，请在那里确认闹钟。", style = MaterialTheme.typography.bodySmall)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("alarm-error")) }
         }
     }, confirmButton = {
         TextButton(onClick = {
             onConfirm(AlarmCreationRequest(time.hour, time.minute,
                 AlarmWeekday.entries.filterIndexed { index, _ -> dayMask and (1 shl index) != 0 }.toSet(), label))
-        }, modifier = Modifier.testTag("alarm-open-clock")) { Text(tr("Продолжить", "Continue")) }
+        }, modifier = Modifier.testTag("alarm-open-clock")) { Text("继续") }
     }, dismissButton = {
-        TextButton(onClick = onDismiss, modifier = Modifier.testTag("alarm-cancel")) { Text(tr("Отмена", "Cancel")) }
+        TextButton(onClick = onDismiss, modifier = Modifier.testTag("alarm-cancel")) { Text("取消") }
     })
 }

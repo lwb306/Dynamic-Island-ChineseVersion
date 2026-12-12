@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import com.akira.island.R
 import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
-import com.akira.island.core.tr
 import com.akira.island.service.IslandTile
 import com.akira.island.ui.Group
 import com.akira.island.ui.GroupItem
@@ -39,46 +38,37 @@ fun BanksScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val running by IslandBus.serviceRunning.collectAsState()
 
-    Page(tr("Банк не пускает", "Bank app won't open"), onBack,
-        subtitle = tr("Банк пишет, что обнаружено стороннее приложение или спец. возможности?",
-            "Your bank says it detected a third-party app or accessibility service?")) {
+    Page("银行应用无法打开", onBack,
+        subtitle = "银行应用提示检测到第三方应用或无障碍服务？") {
         InfoText(
-            tr(
-                "Некоторые банки ограничивают работу, пока включена служба спец. возможностей. " +
-                    "Остров не обходит эту проверку — его нужно выключить на время. Проще всего плиткой в быстрых настройках: " +
-                    "нажмите, чтобы выключить остров и открыть банк; нажмите ещё раз, чтобы вернуться к включению острова.",
-                "Some banks restrict access while an accessibility service is enabled. " +
-                    "The island cannot bypass this check — turn it off temporarily. The easiest way is the quick settings tile: " +
-                    "tap it to turn the island off and open your bank; tap it again to return to enabling the island.",
-            ),
+            "部分银行应用会在无障碍服务启用时限制访问。若银行应用提示此限制，可通过快捷设置磁贴暂时关闭灵动岛，再打开银行应用。用完后再次点按磁贴即可重新开启。",
         )
         Group {
             val tileAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
             if (tileAsk) {
                 GroupItem(
-                    Pos.First, Icons.Rounded.AddBox, tr("Добавить плитку «Остров»", "Add the Island tile"),
-                    tr("В шторку быстрых настроек — одно нажатие", "To quick settings — one tap"),
+                    Pos.First, Icons.Rounded.AddBox, "添加灵动岛磁贴",
+                    "点按即可打开快捷设置",
                     color = Tile.Blue, onClick = { addTile(context) },
                 ) { Arrow() }
             }
             GroupItem(
-                if (tileAsk) Pos.Middle else Pos.First, Icons.Rounded.PowerSettingsNew, tr("Выключить остров сейчас", "Turn the island off now"),
-                if (running) tr("Включить обратно — в спец. возможностях или плиткой", "Turn it back on in Accessibility or with the tile")
-                else tr("Остров уже выключен", "The island is already off"),
+                if (tileAsk) Pos.Middle else Pos.First, Icons.Rounded.PowerSettingsNew, "立即关闭灵动岛",
+                if (running) "可通过无障碍设置或快捷设置磁贴重新开启"
+                else "灵动岛已关闭",
                 color = Tile.Orange, onClick = { if (running) Controls.turnOffIsland() },
             )
             GroupItem(
-                Pos.Last, Icons.Rounded.Lock, tr("Включить остров", "Turn the island on"),
-                tr("Откроются спец. возможности — «Динамический остров» → включить", "Opens Accessibility — Dynamic Island → turn on"),
+                Pos.Last, Icons.Rounded.Lock, "开启灵动岛",
+                "打开无障碍设置后，选择“灵动岛”并开启服务",
                 color = Tile.Green, onClick = { Perms.openAccessibility(context) },
             ) { Arrow() }
         }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            SectionHeader(tr("Плитка в шторке", "The quick settings tile"))
+            SectionHeader("快捷设置磁贴")
             InfoText(
-                tr("Откройте шторку целиком, нажмите карандаш и перетащите плитку «Остров» к остальным.",
-                    "Open quick settings fully, tap the pencil and drag the Island tile to the others."),
+                "完全展开快捷设置，点按铅笔图标，将灵动岛磁贴拖入已添加的磁贴中。",
             )
         }
     }
@@ -94,7 +84,7 @@ private fun addTile(context: Context) {
             Icon.createWithResource(context, R.drawable.ic_tab_island), context.mainExecutor,
         ) { result ->
             if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED) {
-                Toast.makeText(context, tr("Плитка уже в шторке", "The tile is already in quick settings"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "磁贴已添加到快捷设置", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -103,7 +93,7 @@ private fun addTile(context: Context) {
 /** Пункт «Банк не пускает» — на главной, рядом с «Чтобы остров не закрывался». */
 @Composable
 internal fun BanksItem(pos: Pos, open: (Screen) -> Unit) {
-    GroupItem(pos, Icons.Rounded.AccountBalance, tr("Банк не пускает", "Bank app won't open"),
-        tr("Плитка, чтобы выключать остров на время", "A tile to turn the island off for a while"),
+    GroupItem(pos, Icons.Rounded.AccountBalance, "银行应用无法打开",
+        "可通过快捷设置磁贴暂时关闭灵动岛",
         onClick = { open(Screen.BANKS) }, color = Tile.Indigo) { Arrow() }
 }

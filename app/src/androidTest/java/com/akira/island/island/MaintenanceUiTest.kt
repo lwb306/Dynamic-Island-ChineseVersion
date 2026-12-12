@@ -47,7 +47,7 @@ class MaintenanceUiTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 SettingsRepo.init(context)
-                SettingsRepo.update { IslandSettings(language = AppLanguage.RU, reduceEffects = true, autoUpdateCheck = false,
+                SettingsRepo.update { IslandSettings(reduceEffects = true, autoUpdateCheck = false,
                     lastSeenVersion = UpdateChecker.currentVersion(context)) }
                 IslandBus.media.value = null; IslandBus.chrono.value = emptyMap(); IslandBus.progress.value = emptyMap()
                 IslandBus.calls.value = emptyMap(); IslandBus.live.value = emptyMap(); IslandBus.notice.value = null
@@ -82,8 +82,8 @@ class MaintenanceUiTest {
             }
             compose.onNodeWithText(kind.title, substring = true).assertIsDisplayed()
             compose.onNodeWithText("0:12").assertIsDisplayed()
-            compose.onNodeWithContentDescription("Открыть приложение").assertIsDisplayed()
-            compose.onNodeWithContentDescription("Остановить запись").assertDoesNotExist()
+            compose.onNodeWithContentDescription("打开应用").assertIsDisplayed()
+            compose.onNodeWithContentDescription("停止录制").assertDoesNotExist()
             if (kind != RecordingKind.VOICE) compose.onNodeWithContentDescription(RecordingKind.VOICE.title).assertDoesNotExist()
             compose.onNodeWithContentDescription(kind.title).assertIsDisplayed()
             screenshot("recording-${kind.name.lowercase()}")
@@ -99,8 +99,8 @@ class MaintenanceUiTest {
         try {
             val stop = PendingIntent.getBroadcast(context, 303, Intent(action).setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)
             content { ExpandedContent(Act.ChronoA(recording(RecordingKind.SCREEN, stop)), SettingsRepo.current, null, BatteryInfo(60), 320.dp) }
-            compose.onNodeWithContentDescription("Открыть приложение").assertDoesNotExist()
-            compose.onNodeWithContentDescription("Остановить запись").performClick()
+            compose.onNodeWithContentDescription("打开应用").assertDoesNotExist()
+            compose.onNodeWithContentDescription("停止录制").performClick()
             compose.waitUntil(10_000) { called.get() }
         } finally { context.unregisterReceiver(receiver) }
     }
@@ -122,7 +122,7 @@ class MaintenanceUiTest {
     @Test fun notchTopOffsetIsAvailableAndDoesNotOverwriteCapsulePlacement() {
         compose.runOnUiThread { SettingsRepo.update { copy(notch = true, offsetY = 60) } }
         content { SizeScreen {} }
-        compose.onNodeWithText("Отступ сверху").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("顶部偏移").performScrollTo().assertIsDisplayed()
         val trim = SemanticsMatcher("Notch trim slider") {
             it.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.range == -10f..30f
         }

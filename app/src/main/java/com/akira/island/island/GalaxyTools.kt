@@ -31,18 +31,17 @@ import androidx.compose.ui.unit.sp
 import com.akira.island.core.AlarmInfo
 import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
-import com.akira.island.core.tr
 import com.akira.island.service.GalaxyDevice
 
 internal fun galaxyAudioText(type: Int?, level: Int?): String = when (type) {
     AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
     AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER ->
-        if (level != null && level in 0..100) "Bluetooth · $level%" else "Bluetooth"
-    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> tr("Динамик", "Speaker")
-    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> tr("Наушники", "Headphones")
+        if (level != null && level in 0..100) "蓝牙 · $level%" else "蓝牙"
+    AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "扬声器"
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "耳机"
     AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB"
     AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_HDMI_EARC -> "HDMI"
-    else -> tr("Громкость", "Volume panel")
+    else -> "音量面板"
 }
 
 internal fun upcomingAlarm(alarm: AlarmInfo?, now: Long) = alarm?.takeIf { it.triggerAt > now }
@@ -54,7 +53,7 @@ private fun openTool(context: Context, vararg intents: Intent) {
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
     }
     if (opened) Controls.collapse()
-    else Toast.makeText(context, tr("Экран недоступен", "Screen unavailable"), Toast.LENGTH_SHORT).show()
+    else Toast.makeText(context, "无法打开此页面", Toast.LENGTH_SHORT).show()
 }
 
 private data class DeviceTool(
@@ -73,35 +72,35 @@ internal fun GalaxyTools(audioType: Int?, storageAvailable: Long?) {
     val now = rememberClockMinute()
     val next = upcomingAlarm(alarm, now)
     val haptic = rememberHaptic()
-    val on = tr("Вкл", "On")
-    val off = tr("Выкл", "Off")
+    val on = "开启"
+    val off = "关闭"
     val tools = listOfNotNull(
         if (hasPen) DeviceTool("S Pen", when (pen) {
-            true -> tr("Вставлено", "Pen inserted")
-            false -> tr("Извлечено", "Pen removed")
-            null -> tr("Ожидание", "Awaiting pen event")
+            true -> "已插回"
+            false -> "已拔出"
+            null -> "等待插拔"
         }, Icons.Rounded.Edit, Color(0xFFCBB3FF)) {
             openTool(context, Intent("com.samsung.android.service.aircommand.action.SPEN_SETTINGS")
                 .setPackage("com.samsung.android.service.aircommand"))
         } else null,
-        DeviceTool(tr("Аудиовыход", "Audio output"), galaxyAudioText(audioType, level),
+        DeviceTool("音频输出", galaxyAudioText(audioType, level),
             Icons.AutoMirrored.Rounded.VolumeUp, Color(0xFF89C7FF)) { Controls.openOutput(context) },
-        DeviceTool(tr("Свободно", "Available storage"),
-            storageAvailable?.let { Formatter.formatFileSize(context, it) } ?: tr("Хранилище", "Manage storage"),
+        DeviceTool("可用存储",
+            storageAvailable?.let { Formatter.formatFileSize(context, it) } ?: "管理存储",
             Icons.Rounded.Storage, Color(0xFF75DFDB)) {
             // On One UI the generic storage dashboard can show a second app chooser.
             openTool(context, Intent("com.sec.android.app.myfiles.RUN_STORAGE_ANALYSIS")
                 .setPackage("com.sec.android.app.myfiles"), deviceSettings(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))
         },
-        DeviceTool(tr("Ближайший будильник", "Next alarm"),
+        DeviceTool("下次闹钟",
             next?.let { alarmDay(it.triggerAt, now) + " " + wakeTime(context, it.triggerAt) }
-                ?: tr("Будильники", "Show alarms"),
+                ?: "查看闹钟",
             Icons.Rounded.Alarm, Color(0xFFFFC47F)) {
             if (next != null) openAlarm(context, next) else openTool(context, Intent(AlarmClock.ACTION_SHOW_ALARMS))
         },
-        DeviceTool(tr("Не беспокоить", "Do Not Disturb"), if (dnd) on else off,
+        DeviceTool("勿扰模式", if (dnd) on else off,
             Icons.Rounded.DoNotDisturbOn, Color(0xFFFFAFC5)) { openTool(context, deviceSettings("android.settings.ZEN_MODE_SETTINGS")) },
-        DeviceTool(tr("Энергосбережение", "Power saving"), if (saving) on else off,
+        DeviceTool("省电模式", if (saving) on else off,
             Icons.Rounded.BatterySaver, Color(0xFF78E5B0)) { openTool(context, deviceSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)) },
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {

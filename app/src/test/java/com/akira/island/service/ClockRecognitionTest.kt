@@ -28,7 +28,7 @@ class ClockRecognitionTest {
         assertEquals(3_723_000L, ClockScreenParser.parse("1小時 2分鐘 3秒"))
         assertEquals(330_000L, ClockScreenParser.find("倒计时还剩 5 分 30 秒"))
         assertEquals(12_340L, ClockScreenParser.find("秒錶 12.34秒"))
-        assertEquals(299_000L, ClockScreenParser.find("Осталось 4:59"))
+        assertEquals(299_000L, ClockScreenParser.find("Remaining 4:59"))
         assertEquals(300_000L, ClockScreenParser.find("番茄钟 1 05:00"))
         assertNull(ClockScreenParser.find("计时器 123:05:20"))
         assertNull(ClockScreenParser.parse("30 度"))

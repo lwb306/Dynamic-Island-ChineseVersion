@@ -21,25 +21,23 @@ import com.akira.island.island.Ios
 import com.akira.island.island.liveTint
 import android.os.SystemClock
 import com.akira.island.core.IslandBus
-import com.akira.island.core.Lang
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 internal object NavigationUnits {
-    const val DISTANCE_UNIT = "км|метров|метра|м|km|mi|ft|m|公里|千米|公尺|米|英里|英尺"
-    const val MINUTE_UNIT = "мин|min|分钟|分鐘|分"
-    const val HOUR_UNIT = "ч|h|小时|小時"
+    const val DISTANCE_UNIT = "km|mi|ft|m|公里|千米|公尺|米|英里|英尺"
+    const val MINUTE_UNIT = "min|分钟|分鐘|分"
+    const val HOUR_UNIT = "h|小时|小時"
     private val length = Regex("""^(\d+(?:[.,]\d+)?)\s?($DISTANCE_UNIT)\.?$""", RegexOption.IGNORE_CASE)
 
     fun meters(text: String): Double {
         val (number, unit) = length.matchEntire(normalizeRecognitionText(text).trim())?.destructured ?: return -1.0
         val value = number.replace(',', '.').toDoubleOrNull() ?: return -1.0
         return when (unit.lowercase()) {
-            "км", "km", "公里", "千米" -> value * 1000
+            "km", "公里", "千米" -> value * 1000
             "mi", "英里" -> value * 1609
             "ft", "英尺" -> value * 0.3048
             else -> value
@@ -56,9 +54,9 @@ object LiveParser {
     /** Что нашлось в раскладке уведомления: тексты по порядку и маленькая картинка (значок манёвра). */
     private class Remote(val texts: List<String>, val image: Bitmap?, val note: String)
 
-    private val distance = Regex("""(?<![\d.,])\d{1,4}(?:[.,]\d{1,2})?\s?(?:(?:км|метров|метра|м|km|mi|ft|m)\.?(?!\p{L})|公里|千米|公尺|米|英里|英尺)""", RegexOption.IGNORE_CASE)
+    private val distance = Regex("""(?<![\d.,])\d{1,4}(?:[.,]\d{1,2})?\s?(?:(?:km|mi|ft|m)\.?(?!\p{L})|公里|千米|公尺|米|英里|英尺)""", RegexOption.IGNORE_CASE)
     private val clock = Regex("""(?<![\d:])\d{1,2}:\d{2}(?![\d:])""")
-    private val minutes = Regex("""\b\d{1,3}\s?(?:мин|ч|min|h)\b|(?<!\d)\d{1,3}\s?(?:小时|小時)(?:\s?\d{1,2}\s?(?:分钟|分鐘|分))?|(?<!\d)\d{1,3}\s?(?:分钟|分鐘|分)""", RegexOption.IGNORE_CASE)
+    private val minutes = Regex("""\b\d{1,3}\s?(?:min|h)\b|(?<!\d)\d{1,3}\s?(?:小时|小時)(?:\s?\d{1,2}\s?(?:分钟|分鐘|分))?|(?<!\d)\d{1,3}\s?(?:分钟|分鐘|分)""", RegexOption.IGNORE_CASE)
     private val rideStatus = Regex("司机已接单|司機已接單|司机已到达|司機已抵達|司机正在|司機正在|等待上车|等待上車|行程进行中|行程進行中|即将上车|即將上車")
     private val deliveryStatus = Regex("商家已接单|商家已接單|骑手已接单|騎手已接單|骑手正在|騎手正在|配送中|正在配送|正在送达|正在送達|订单已送达|訂單已送達|外送中")
 
@@ -76,9 +74,9 @@ object LiveParser {
             .filter(String::isNotBlank).distinct()
         // Собрать чужую раскладку — дорого, а обычные уведомления (акции, «заказ доставлен») её не требуют
         val remote = if (!sbn.isOngoing) {
-            Remote(emptyList(), null, tr("не разбиралась: уведомление не постоянное", "not parsed: the notification isn't ongoing"))
+            Remote(emptyList(), null, "未解析：这不是持续通知")
         } else if (findDistance(fields) != null && findEta(fields) != null) {
-            Remote(emptyList(), null, tr("не разбиралась: расстояние и время есть в полях", "not parsed: distance and time are in the fields"))
+            Remote(emptyList(), null, "未解析：距离和时间已在通知字段中")
         } else {
             remoteFor(context, sbn.key, n)
         }
@@ -169,43 +167,35 @@ object LiveParser {
 
     private fun normalize(s: String) = units(s.trim().trimEnd('.').replace(Regex("""\s+"""), " "))
 
-    private val ruUnit = Regex("""(\d+)(?:,(\d+))?\s?(км|метров|метра|мин|м|ч)\.?(?!\p{L})""")
+    private val englishUnit = Regex("""(\d+(?:[.,]\d+)?)\s?(km|mi|ft|min|h|m)\.?(?![a-z])""", RegexOption.IGNORE_CASE)
 
-    /**
-     * Единицы на языке острова: по-английски «4,2 км» → «4.2 km», «12 мин» → «12 min», по-индонезийски и
-     * по-португальски — латиницей, но с запятой. По-русски и по-казахски — как прислал навигатор.
-     */
-    fun units(s: String): String {
-        val c = Lang.code
-        if (c == "ru" || c == "kk") return s
-        return ruUnit.replace(s) { m ->
-            val (whole, frac, unit) = m.destructured
-            val n = if (frac.isEmpty()) whole else if (c == "en") "$whole.$frac" else "$whole,$frac"
-            val u = when (unit) {
-                "км" -> "km"
-                "мин" -> if (c == "id") "mnt" else "min"
-                "ч" -> if (c == "id") "j" else "h"
-                else -> "m"
-            }
-            "$n $u"
+    /** 英文导航单位仅在展示时转换，保留数值和街道原文。 */
+    fun units(s: String): String = englishUnit.replace(s) { match ->
+        val (number, unit) = match.destructured
+        val label = when (unit.lowercase()) {
+            "km" -> "公里"
+            "mi" -> "英里"
+            "ft" -> "英尺"
+            "min" -> "分钟"
+            "h" -> "小时"
+            else -> "米"
         }
+        number.replace(',', '.') + label
     }
 
-    /** «15:52 · 9 мин» из любых подписей уведомления. */
     internal fun findEta(texts: List<String>): String? {
         val joined = normalizeRecognitionText(texts.joinToString(" "))
         val time = clock.find(joined)?.value
         val min = minutes.find(joined)?.value
-        return listOfNotNull(time?.let { trf("Прибытие в {0}", "Arrive {0}", it) }, min?.replace(Regex("""\s+"""), " ")?.let(::units))
+        return listOfNotNull(time?.let { formatText("预计 {0} 到达", it) }, min?.replace(Regex("""\s+"""), " ")?.let(::units))
             .takeIf { it.isNotEmpty() }?.joinToString(" · ")
     }
 
     private val maneuverWords = listOf(
-        "поверн", "держит", "съезд", "съехать", "развер", "разворот", "прямо", "налево", "направо", "левее", "правее",
         "turn", "keep", "exit", "u-turn", "continue",
     )
     private val chineseManeuvers = listOf("左转", "左轉", "右转", "右轉", "向左", "向右", "靠左", "靠右", "左侧", "左側", "右侧", "右側", "掉头", "掉頭", "调头", "調頭", "迴轉", "直行", "直走", "驶出", "駛出", "驶入", "駛入", "进入匝道", "進入匝道")
-    private val notInstruction = listOf("по шагам", "по gps", "шаг ", "上一步", "下一步", "上一个路口", "下一個路口")
+    private val notInstruction = listOf("step by step", "previous step", "next step", "上一步", "下一步", "上一个路口", "下一個路口")
 
     /** Подсказка навигатора: «Через 300 м поверните направо на Тверскую», «Держитесь левее», «Съезд 2». */
     internal fun instructionOf(texts: List<String>): String? = texts.map { it.trim() }.firstOrNull { t ->
@@ -218,10 +208,10 @@ object LiveParser {
     internal fun detectTurn(texts: List<String>): Turn? {
         val t = texts.joinToString(" ").lowercase()
         return when {
-            listOf("разворот", "развернитесь", "u-turn", "uturn", "make a u", "掉头", "掉頭", "调头", "調頭", "迴轉").any { it in t } -> Turn.UTURN
-            listOf("налево", "влево", "левее", "left", "左转", "左轉", "向左", "靠左", "左侧", "左側").any { it in t } -> Turn.LEFT
-            listOf("направо", "вправо", "правее", "right", "右转", "右轉", "向右", "靠右", "右侧", "右側").any { it in t } -> Turn.RIGHT
-            listOf("прямо", "straight", "продолжайте", "continue", "直行", "直走").any { it in t } -> Turn.STRAIGHT
+            listOf("u-turn", "uturn", "make a u", "掉头", "掉頭", "调头", "調頭", "迴轉").any { it in t } -> Turn.UTURN
+            listOf("left", "左转", "左轉", "向左", "靠左", "左侧", "左側").any { it in t } -> Turn.LEFT
+            listOf("right", "右转", "右轉", "向右", "靠右", "右侧", "右側").any { it in t } -> Turn.RIGHT
+            listOf("straight", "continue", "直行", "直走").any { it in t } -> Turn.STRAIGHT
             else -> null
         }
     }
@@ -248,7 +238,7 @@ object LiveParser {
 
     private fun remoteViews(context: Context, n: Notification): Remote {
         val rv = n.bigContentView ?: n.contentView ?: n.headsUpContentView
-            ?: return Remote(emptyList(), null, tr("своей раскладки нет", "no custom layout"))
+            ?: return Remote(emptyList(), null, "没有自定义布局")
         return runCatching {
             val root = rv.apply(context, FrameLayout(context))
             val texts = mutableListOf<String>()
@@ -265,9 +255,9 @@ object LiveParser {
                 if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
             }
             walk(root)
-            Remote(texts, image, trf("раскладка есть, текстов: {0}", "custom layout, texts: {0}", texts.size))
+            Remote(texts, image, formatText("自定义布局，文本：{0}", texts.size))
         }.getOrElse {
-            Remote(emptyList(), null, trf("раскладку не удалось прочитать: {0}", "couldn't read the layout: {0}", it.javaClass.simpleName))
+            Remote(emptyList(), null, formatText("无法读取布局：{0}", it.javaClass.simpleName))
         }
     }
 }
@@ -293,14 +283,14 @@ object LiveDebug {
         val body = buildString {
             appendLine(NotificationParser.appLabel(context, sbn.packageName) + " (" + sbn.packageName + ")")
             val category = n.category ?: "—"
-            appendLine(trf("постоянное: {0}, категория: {1}", "ongoing: {0}, category: {1}", sbn.isOngoing, category))
-            appendLine(tr("заголовок: ", "title: ") + title.ifEmpty { "—" })
-            appendLine(tr("текст: ", "text: ") + text.ifEmpty { "—" })
-            if (bigText.isNotEmpty() && bigText != text) appendLine(tr("большой текст: ", "big text: ") + bigText)
-            appendLine(tr("подпись: ", "subtext: ") + sub.ifEmpty { "—" })
-            appendLine(tr("раскладка: ", "layout: ") + remoteNote)
+            appendLine(formatText("持续通知：{0}，分类：{1}", sbn.isOngoing, category))
+            appendLine("标题：" + title.ifEmpty { "—" })
+            appendLine("正文：" + text.ifEmpty { "—" })
+            if (bigText.isNotEmpty() && bigText != text) appendLine("长文本：" + bigText)
+            appendLine("副标题：" + sub.ifEmpty { "—" })
+            appendLine("布局：" + remoteNote)
             remote.forEachIndexed { i, t -> appendLine("  [$i] $t") }
-            append(tr("кнопки: ", "buttons: ") + (n.actions?.joinToString { it.title?.toString().orEmpty() } ?: "—"))
+            append("按钮：" + (n.actions?.joinToString { it.title?.toString().orEmpty() } ?: "—"))
         }
         put(sbn.key, body)
     }
@@ -321,14 +311,12 @@ object LiveDebug {
     /** Подписи экрана навигатора — чтобы было видно, откуда остров берёт расстояние. */
     fun recordScreen(context: Context, pkg: String, items: List<ScreenItem>, r: NavScreenParser.Result) {
         val body = buildString {
-            appendLine(tr("Экран: ", "Screen: ") + NotificationParser.appLabel(context, pkg) + " (" + pkg + ")")
+            appendLine("屏幕：" + NotificationParser.appLabel(context, pkg) + " (" + pkg + ")")
             val dist = r.distance ?: "—"
             val street = r.street ?: "—"
             val eta = r.eta ?: "—"
-            val turn = r.turn?.toString() ?: tr("по картинке", "from the picture")
-            appendLine(trf(
-                "нашлось: расстояние {0}, улица {1}, прибытие {2}, поворот {3}",
-                "found: distance {0}, street {1}, arrival {2}, turn {3}", dist, street, eta, turn,
+            val turn = r.turn?.toString() ?: "来自图片"
+            appendLine(formatText("已识别：距离 {0}、街道 {1}、到达时间 {2}、转向 {3}", dist, street, eta, turn,
             ))
             items.filter { it.text.isNotEmpty() }.sortedWith(compareBy({ it.top }, { it.left })).take(40).forEach {
                 appendLine("  «${it.text}» ${it.left},${it.top}–${it.right},${it.bottom}")

@@ -17,7 +17,6 @@ class ShortcutsBatteryCompatibilityTest {
         assertTrue(s.batteryPercentOnly)
         assertTrue(s.preferMusic)
         assertEquals(146, s.width)
-        assertEquals(AppLanguage.FR, s.language)
         assertEquals(listOf(QuickAction.TIMER), s.quickActions)
         val enabled = s.copy(showPlayerBattery = true)
         assertEquals(enabled, json.decodeFromString<IslandSettings>(json.encodeToString(enabled)))

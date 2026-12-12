@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.akira.island.core.GlassTilt
-import com.akira.island.data.AppLanguage
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.SettingsRepo
 import com.akira.island.ui.IslandTheme
@@ -57,7 +56,7 @@ class GlassOpticsRenderingTest {
             val context = instrumentation.targetContext
             instrumentation.runOnMainSync {
                 SettingsRepo.init(context); savedSettings = SettingsRepo.current
-                SettingsRepo.update { IslandSettings(language = AppLanguage.RU, autoUpdateCheck = false,
+                SettingsRepo.update { IslandSettings(autoUpdateCheck = false,
                     lastSeenVersion = UpdateChecker.currentVersion(context)) }
             }
         }

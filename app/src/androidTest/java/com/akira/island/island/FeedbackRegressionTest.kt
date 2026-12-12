@@ -47,7 +47,7 @@ class FeedbackRegressionTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 SettingsRepo.init(context)
-                SettingsRepo.update { IslandSettings(language = AppLanguage.RU, reduceEffects = true) }
+                SettingsRepo.update { IslandSettings(reduceEffects = true) }
                 SettingsRepo.finishSetup(UpdateChecker.currentVersion(context))
                 IslandBus.locked.value = false; IslandBus.reply.value = null; IslandBus.noticeHold.value = false
             }
@@ -95,7 +95,7 @@ class FeedbackRegressionTest {
                     assertEquals(Act.Galaxy.id, IslandBus.focus.value)
                 }
             }
-            compose.onNodeWithText(tr("Устройство и инструменты", "Device and tools")).assertIsDisplayed()
+            compose.onNodeWithText("设备与工具").assertIsDisplayed()
         } finally {
             compose.runOnUiThread {
                 Controls.collapse()
@@ -159,18 +159,18 @@ class FeedbackRegressionTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val action = PendingIntent.getBroadcast(context, 93, Intent("feedback-test-read").setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE)
         val message = AppMessage("feedback", "example.chat", "Telegram", "Окей, аккуратнее", null, null, null,
-            actions = listOf(MsgAction("Ответить", action, listOf(RemoteInput.Builder("reply").build())), MsgAction("Пометить прочитанным", action, emptyList())),
+            actions = listOf(MsgAction("回复", action, listOf(RemoteInput.Builder("reply").build())), MsgAction("标为已读", action, emptyList())),
             // The current text can be a fallback for a textless entry omitted from history.
             history = listOf("Привет", "Я в пути"), sensitive = true)
-        val notice = Notice("Анна", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
+        val notice = Notice("安娜", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
         content {
             Box(Modifier.fillMaxSize().background(Color(0xFF151419)).padding(top = 40.dp), contentAlignment = Alignment.TopCenter) {
                 MessageCard(notice, message, SettingsRepo.current, 338.dp, detail = true)
             }
         }
-        listOf("Открыть", "Удалить", "Свернуть").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
-        compose.onNodeWithText("Ответить").assertIsDisplayed()
-        compose.onNodeWithText("Пометить прочитанным").assertIsDisplayed()
+        listOf("打开", "Удалить", "收起").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        compose.onNodeWithText("回复").assertIsDisplayed()
+        compose.onNodeWithText("标为已读").assertIsDisplayed()
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { get ->
                 val layouts = mutableListOf<TextLayoutResult>(); assertTrue(get(layouts))
                 assertFalse("Read action must have a legible label", layouts.single().isLineEllipsized(0))
@@ -180,18 +180,18 @@ class FeedbackRegressionTest {
         compose.onNodeWithText("2").performClick()
         compose.onNodeWithText("Я в пути").assertDoesNotExist()
         compose.onNodeWithText("Окей, аккуратнее").assertIsDisplayed()
-        compose.onNodeWithText("Ответить").performClick()
+        compose.onNodeWithText("回复").performClick()
         compose.runOnIdle { assertEquals(notice.id, IslandBus.reply.value?.noticeId) }
         compose.runOnIdle { IslandBus.locked.value = true }
-        compose.onNodeWithText("Содержимое скрыто").assertIsDisplayed()
+        compose.onNodeWithText("内容已隐藏").assertIsDisplayed()
         compose.onNodeWithText("Окей, аккуратнее").assertDoesNotExist()
-        compose.onNodeWithText("Пометить прочитанным").assertDoesNotExist()
+        compose.onNodeWithText("标为已读").assertDoesNotExist()
     }
 
     @Test fun notificationArrowMovesTheLatestMessageContinuouslyAndCanReverse() {
         val message = AppMessage("grouped", "example.chat", "Telegram", "Второе сообщение", null, null, null,
             history = listOf("Первое сообщение", "Второе сообщение"))
-        val notice = Notice("Анна", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
+        val notice = Notice("安娜", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
         val settings = mutableStateOf(SettingsRepo.current.copy(expandStyle = ExpandStyle.SOFT, reduceEffects = false))
         compose.runOnUiThread { IslandBus.notice.value = notice }
         content {
@@ -246,7 +246,7 @@ class FeedbackRegressionTest {
             history = listOf("Предыдущее\nсообщение", latest),
             actions = listOf(MsgAction("Ответить в переписке", action, listOf(RemoteInput.Builder("reply").build())),
                 MsgAction("Пометить все сообщения прочитанными", action)))
-        val notice = Notice("Анна", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
+        val notice = Notice("安娜", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
         val settings = SettingsRepo.current.copy(contentScale = 130, msgLines = 8, expandedMaxHeight = 180,
             messageIconPosition = MessageIconPosition.CENTER)
         content { MessageCard(notice, message, settings, 338.dp) }
@@ -283,7 +283,7 @@ class FeedbackRegressionTest {
     @Test fun upwardSwipeHidesBannerAndKeepsMessageInHistory() {
         val message = AppMessage("swipe-history", "example.chat", "Telegram", "Последнее сообщение", null, null, null,
             history = listOf("Первое сообщение", "Последнее сообщение"))
-        val notice = Notice("Анна", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
+        val notice = Notice("安娜", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
         compose.runOnUiThread {
             SettingsRepo.update { copy(messageStyle = MessageStyle.CARD, expandStyle = ExpandStyle.INSTANT,
                 hideWhenSourceOpen = false, historyMinutes = -1) }
@@ -342,11 +342,11 @@ class FeedbackRegressionTest {
         compose.runOnUiThread { SettingsRepo.update { copy(evUnlock = true, evLock = false) } }
         content { EventsScreen(onBack = {}) }
 
-        for (title in listOf("Зарядка", "Wi-Fi", "Наушники Bluetooth", "USB-устройства", "Режим полёта", "Разблокировка устройства")) {
+        for (title in listOf("充电", "Wi-Fi", "蓝牙耳机", "USB 设备", "飞行模式", "设备解锁")) {
             compose.onAllNodes(hasText(title) and hasClickAction()).assertCountEquals(1)
         }
-        compose.onNodeWithText("Wi-Fi подключён").assertDoesNotExist()
-        compose.onNodeWithText("Wi-Fi отключён").assertDoesNotExist()
+        compose.onNodeWithText("Wi-Fi 已连接").assertDoesNotExist()
+        compose.onNodeWithText("Wi-Fi 已断开").assertDoesNotExist()
         val wifi = compose.onNode(hasText("Wi-Fi") and hasClickAction())
         wifi.performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle {
@@ -478,8 +478,8 @@ class FeedbackRegressionTest {
                 Box(Modifier.width(200.dp)) { IdleTimerPicker(IslandSettings(timerMinutes = 10)) }
             }
         }
-        val count = compose.onNodeWithText("10 мин").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val start = compose.onNodeWithText("Таймер").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val count = compose.onNodeWithText("10 分钟").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val start = compose.onNodeWithText("计时器").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("On a narrow card the start button must be below the counter", start.top >= count.bottom)
         compose.onAllNodes(hasClickAction()).assertCountEquals(3)
         screenshot("timer-picker")
@@ -487,13 +487,13 @@ class FeedbackRegressionTest {
 
     @Test fun settingsSearchOpensASectionAndKeepsTheQueryOnBack() {
         compose.waitUntil(timeoutMillis = 60_000) { compose.onAllNodes(isRoot()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
-        compose.onNodeWithText("Функции").performClick()
-        compose.onNodeWithContentDescription("Поиск по настройкам").performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("радиус")
-        compose.onNodeWithText("Размер и форма").assertIsDisplayed().performClick()
+        compose.onNodeWithText("功能").performClick()
+        compose.onNodeWithContentDescription("搜索设置").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("圆角")
+        compose.onNodeWithText("大小和形状").assertIsDisplayed().performClick()
         compose.onNodeWithTag("appearance-preview").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Назад").performClick()
-        compose.onNode(hasSetTextAction()).assertTextContains("радиус")
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNode(hasSetTextAction()).assertTextContains("圆角")
         screenshot("settings-search")
     }
 }

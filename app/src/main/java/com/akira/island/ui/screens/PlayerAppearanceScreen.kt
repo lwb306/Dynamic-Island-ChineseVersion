@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import com.akira.island.core.tr
 import com.akira.island.data.CompactTrackInfo
 import com.akira.island.data.NewFeature
 import com.akira.island.data.PlayerStyle
@@ -35,21 +34,21 @@ fun PlayerAppearanceScreen(onBack: () -> Unit, initiallyExpanded: Boolean = true
     val s by SettingsRepo.state.collectAsState()
     var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     var choice by rememberSaveable { mutableStateOf<PlayerChoice?>(null) }
-    val styleTitle = tr("Стиль плеера", "Player style")
-    val artworkTitle = tr("Обложка", "Artwork")
-    val trackTitle = tr("Песня в капсуле", "Song in the capsule")
+    val styleTitle = "播放器样式"
+    val artworkTitle = "封面"
+    val trackTitle = "在胶囊中显示歌曲"
     val artwork = s.vinylStyle.takeIf { s.vinylArt }
-    fun artworkLabel(style: VinylStyle?) = style?.title ?: tr("Обычная обложка", "Standard artwork")
+    fun artworkLabel(style: VinylStyle?) = style?.title ?: "普通封面"
 
-    Page(tr("Плеер", "Player"), onBack, preview = {
+    Page("播放器", onBack, preview = {
         SettingsPreview(card = expanded, scene = PreviewScene.MUSIC, onCardChange = { expanded = it })
     }) {
         if (expanded) {
             Group {
                 GroupItem(Pos.First, Icons.Rounded.LibraryMusic, styleTitle, s.playerStyle.title,
                     color = Tile.Purple, onClick = { choice = PlayerChoice.STYLE }) { Arrow() }
-                GroupToggle(Pos.Middle, Icons.Rounded.Gradient, tr("Градиент плеера", "Player gradient"),
-                    tr("Цвета обложки и свет, который следует за касанием", "Artwork colors with a glow that follows your touch"),
+                GroupToggle(Pos.Middle, Icons.Rounded.Gradient, "播放器渐变",
+                    "以封面颜色生成光晕，光晕会随触点移动",
                     s.playerGradient, color = Tile.Purple, newFeature = NewFeature.PLAYER_GRADIENT) { enabled ->
                     SettingsRepo.update { copy(playerGradient = enabled) }
                 }
@@ -65,14 +64,14 @@ fun PlayerAppearanceScreen(onBack: () -> Unit, initiallyExpanded: Boolean = true
                 GroupItem(if (showInfo) Pos.First else Pos.Single, Icons.Rounded.LibraryMusic,
                     trackTitle, s.compactTrackInfo.title, color = Tile.Pink, onClick = { choice = PlayerChoice.TRACK_INFO }) { Arrow() }
                 if (showInfo) GroupToggle(if (showSlider) Pos.Middle else Pos.Last, Icons.Rounded.WidthNormal,
-                    tr("Ограничить ширину капсулы", "Limit capsule width"),
-                    tr("Дополнительная ширина для названия песни", "Limit the extra width used for track information"),
+                    "限制胶囊宽度",
+                    "限制歌曲信息占用的额外宽度",
                     limit, color = Tile.Pink) { enabled ->
                     SettingsRepo.update { copy(compactMediaMaxWidth = if (enabled) maxOf(180, minimumWidth) else 0) }
                 }
                 if (showSlider) {
                     val width = s.compactMediaMaxWidth.coerceIn(minimumWidth, 400)
-                    GroupSlider(Pos.Last, Icons.Rounded.WidthNormal, tr("Ширина капсулы с песней", "Capsule width with song"),
+                    GroupSlider(Pos.Last, Icons.Rounded.WidthNormal, "播放音乐时的胶囊宽度",
                         width.toFloat(), minimumWidth.toFloat()..400f, "$width dp", color = Tile.Pink) { value ->
                         SettingsRepo.update { copy(compactMediaMaxWidth = value.toInt()) }
                     }

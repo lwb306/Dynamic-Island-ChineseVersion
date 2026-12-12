@@ -126,12 +126,9 @@ import com.akira.island.data.MessageIconMode
 import com.akira.island.data.MessageIconPosition
 import com.akira.island.data.retainedNotificationCount
 import androidx.compose.foundation.verticalScroll
-import android.text.format.DateFormat
-import java.util.Date
 import com.akira.island.data.SettingsRepo
 import androidx.compose.runtime.collectAsState
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.pointer.pointerInput
@@ -207,7 +204,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                                 Icon(Ios.lock, null, tint = Color.White, modifier = Modifier.size(12.dp))
                                 Spacer(Modifier.width(4.dp))
                             }
-                            Text(DateFormat.getTimeFormat(context).format(Date(now)), color = Color.White, fontSize = 13.sp, style = Digits)
+                            Text(wakeTime(context, now), color = Color.White, fontSize = 13.sp, style = Digits)
                         }
                     },
                     right = {
@@ -228,8 +225,8 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
         }
 
         is Act.HotspotA -> CompactRow(h, gap, side,
-            left = { Icon(Icons.Rounded.WifiTethering, tr("Точка доступа", "Hotspot"), tint = Tints.Blue, modifier = Modifier.size(icon)) },
-            right = { Text(act.status.clients?.toString() ?: tr("Вкл", "On"), color = Color.White,
+            left = { Icon(Icons.Rounded.WifiTethering, "热点", tint = Tints.Blue, modifier = Modifier.size(icon)) },
+            right = { Text(act.status.clients?.toString() ?: "开启", color = Color.White,
                 fontSize = 17.sp, style = Digits) },
         )
 
@@ -243,18 +240,18 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                 else wobble.animateFloat(-18f, 18f, infiniteRepeatable(tween(120), RepeatMode.Reverse), label = "a")
                 CompactRow(h, gap, side * 1.4f,
                     left = {
-                        Icon(act.t.statusIcon, tr("Время вышло", "Time's up"), tint = Tints.Orange, modifier = Modifier.size(icon).graphicsLayer {
+                        Icon(act.t.statusIcon, "时间到", tint = Tints.Orange, modifier = Modifier.size(icon).graphicsLayer {
                             rotationZ = angle?.value ?: 0f
                             transformOrigin = TransformOrigin(0.5f, 0.1f)
                         })
                     },
-                    right = { Text(tr("Таймер", "Timer"), color = Tints.Orange, fontSize = 16.sp, fontWeight = FontWeight.SemiBold.island) },
+                    right = { Text("计时器", color = Tints.Orange, fontSize = 16.sp, fontWeight = FontWeight.SemiBold.island) },
                 )
             } else {
                 val left = act.t.left(now)
                 val color = if (left <= 10_000 && !act.t.paused) Tints.Red else Tints.Orange
                 CompactRow(h, gap, side * 1.4f,
-                    left = { Icon(act.t.statusIcon, if (act.t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"), tint = color, modifier = Modifier.size(icon)) },
+                    left = { Icon(act.t.statusIcon, if (act.t.paused) "已暂停" else "计时器", tint = color, modifier = Modifier.size(icon)) },
                     right = { TimeText(formatDuration(left + 999), color, 18, FontWeight.Bold.island) },
                 )
             }
@@ -263,7 +260,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
         is Act.StopwatchA -> {
             val now = rememberNow(250, active = act.w.running)
             CompactRow(h, gap, side * 1.4f,
-                left = { Icon(act.w.statusIcon, if (act.w.running) tr("Секундомер", "Stopwatch") else tr("Пауза", "Paused"), tint = Tints.Orange, modifier = Modifier.size(icon)) },
+                left = { Icon(act.w.statusIcon, if (act.w.running) "秒表" else "已暂停", tint = Tints.Orange, modifier = Modifier.size(icon)) },
                 right = { TimeText(formatDuration(act.w.elapsed(now)), Tints.Orange, 18, FontWeight.Bold.island) },
             )
         }
@@ -276,7 +273,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
             CompactRow(h, gap, side * 1.4f,
                 left = {
                     when {
-                        act.c.pausedMs != null -> Icon(Ios.pause, tr("Пауза", "Paused"), tint = tint, modifier = Modifier.size(icon))
+                        act.c.pausedMs != null -> Icon(Ios.pause, "已暂停", tint = tint, modifier = Modifier.size(icon))
                         act.c.recordingKind == RecordingKind.VOICE -> Equalizer(tint, act.c.pausedMs == null, s.liveEqualizer,
                             Modifier.size(h * 0.62f, h * 0.42f).semantics { contentDescription = RecordingKind.VOICE.title }, bars = 5)
                         recording -> Icon(act.c.recordingKind!!.icon, act.c.recordingKind.title, tint = tint, modifier = Modifier.size(icon))
@@ -342,7 +339,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                                     Spacer(Modifier.width(5.dp))
                                     BatteryGlyph(act.b.level, Tints.Green, Modifier.size(h * 0.6f, h * 0.3f))
                                 }
-                            } else TimeText(tr("Зарядка", "Charging"), Tints.Green, 13)
+                            } else TimeText("充电", Tints.Green, 13)
                         }
                     },
                 )
@@ -355,7 +352,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
 
         is Act.NoticeA -> NoticeCompact(act.n, s, wideWidth, belowStatusBar)
 
-        is Act.PayA -> PayReady(tr("Оплата", "Pay"), tr("К терминалу", "Hold near reader"), act.p.icon, s, wideWidth)
+        is Act.PayA -> PayReady("支付", "请靠近读卡器", act.p.icon, s, wideWidth)
 
         // «История уведомлений»: значки приложений, от которых что-то ждёт, и сколько всего
         is Act.InboxA -> CompactRow(h, gap, side * 1.4f,
@@ -685,7 +682,7 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
         ) {
             Row(
                 Modifier.weight(1f).then(if (locked || preview) Modifier else Modifier.clickable(
-                    onClickLabel = tr("Открыть приложение", "Open the app"),
+                    onClickLabel = "打开应用",
                 ) { Controls.openNotice(context, n) }),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -697,7 +694,7 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
             }
             if (!belowStatusBar) Spacer(Modifier.width(compactGap(s)))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("сейчас", "now"), color = dim, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                Text("刚刚", color = dim, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 Spacer(Modifier.width(4.dp))
                 if (s.messageIconMode != MessageIconMode.NONE) Icon(Ios.bell, null, tint = dim, modifier = Modifier.size(12.dp))
                 // Кнопка смахнуть/закрыть уведомление — сразу в шапке, чтобы длинное сообщение не заслоняло экран
@@ -741,7 +738,7 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
                             }
                         }
                         if (hidden) {
-                            Text(tr("Содержимое скрыто", "Content hidden"), color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1)
+                            Text("内容已隐藏", color = dim, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1)
                         } else {
                             if (hasHistory) MessageHistory(earlier, showHistory, detail, historyDuration)
                             val latest = m.text.ifEmpty { if (hasHistory) m.history.last() else "" }
@@ -767,7 +764,7 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
                                 // Как в ролике: на миг «Отправлено» с галочкой и кому
                                 IslandBus.post(
                                     Notice(
-                                        title = tr("Отправлено", "Sent"),
+                                        title = "已发送",
                                         state = n.title,
                                         icon = n.icon,
                                         tint = accent,
@@ -777,14 +774,14 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
                                 )
                             } else {
                                 // Поле остаётся открытым с текстом — можно попробовать ещё раз или ответить в приложении
-                                Toast.makeText(context, tr("Не удалось отправить ответ", "Couldn't send the reply"), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "回复发送失败", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
                 } else if (preview && s.msgActions) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        TextAction(tr("Ответить", "Reply"), accent) {}
-                        TextAction(tr("Пометить прочитанным", "Mark as read"), accent) {}
+                        TextAction("回复", accent) {}
+                        TextAction("标为已读", accent) {}
                     }
                 } else if (m.actions.isNotEmpty() && !locked) {
                     // Полные подписи; при крупном шрифте следующая кнопка переходит на новую строку.
@@ -875,7 +872,7 @@ private fun MessagePill(n: Notice, m: AppMessage, s: IslandSettings, belowStatus
                     }
                 }
                 Text(
-                    if (hidden) tr("Содержимое скрыто", "Content hidden") else m.text.ifEmpty { m.appName },
+                    if (hidden) "内容已隐藏" else m.text.ifEmpty { m.appName },
                     color = Color.White.copy(alpha = 0.88f), fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp),
                 )
@@ -941,7 +938,7 @@ internal fun statusBarHeight(): Dp {
 /** Круглый аватар (или значок приложения) со значком приложения в углу. */
 @Composable
 private fun NotifIcon(m: AppMessage, n: Notice, size: Dp, ring: Color) {
-    Box(Modifier.size(size + 4.dp).semantics { contentDescription = tr("Значок уведомления", "Notification icon") }) {
+    Box(Modifier.size(size + 4.dp).semantics { contentDescription = "通知图标" }) {
         val big = m.avatar ?: m.appIcon
         if (big != null) {
             Image(big, null, Modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
@@ -965,7 +962,7 @@ private fun CountPill(count: Int, open: Boolean, accent: Color, durationMs: Int,
     val ink = onAccent(accent)
     val rotation by animateFloatAsState(if (open) 180f else 0f,
         if (durationMs == 0) snap() else tween(durationMs, easing = FastOutSlowInEasing), label = "chevron")
-    val label = if (open) tr("Свернуть", "Collapse") else tr("Раскрыть", "Expand")
+    val label = if (open) "收起" else "展开"
     Row(
         Modifier.height(24.dp).clip(CircleShape).background(accent)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(start = 9.dp, end = 5.dp),
@@ -1040,7 +1037,7 @@ private fun ReplyField(action: MsgAction, accent: Color, onSend: (String) -> Uni
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) {
-                            Text("${action.title.ifBlank { "Ответ" }}…", color = Tints.Gray, fontSize = 15.sp, maxLines = 1)
+                            Text("${action.title.ifBlank { "回复" }}…", color = Tints.Gray, fontSize = 15.sp, maxLines = 1)
                         }
                         inner()
                     }
@@ -1186,8 +1183,8 @@ private fun LiveBanner(n: Notice, l: LiveInfo, s: IslandSettings, wideWidth: Dp)
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
             }
             // На узкой плашке — коротко: «12:31 · 19 ч»; полностью — в раскрытом виде
-            val arrive = trf("Прибытие в {0}", "Arrive {0}", "")
-            val shortEta = l.eta?.removePrefix(arrive)?.removePrefix("Прибытие в ")?.removePrefix("Arrive ")?.split(" · ")?.take(2)
+            val arrive = formatText("预计 {0} 到达", "")
+            val shortEta = l.eta?.removePrefix(arrive)?.removePrefix("Arrive ")?.split(" · ")?.take(2)
                 ?.joinToString(" · ")
             if (shortEta != null) {
                 Text(shortEta, color = tint, fontSize = 13.sp, style = Digits, maxLines = 1)
@@ -1229,7 +1226,7 @@ private fun IncomingCall(c: CallInfo, s: IslandSettings, wideWidth: Dp) {
         }
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Text(tr("Входящий вызов", "Incoming call"), color = Tints.Gray, fontSize = 12.5.sp, lineHeight = 15.sp, maxLines = 1)
+            Text("来电", color = Tints.Gray, fontSize = 12.5.sp, lineHeight = 15.sp, maxLines = 1)
             Text(c.name, color = Color.White, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold.island, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }

@@ -1,7 +1,6 @@
 package com.akira.island.data
 
 import android.content.Context
-import com.akira.island.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -14,9 +13,9 @@ enum class BriefClockStyle {
     DIGITAL, SPLIT, ANALOG;
 
     val title: String get() = when (this) {
-        DIGITAL -> tr("Цифровые", "Digital")
-        SPLIT -> tr("Раздельные цифры", "Split digits")
-        ANALOG -> tr("Аналоговые", "Analog")
+        DIGITAL -> "数字"
+        SPLIT -> "分隔数字"
+        ANALOG -> "指针"
     }
 }
 

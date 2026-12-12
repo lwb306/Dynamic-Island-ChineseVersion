@@ -43,7 +43,6 @@ import com.akira.island.core.GlassTiltFilter
 import com.akira.island.core.glassTiltFromGravity
 import com.akira.island.core.IslandBus
 import com.akira.island.core.ServiceCommand
-import com.akira.island.core.tr
 import com.akira.island.R
 import com.akira.island.core.LangScope
 import com.akira.island.data.IslandSettings
@@ -268,8 +267,8 @@ class IslandService : AccessibilityService() {
             isExcluded = { pkg, cls -> pkg == packageName || pkg == "com.android.systemui" || isKeyboard(pkg, cls) },
             report = { result ->
                 val message = when (result) {
-                    ScrollTopResult.UNSUPPORTED -> tr("На этом экране нет доступной прокрутки вверх", "No supported upward scroll action on this screen")
-                    ScrollTopResult.LIMIT_REACHED -> tr("Прокрутка остановлена. Повторите жест, чтобы продолжить.", "Scrolling stopped. Repeat the gesture to continue.")
+                    ScrollTopResult.UNSUPPORTED -> "当前页面没有受支持的向上滚动操作"
+                    ScrollTopResult.LIMIT_REACHED -> "已停止滚动。再次执行手势即可继续。"
                     else -> null
                 }
                 if (message != null) Toast.makeText(this, message, Toast.LENGTH_SHORT).show()

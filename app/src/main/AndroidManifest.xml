@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android requires this permission to deliver Wi-Fi hotspot state broadcasts. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- Daily/monthly mobile totals require the optional usage access grant. -->
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- 移动流量统计使用系统的“使用情况访问权限”页面授权，查询前由 GalaxyTelemetry 检查 AppOps。 -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Face and hotspot features require separate opt-in and Shizuku approval. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.VIBRATE" />

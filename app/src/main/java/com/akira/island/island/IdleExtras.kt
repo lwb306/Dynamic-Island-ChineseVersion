@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
 import com.akira.island.data.ExtrasRepo
 import com.akira.island.data.IslandSettings
 import com.akira.island.service.WeatherInfo
@@ -43,7 +42,7 @@ fun IdleExtras(s: IslandSettings) {
     }
     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
         if (extras.analogClock && !extras.briefEnabled) AnalogClock(rememberWallNow(1000), Modifier.fillMaxWidth().height(110.dp))
-        if (extras.steps && !locked && !extras.briefEnabled) Text(tr("Шаги сегодня", "Steps today") + ": " + (steps?.toString() ?: "…"), color = Color.White, fontSize = 14.sp)
+        if (extras.steps && !locked && !extras.briefEnabled) Text("今日步数" + ": " + (steps?.toString() ?: "…"), color = Color.White, fontSize = 14.sp)
         if (extras.controls && !locked) {
             val audio = remember { context.getSystemService(AudioManager::class.java) }
             val maximum = audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 1
@@ -55,14 +54,14 @@ fun IdleExtras(s: IslandSettings) {
                     kotlinx.coroutines.delay(1000)
                 }
             }
-            Text(tr("Громкость мультимедиа", "Media volume"), color = Color.White, fontSize = 13.sp)
+            Text("媒体音量", color = Color.White, fontSize = 13.sp)
             Slider(volume.coerceIn(0f, maximum.toFloat()), onValueChange = { v ->
                 changingVolume = true
                 if (runCatching { audio?.setStreamVolume(AudioManager.STREAM_MUSIC, v.toInt(), 0) }.isSuccess) volume = v
             }, onValueChangeFinished = { changingVolume = false }, valueRange = 0f..maximum.toFloat())
             var brightness by remember { mutableFloatStateOf(runCatching { Settings.System.getInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS) }.getOrDefault(128).toFloat()) }
             if (Settings.System.canWrite(context)) {
-                Text(tr("Яркость экрана", "Screen brightness"), color = Color.White, fontSize = 13.sp)
+                Text("屏幕亮度", color = Color.White, fontSize = 13.sp)
                 Slider(brightness.coerceIn(1f, 255f), onValueChange = { v ->
                     val ok = runCatching {
                         Settings.System.putInt(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
@@ -71,11 +70,11 @@ fun IdleExtras(s: IslandSettings) {
                     if (ok) brightness = v
                 }, valueRange = 1f..255f)
             } else TextButton(onClick = { open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}"))) }) {
-                Text(tr("Разрешить управление яркостью", "Allow brightness controls"))
+                Text("允许调整亮度")
             }
             Row {
-                TextButton(onClick = { open(Intent(Intent.ACTION_VIEW, android.provider.CallLog.Calls.CONTENT_URI)) }) { Text(tr("Журнал звонков", "Call history")) }
-                TextButton(onClick = { open(Intent(context, com.akira.island.ui.MainActivity::class.java)) }) { Text(tr("Настройки", "Settings")) }
+                TextButton(onClick = { open(Intent(Intent.ACTION_VIEW, android.provider.CallLog.Calls.CONTENT_URI)) }) { Text("通话记录") }
+                TextButton(onClick = { open(Intent(context, com.akira.island.ui.MainActivity::class.java)) }) { Text("设置") }
             }
         }
     }

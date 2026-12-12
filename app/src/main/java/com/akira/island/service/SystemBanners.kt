@@ -8,7 +8,6 @@ import android.provider.AlarmClock
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import android.telecom.TelecomManager
-import com.akira.island.core.tr
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -65,8 +64,8 @@ object SystemBanners {
     }
 
     fun label(context: Context, pkg: String): String = when (pkg) {
-        SYSTEM_UI -> tr("Системный интерфейс", "System UI")
-        ANDROID -> tr("Система Android", "Android System")
+        SYSTEM_UI -> "系统界面"
+        ANDROID -> "Android 系统"
         else -> NotificationParser.appLabel(context, pkg)
     }
 

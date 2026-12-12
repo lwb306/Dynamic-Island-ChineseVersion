@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.island.ShortcutAvatar
 
 /** Selection rows are always middle rows of ExtrasScreen's existing group. */
@@ -28,7 +28,7 @@ internal fun SelectedShortcutRow(label: String, icon: ImageBitmap?, contactName:
         Spacer(Modifier.width(16.dp))
         Text(label, Modifier.weight(1f), color = Ui.Text, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.Close, trf("Убрать {0}", "Remove {0}", label), tint = Ui.Sub)
+            Icon(Icons.Rounded.Close, formatText("移除 {0}", label), tint = Ui.Sub)
         }
     }
 }

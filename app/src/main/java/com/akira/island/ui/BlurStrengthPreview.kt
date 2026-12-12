@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.akira.island.core.tr
 import com.akira.island.service.glassBlurRadiusDp
 
 /** Local sample only: the effect touches the background, never the foreground text. */
@@ -38,7 +37,7 @@ internal fun BlurStrengthPreview(strength: Int, enabled: Boolean) {
             for(i in 0..5) drawCircle(if(i%2==0) Color(0xFFF2C681) else Color(0xFFBDEBE5),
                 size.height*.26f, Offset(size.width*(i+.5f)/6f, size.height*(if(i%2==0) .25f else .8f)))
         }
-        Text(tr("Чёткий текст", "Sharp text"), color=Color.White, style = MaterialTheme.typography.bodySmall,
+        Text("清晰文本", color=Color.White, style = MaterialTheme.typography.bodySmall,
             modifier=Modifier.background(Color.Black.copy(alpha=.4f),RoundedCornerShape(5.dp)).padding(horizontal = 8.dp, vertical = 4.dp))
     }
 }

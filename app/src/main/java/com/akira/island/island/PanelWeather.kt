@@ -1,6 +1,5 @@
 package com.akira.island.island
 
-import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -39,13 +38,11 @@ import androidx.compose.ui.unit.sp
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Lang
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
 import com.akira.island.data.ExpandStyle
 import com.akira.island.data.ExtraSettings
 import com.akira.island.data.IslandSettings
 import com.akira.island.service.WeatherInfo
 import com.akira.island.service.WeatherRepo
-import java.util.Date
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
@@ -61,17 +58,17 @@ internal fun PanelWeather(s: IslandSettings, extras: ExtraSettings, now: Long) {
     val city = details.weatherCity ?: return
     val current = details.weather
     val status = when {
-        details.weatherLoading -> tr("Загрузка погоды…", "Loading weather…")
+        details.weatherLoading -> "正在加载天气…"
         details.weatherError != null -> details.weatherError
         current != null -> current.summary()
-        else -> tr("Погода пока недоступна", "Weather is not available yet")
+        else -> "暂时无法获取天气"
     }
     val preview = LocalIslandPreview.current
     Column(
         Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(15.dp))
             .background(Color.White.copy(alpha = 0.08f))
             .clickable(enabled = !preview && !loading, role = Role.Button,
-                onClickLabel = tr("Обновить погоду", "Refresh weather")) { scope.launch { WeatherRepo.refresh() } }
+                onClickLabel = "刷新天气") { scope.launch { WeatherRepo.refresh() } }
             .heightIn(min = 48.dp).padding(horizontal = 10.dp, vertical = 7.dp).testTag("panel-weather"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -89,7 +86,7 @@ internal fun PanelWeather(s: IslandSettings, extras: ExtraSettings, now: Long) {
             }
         }
         if (current != null) {
-            val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(current.updatedAt))
+            val time = wakeTime(LocalContext.current, current.updatedAt)
             Text("Open-Meteo · CC BY 4.0 · $time", color = Color.LightGray, fontSize = 10.sp, lineHeight = 12.sp)
         }
     }

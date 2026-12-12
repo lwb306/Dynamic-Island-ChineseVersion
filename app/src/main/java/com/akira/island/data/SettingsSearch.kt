@@ -6,7 +6,7 @@ import java.util.Locale
 private val diacritics = Regex("\\p{M}+")
 private val whitespace = Regex("\\s+")
 
-internal fun normalizeSettingsSearch(text: String): String = Normalizer.normalize(text.lowercase(Locale.ROOT).replace('ё', 'е'), Normalizer.Form.NFD)
+internal fun normalizeSettingsSearch(text: String): String = Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
     .replace(diacritics, "").trim()
 
 internal fun matchesSettingsSearch(query: String, text: String): Boolean {

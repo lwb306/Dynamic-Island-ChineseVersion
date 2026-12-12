@@ -43,7 +43,7 @@ class PrAdditionsIntegrationDeviceTest {
                 savedSettings = SettingsRepo.current; savedExtras = ExtrasRepo.state.value
                 savedLocked = IslandBus.locked.value
                 savedExpanded = IslandBus.expanded.value; savedFocus = IslandBus.focus.value
-                SettingsRepo.update { IslandSettings(language = AppLanguage.EN, reduceEffects = true,
+                SettingsRepo.update { IslandSettings(reduceEffects = true,
                     autoUpdateCheck = false, lastSeenVersion = UpdateChecker.currentVersion(i.targetContext),
                     quickActions = emptyList(), batteryPercentOnly = true, showPlayerBattery = true) }
                 ExtrasRepo.update { ExtraSettings() }
@@ -121,27 +121,27 @@ class PrAdditionsIntegrationDeviceTest {
         compose.runOnUiThread { reading.value = BatteryInfo(50, charging = true, remainingMs = 3_600_000,
             remainingApproximate = true) }
         idle()
-        val approximate = hasText("Approximately until full:", substring = true)
+        val approximate = hasText("预计", substring = true)
         compose.onNode(approximate).assertDoesNotExist()
         compose.runOnUiThread { SettingsRepo.update { copy(adaptiveChargeEta = true) } }
         compose.onNode(approximate).assertIsDisplayed()
         compose.runOnUiThread { SettingsRepo.update { copy(adaptiveChargeEta = false) } }
         compose.onNode(approximate).assertDoesNotExist()
         compose.runOnUiThread { reading.value = reading.value.copy(remainingApproximate = false) }
-        compose.onNode(hasText("Until full:", substring = true)).assertIsDisplayed()
+        compose.onNode(hasText("距离充满还有", substring = true)).assertIsDisplayed()
     }
 
     @Test fun alarmShortcutIsOptInHiddenOnLockAndEditorCancelDoesNotChangeTimers() {
         val timer = IslandBus.timer.value
         val alarm = IslandBus.nextAlarm.value
         idle()
-        compose.onNodeWithText("New alarm").assertDoesNotExist()
+        compose.onNodeWithText("新建闹钟").assertDoesNotExist()
         compose.runOnUiThread { SettingsRepo.update { copy(showAlarmCreator = true) } }
-        compose.onNodeWithText("New alarm").assertIsDisplayed()
+        compose.onNodeWithText("新建闹钟").assertIsDisplayed()
         compose.runOnUiThread { IslandBus.locked.value = true }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("New alarm").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("新建闹钟").fetchSemanticsNodes().isEmpty() }
         compose.runOnUiThread { IslandBus.locked.value = false }
-        compose.onNodeWithText("New alarm").performClick()
+        compose.onNodeWithText("新建闹钟").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithTag("system-alarm-draft").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("alarm-cancel").performClick()
         compose.waitUntil(30_000) { compose.onAllNodesWithTag("system-alarm-draft").fetchSemanticsNodes().isEmpty() }

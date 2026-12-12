@@ -24,7 +24,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.akira.island.core.GlassTilt
 import com.akira.island.core.IslandBus
-import com.akira.island.data.AppLanguage
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.SettingsRepo
 import com.akira.island.ui.MainActivity
@@ -47,7 +46,7 @@ class LiquidGlassRenderingTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 SettingsRepo.init(context)
-                SettingsRepo.update { IslandSettings(language = AppLanguage.RU, lastSeenVersion = UpdateChecker.currentVersion(context)) }
+                SettingsRepo.update { IslandSettings(lastSeenVersion = UpdateChecker.currentVersion(context)) }
             }
         }
     }

@@ -11,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.akira.island.core.tr
 import com.akira.island.data.*
 import com.akira.island.data.TapAction
 import com.akira.island.ui.ChoiceDialog
@@ -31,54 +30,51 @@ fun GesturesScreen(onBack: () -> Unit) {
     var swipeDialog by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<Which?>(null) }
 
-    Page(tr("Жесты", "Gestures"), onBack,
-        subtitle = tr("Раскрытый остров сворачивается нажатием или касанием за его пределами",
-            "The expanded island collapses with a tap or a touch outside it")) {
-        SectionHeader(tr("Нажатия", "Taps"))
+    Page("手势", onBack,
+        subtitle = "点按灵动岛或它外面的区域即可收起") {
+        SectionHeader("点按手势")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.TouchApp, tr("Одиночное нажатие", "Single tap"), s.tapAction.title,
+            GroupItem(Pos.First, Icons.Rounded.TouchApp, "单击", s.tapAction.title,
                 onClick = { dialog = Which.TAP }, color = Tile.Blue)
-            GroupItem(Pos.Middle, Icons.Rounded.TouchApp, tr("Двойное нажатие", "Double tap"), s.doubleTapAction.title,
+            GroupItem(Pos.Middle, Icons.Rounded.TouchApp, "双击", s.doubleTapAction.title,
                 onClick = { dialog = Which.DOUBLE }, color = Tile.Indigo)
-            GroupItem(Pos.Last, Icons.Rounded.PanTool, tr("Долгое нажатие", "Long press"), s.longPressAction.title,
+            GroupItem(Pos.Last, Icons.Rounded.PanTool, "长按", s.longPressAction.title,
                 onClick = { dialog = Which.LONG }, color = Tile.Orange)
         }
         if (s.tapAction == TapAction.SCROLL_TOP || s.doubleTapAction == TapAction.SCROLL_TOP || s.longPressAction == TapAction.SCROLL_TOP) {
-            SettingsHint(tr("Работает только в приложениях, которые предоставляют прокрутку вертикальных списков. Для длинного списка может понадобиться повторить жест.",
-                "Works only in apps that expose vertical list scrolling. Long lists may need the gesture again."))
+            SettingsHint("适用于支持垂直列表滚动的应用。列表较长时，可能需要再次使用手势。")
         }
-        SectionHeader(tr("Свайпы", "Swipes"))
+        SectionHeader("滑动手势")
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.KeyboardArrowDown, tr("Потянуть вниз", "Pull down"),
-                tr("Раскрыть капсулу, вверх — свернуть", "Expand the capsule, up — collapse"),
+            GroupToggle(Pos.First, Icons.Rounded.KeyboardArrowDown, "向下滑动",
+                "向下滑动展开胶囊，向上滑动收起",
                 s.swipeExpand, color = Tile.Teal) { v ->
                 SettingsRepo.update { copy(swipeExpand = v) }
             }
-            GroupItem(Pos.Middle, Icons.Rounded.SwapHoriz, tr("Горизонтальный свайп", "Horizontal swipe"), swipeLabel(s.sideSwipe),
+            GroupItem(Pos.Middle, Icons.Rounded.SwapHoriz, "横向滑动", swipeLabel(s.sideSwipe),
                 color = Tile.Purple, onClick = { swipeDialog = true })
-            GroupToggle(Pos.Last, Icons.Rounded.TouchApp, tr("Жесты второго кружка", "Activity bubble gestures"),
-                tr("Свайп к центру закрепляет активность, вниз — раскрывает", "Swipe inward to pin the activity or down to expand"),
+            GroupToggle(Pos.Last, Icons.Rounded.TouchApp, "活动气泡手势",
+                "向内滑动可固定活动，向下滑动可展开",
                 s.bubbleGestures, color = Tile.Blue) { value -> SettingsRepo.update { copy(bubbleGestures = value) } }
         }
-        SettingsHint(tr("Смахните сообщение вверх, чтобы скрыть плашку. Влево или вправо — удалить уведомление, если система разрешает.",
-            "Swipe up to hide the message banner. Swipe left or right to clear its notification when allowed."))
+        SettingsHint("上滑只收起消息弹窗，保留通知栏中的消息。左滑或右滑可清除对应通知。系统不允许清除时，仅收起弹窗。")
     }
 
-    if (swipeDialog) ChoiceDialog(tr("Горизонтальный свайп", "Horizontal swipe"), SideSwipe.entries, s.sideSwipe, ::swipeLabel,
+    if (swipeDialog) ChoiceDialog("横向滑动", SideSwipe.entries, s.sideSwipe, ::swipeLabel,
         { mode -> SettingsRepo.update { withSideSwipe(mode) } }) { swipeDialog = false }
     when (dialog) {
-        Which.TAP -> ChoiceDialog(tr("Одиночное нажатие", "Single tap"), TapAction.entries, s.tapAction, { it.title },
+        Which.TAP -> ChoiceDialog("单击", TapAction.entries, s.tapAction, { it.title },
             { v -> SettingsRepo.update { copy(tapAction = v) } }) { dialog = null }
-        Which.DOUBLE -> ChoiceDialog(tr("Двойное нажатие", "Double tap"), TapAction.entries, s.doubleTapAction, { it.title },
+        Which.DOUBLE -> ChoiceDialog("双击", TapAction.entries, s.doubleTapAction, { it.title },
             { v -> SettingsRepo.update { copy(doubleTapAction = v) } }) { dialog = null }
-        Which.LONG -> ChoiceDialog(tr("Долгое нажатие", "Long press"), TapAction.entries, s.longPressAction, { it.title },
+        Which.LONG -> ChoiceDialog("长按", TapAction.entries, s.longPressAction, { it.title },
             { v -> SettingsRepo.update { copy(longPressAction = v) } }) { dialog = null }
         null -> Unit
     }
 }
 
 private fun swipeLabel(mode: SideSwipe): String = when (mode) {
-    SideSwipe.OFF -> tr("Выключен", "Off")
-    SideSwipe.TRACKS -> tr("Переключать треки", "Change tracks")
-    SideSwipe.ACTIVITIES -> tr("Листать карточки", "Switch cards")
+    SideSwipe.OFF -> "关闭"
+    SideSwipe.TRACKS -> "切换歌曲"
+    SideSwipe.ACTIVITIES -> "切换卡片"
 }

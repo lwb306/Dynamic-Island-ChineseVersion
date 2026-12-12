@@ -52,8 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akira.island.R
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.SettingsRepo
 import com.akira.island.service.LiveDebug
 import com.akira.island.service.NotifDebug
@@ -80,80 +79,33 @@ import kotlinx.coroutines.launch
 @Composable
 fun InstructionScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    Page(tr("Инструкция", "Instructions"), onBack) {
-        Step(1, tr("Спец. возможности", "Accessibility"),
-            tr(
-                "Откройте «Настройки → Спец. возможности → Установленные приложения → Динамический остров» и включите службу. " +
-                    "Только такая служба может рисовать поверх строки состояния, рядом с камерой.",
-                "Open Settings → Accessibility → Installed apps → Dynamic Island and turn the service on. Only such a " +
-                    "service can draw over the status bar, next to the camera.",
-            ))
-        Step(2, tr("Если переключатель серый (Android 13+)", "If the switch is grayed out (Android 13+)"), restrictedHelp())
-        Row { PillAction(tr("Открыть «О приложении»", "Open App info")) { Perms.openAppDetails(context) } }
-        Step(3, tr("Доступ к уведомлениям", "Notification access"),
-            tr(
-                "Нужен для карточек музыки, прогресса загрузок и таймеров/секундомеров Google Часов. " +
-                    "Остров не хранит и никуда не отправляет уведомления.",
-                "Needed for the music, download progress and Google Clock timer and stopwatch cards. The island doesn't " +
-                    "store or send notifications anywhere.",
-            ))
-        Row { PillAction(tr("Открыть доступ к уведомлениям", "Open notification access")) { Perms.openNotifications(context) } }
-        Step(4, tr("Звонки", "Calls"),
-            tr(
-                "На вкладке «Главная» откройте «Разрешения» → «Звонки» и разрешите доступ к телефону, журналу звонков и контактам. " +
-                    "Тогда остров покажет входящий вызов с любой звонилкой, подпишет имя из контактов, " +
-                    "а кнопки «ответить» и «сбросить» будут работать.",
-                "On the Home tab open Permissions → Calls and allow access to the phone, call log and contacts. Then the " +
-                    "island shows incoming calls with any dialer, shows the name from your contacts, and the answer and " +
-                    "decline buttons work.",
-            ))
-        Step(5, tr("Поставьте капсулу над камерой", "Place the capsule over the camera"),
-            tr(
-                "Вкладка «Оформление» → «Положение и размер». Пока экран открыт, остров красный: " +
-                    "сдвиньте его, пока красное не окажется ровно над камерой, подберите ширину и высоту и нажмите «Сохранить».",
-                "Appearance tab → Position and size. While the screen is open, the island is red: move it until the red sits " +
-                    "exactly over the camera, pick the width and height and tap “Save”.",
-            ))
-        Step(6, tr("Батарея (Xiaomi, Huawei, Samsung…)", "Battery (Xiaomi, Huawei, Samsung…)"),
-            tr(
-                "Если остров пропадает, разрешите приложению автозапуск и снимите ограничения батареи — " +
-                    "иначе прошивка выгружает службу.",
-                "If the island disappears, allow the app to autostart and remove battery restrictions — otherwise the " +
-                    "firmware kills the service.",
-            ))
+    Page("使用说明", onBack) {
+        Step(1, "无障碍",
+            "打开“设置 → 无障碍 → 已安装的应用 → 灵动岛”，并开启服务。开启后，灵动岛即可在状态栏上方的摄像头附近显示。")
+        Step(2, "开关显示为灰色时（Android 13 及以上版本）", restrictedHelp())
+        Row { PillAction("打开应用信息") { Perms.openAppDetails(context) } }
+        Step(3, "通知访问权限",
+            "用于显示音乐、下载进度和 Google 时钟的计时器及秒表。灵动岛不会存储或传送系统通知。")
+        Row { PillAction("打开通知访问设置") { Perms.openNotifications(context) } }
+        Step(4, "来电",
+            "在首页打开“权限 → 来电”，授予电话、通话记录和联系人权限。灵动岛即可显示拨号应用的来电和联系人姓名，并提供接听和拒接按钮。")
+        Step(5, "将胶囊对准摄像头",
+            "打开“外观 → 位置和大小”。调整时，胶囊会变为红色。将它移到摄像头正上方，设置合适的宽度和高度，再点按“保存”。")
+        Step(6, "电池设置（小米、华为、三星等）",
+            "灵动岛消失时，可检查系统是否允许应用自启动和不受电池限制地在后台运行。")
         Row {
-            PillAction(tr("Батарея", "Battery")) { Perms.openBattery(context) }
+            PillAction("电量") { Perms.openBattery(context) }
             if (Perms.hasAutostart()) {
                 Spacer(Modifier.width(8.dp))
-                PillAction(tr("Автозапуск", "Autostart")) { Perms.openAutostart(context) }
+                PillAction("自启动") { Perms.openAutostart(context) }
             }
         }
-        Step(7, tr("Ответ на сообщения и оплата", "Replies and payments"),
-            tr(
-                "Под уведомлением от мессенджера стоят кнопки из самого уведомления. «Ответить» открывает строку ввода прямо в острове. " +
-                    "Когда приложение оплаты показывает экран оплаты телефоном, остров показывает «К терминалу», а после оплаты — галочку с суммой. " +
-                    "Всё это можно попробовать: «Главная» → «Проверка».",
-                "Under a messenger notification you get the notification's own buttons. “Reply” opens an input field right" +
-                    " in the island. When a payment app shows its phone payment screen, the island shows “Hold near reader”, " +
-                    "and after paying — a check mark with the amount. You can try all of this: Home → Try it.",
-            ))
-        Step(8, tr("Навигатор", "Navigation"),
-            tr(
-                "Пока открыт навигатор (2ГИС, Яндекс Навигатор, Карты и др.), остров читает с его экрана расстояние до манёвра, " +
-                    "улицу и время прибытия, а стрелку поворота узнаёт по картинке. Экран других приложений не читается. " +
-                    "Если после обновления остров пропал, выключите и снова включите его в спец. возможностях.",
-                "While a navigation app is open (2GIS, Yandex Navigator, Maps and others), the island reads the distance " +
-                    "to the next turn, the street and the arrival time from its screen, and recognizes the turn arrow from the" +
-                    " picture. Other apps' screens aren't read. If the island disappears after an update, turn it off and on " +
-                    "again in Accessibility.",
-            ))
-        Step(9, tr("Жесты", "Gestures"),
-            tr(
-                "Нажатие — раскрыть, потянуть вниз — раскрыть, вверх или касание вне острова — свернуть, " +
-                    "толкнуть вбок — следующий/предыдущий трек, нажатие на пузырь — раскрыть вторую активность.",
-                "Tap — expand, pull down — expand, pull up or touch outside the island — collapse, push sideways — next or" +
-                    " previous track, tap the bubble — expand the second activity.",
-            ))
+        Step(7, "回复和支付",
+            "聊天通知下方会显示应用提供的操作按钮。点按“回复”可直接在灵动岛输入消息。支付应用显示付款页面时会提示“请靠近读卡器”，付款完成后会显示对勾和金额。可前往“首页 → 试用预览”体验。")
+        Step(8, "导航",
+            "打开 2GIS、Yandex 导航或地图等导航应用时，灵动岛会从其屏幕提取下个转弯的距离、街道和预计到达时间，并从图像识别转向箭头。此功能只读取受支持的导航页面。如果更新后灵动岛消失，请在无障碍设置中关闭服务再重新开启。")
+        Step(9, "手势",
+            "点按或下滑展开，上滑或点按胶囊外部收起，左右滑动切歌。点按旁边的气泡可展开第二项活动。")
     }
 }
 
@@ -190,56 +142,53 @@ fun AppInfoScreen(open: (Screen) -> Unit) {
     val version = remember { UpdateChecker.currentVersion(context) }
     var notes by remember { mutableStateOf(false) }
 
-    Page(tr("О приложении", "About")) {
+    Page("关于") {
         AppHeader(version, update)
         UpdateSection()
 
-        SectionHeader(tr("Обновления", "Updates"))
+        SectionHeader("更新")
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.SystemUpdate, tr("Искать обновления", "Check for updates"),
-                tr("Раз в 3 часа смотреть на GitHub, не вышла ли новая версия", "Look on GitHub every 3 hours for a new version"),
+            GroupToggle(Pos.First, Icons.Rounded.SystemUpdate, "检查更新",
+                "每 3 小时在 GitHub 检查一次新版本",
                 s.autoUpdateCheck, color = Tile.Green) { v ->
                 SettingsRepo.update { copy(autoUpdateCheck = v) }
             }
-            GroupItem(Pos.Middle, Icons.Rounded.Refresh, tr("Проверить сейчас", "Check now"), updateStatusText(update, version),
+            GroupItem(Pos.Middle, Icons.Rounded.Refresh, "立即检查", updateStatusText(update, version),
                 onClick = { scope.launch { UpdateChecker.check(context.applicationContext, force = true) } }, color = Tile.Blue)
-            GroupItem(Pos.Last, Icons.Rounded.NewReleases, tr("Что нового", "What's new"), trf(
-                "Изменения в версии {0}",
-                "Changes in version {0}", version,
+            GroupItem(Pos.Last, Icons.Rounded.NewReleases, "更新内容", formatText("版本 {0} 的更改", version,
             ),
                 onClick = { notes = true }, color = Tile.Purple) { Arrow() }
         }
 
-        SectionHeader(tr("Помощь", "Help"))
+        SectionHeader("帮助")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.Lightbulb, tr("Инструкция", "Instructions"),
-                tr("Как включить остров на Android 13+", "How to turn the island on with Android 13+"),
+            GroupItem(Pos.First, Icons.Rounded.Lightbulb, "使用说明",
+                "如何在 Android 13 及以上版本开启灵动岛",
                 onClick = { open(Screen.INSTRUCTION) }, color = Tile.Yellow) { Arrow() }
             KeepAliveItem(Pos.Middle, open)
-            GroupItem(Pos.Middle, Icons.Rounded.Navigation, tr("Диагностика навигации", "Navigation diagnostics"),
-                tr("Что присылает навигатор, такси или доставка — если не видно расстояния",
-                    "What a navigation, taxi or delivery app sends — if the distance doesn't show"),
+            GroupItem(Pos.Middle, Icons.Rounded.Navigation, "导航诊断",
+                "距离未显示时，查看导航、打车或配送应用发送的数据",
                 onClick = { open(Screen.DIAG) }, color = Tile.Teal) { Arrow() }
-            GroupItem(Pos.Middle, Icons.Rounded.CreditCard, tr("Диагностика оплаты", "Payment diagnostics"),
-                tr("Что остров увидел при оплате — если «Оплачено» не появилось", "What the island saw when you paid — if “Paid” didn't show"),
+            GroupItem(Pos.Middle, Icons.Rounded.CreditCard, "支付诊断",
+                "未显示“支付成功”时，查看灵动岛读取到的支付信息",
                 onClick = { open(Screen.PAYDIAG) }, color = Tile.Green) { Arrow() }
             AppDetailsItem(Pos.Last)
         }
 
-        SectionHeader(tr("Значок приложения", "App icon"))
-        GroupItem(Pos.Single, Icons.Rounded.Apps, tr("Значок на рабочем столе", "Launcher icon"),
-            tr("Скрыть только после проверки входа через плитку", "Hide only after testing access through the tile"),
+        SectionHeader("应用图标")
+        GroupItem(Pos.Single, Icons.Rounded.Apps, "桌面图标",
+            "确认可以通过快捷设置磁贴打开应用后，再隐藏应用图标",
             onClick = { open(Screen.LAUNCHER) }, color = Tile.Purple) { Arrow() }
 
         SupportAuthorItem { open(Screen.SUPPORT) }
 
-        SectionHeader(tr("Проект", "Project"))
+        SectionHeader("项目")
         Group {
-            GroupItem(Pos.First, ImageVector.vectorResource(R.drawable.ic_github), tr("Страница GitHub", "GitHub page"),
-                tr("Описание, новые версии и исходный код", "Description, new versions and source code"),
+            GroupItem(Pos.First, ImageVector.vectorResource(R.drawable.ic_github), "GitHub 仓库",
+                "项目说明、新版本和源代码",
                 onClick = { openGithub(context) }, color = GithubPurple) { Arrow() }
-            GroupItem(Pos.Last, Icons.Rounded.Info, tr("Об острове", "About the island"),
-                tr("Что умеет и откуда идея", "What it does and where the idea comes from"),
+            GroupItem(Pos.Last, Icons.Rounded.Info, "关于灵动岛",
+                "功能简介和设计灵感",
                 onClick = { open(Screen.ABOUT) }, color = Tile.Indigo) { Arrow() }
         }
     }
@@ -259,13 +208,13 @@ private fun AppHeader(version: String, update: UpdateState) {
             Image(ImageVector.vectorResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(126.dp))
         }
         Spacer(Modifier.height(14.dp))
-        Text(tr("Динамический остров", "Dynamic Island"), color = Ui.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text(trf("Версия {0}", "Version {0}", version), color = Ui.Sub, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+        Text("灵动岛中文版", color = Ui.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(formatText("版本 {0}", version), color = Ui.Sub, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
         val (label, color) = when (update) {
-            UpdateState.UpToDate -> tr("Последняя версия", "Up to date") to Tints.Green
-            is UpdateState.Available -> trf("Доступна версия {0}", "Version {0} is available", update.release.version) to Ui.Primary
-            UpdateState.Checking -> tr("Проверяю обновления…", "Checking for updates…") to Ui.Sub
-            is UpdateState.Error -> tr("Не удалось проверить обновления", "Couldn't check for updates") to Tints.Orange
+            UpdateState.UpToDate -> "已是最新版本" to Tints.Green
+            is UpdateState.Available -> formatText("版本 {0} 已发布", update.release.version) to Ui.Primary
+            UpdateState.Checking -> "正在检查更新…" to Ui.Sub
+            is UpdateState.Error -> "检查更新失败" to Tints.Orange
             UpdateState.Idle -> null to Ui.Sub
         }
         if (label != null) {
@@ -281,41 +230,19 @@ private fun AppHeader(version: String, update: UpdateState) {
 /** «Об острове»: что он умеет, откуда идея и как устроен. */
 @Composable
 fun IdeaScreen(onBack: () -> Unit) {
-    Page(tr("Об острове", "About the island"), onBack) {
+    Page("关于灵动岛", onBack) {
         IslandPreview()
-        SectionHeader(tr("Что умеет", "What it does"))
+        SectionHeader("功能说明")
         InfoText(
-            tr(
-                "Капсула в духе iPhone над камерой Android: музыка с обложкой, эквалайзером и синхронным текстом песен, " +
-                    "таймер с кольцом остатка, секундомер, прогресс загрузок, фонарик с регулировкой яркости, " +
-                    "уведомления с ответом, оплата, навигация, зарядка и системные события. Вторая активность уходит в пузырь рядом с островом.",
-                "An iPhone-style capsule over your Android camera: music with artwork, an equalizer and synced lyrics, a " +
-                    "timer with a progress ring, a stopwatch, download progress, a flashlight with brightness control, " +
-                    "notifications with replies, payments, navigation, charging and system events. A second activity goes into" +
-                    " a bubble next to the island.",
-            ),
+            "在 Android 手机的前置摄像头上方显示胶囊。支持带封面、均衡器和同步歌词的音乐播放、环形计时器、秒表、下载进度、亮度可调的手电筒、消息回复、支付状态、导航、充电和系统事件。第二项活动会显示在胶囊旁的气泡中。",
         )
-        SectionHeader(tr("Откуда идея", "Where the idea comes from"))
+        SectionHeader("灵感来源")
         InfoText(
-            tr(
-                "Идея и поведение перенесены с ПК-версии Dynamic Island для Windows (github.com/mihailkotovski/DynamicIsland): " +
-                    "пружинные анимации формы, плеер по клику, толчок вбок для смены трека, таймер от 1 до 99 минут " +
-                    "с кольцом вокруг паузы и звонком, текст песен с LRCLIB.",
-                "The idea and behavior come from the PC version, Dynamic Island for Windows " +
-                    "(github.com/mihailkotovski/DynamicIsland): spring shape animations, the player on click, a sideways push " +
-                    "to change tracks, a 1 to 99 minute timer with a ring around pause and an alarm, lyrics from LRCLIB.",
-            ),
+            "设计灵感和交互来自灵动岛的 Windows 版（github.com/mihailkotovski/DynamicIsland），包括弹簧动画、点击展开播放器、横滑切歌、带环形进度和铃声的 1 至 99 分钟计时器，以及 LRCLIB 歌词。",
         )
-        SectionHeader(tr("Как устроено", "How it works"))
+        SectionHeader("工作原理")
         InfoText(
-            tr(
-                "Капсула рисуется службой спец. возможностей, данные о музыке берутся из системных медиасессий, " +
-                    "прогресс и таймеры — из уведомлений. Анимации идут, только пока капсула что-то показывает; " +
-                    "«Уменьшить эффекты» выключает эквалайзер и «желе».",
-                "The capsule is drawn by an accessibility service, music data comes from the system media sessions, " +
-                    "progress and timers from notifications. Animations run only while the capsule shows something; Reduce " +
-                    "effects turns off the equalizer and the jelly.",
-            ),
+            "无障碍服务负责显示胶囊。音乐数据来自系统媒体会话，进度和计时器数据来自通知。胶囊有内容时才会播放动画。启用“减少视觉效果”可关闭均衡器和果冻动画。",
         )
     }
 }
@@ -336,16 +263,9 @@ internal fun InfoText(text: String) {
 fun DiagScreen(onBack: () -> Unit) {
     val dumps by LiveDebug.dumps.collectAsState()
     DumpScreen(
-        tr("Диагностика навигации", "Navigation diagnostics"),
-        tr(
-            "Включите навигатор, такси или доставку и вернитесь сюда: ниже то, что приложение присылает в уведомлении. " +
-                "Если расстояние или стрелка поворота не показываются в острове, нажмите «Скопировать» и пришлите этот текст.",
-            "Start a navigation, taxi or delivery app and come back here: below is what the app sends in its " +
-                "notification. If the distance or the turn arrow doesn't show in the island, tap “Copy all” and send this " +
-                "text.",
-        ),
-        tr("Пока ничего нет: ни одного уведомления навигатора, такси или доставки не пришло.",
-            "Nothing yet: no navigation, taxi or delivery notification has arrived."),
+        "导航诊断",
+        "打开导航、打车或配送应用后返回此页，可查看其通知内容。若灵动岛未显示距离或转向箭头，可点按“复制全部”获取诊断信息。",
+        "暂无导航、打车或配送通知。",
         dumps.values.toList(), onBack,
     )
 }
@@ -358,17 +278,9 @@ fun DiagScreen(onBack: () -> Unit) {
 fun PayDiagScreen(onBack: () -> Unit) {
     val log by PayDebug.log.collectAsState()
     DumpScreen(
-        tr("Диагностика оплаты", "Payment diagnostics"),
-        tr(
-            "Заплатите телефоном и вернитесь сюда: ниже — что остров увидел (экран оплаты, уведомление или СМС банка) " +
-                "и как понял. Если «Оплачено» не появилось, нажмите «Скопировать» и пришлите текст. Записи хранятся " +
-                "только в памяти телефона и пропадают после перезапуска.",
-            "Pay with your phone and come back here: below is what the island saw (the payment screen, a bank " +
-                "notification or SMS) and how it understood it. If “Paid” didn't show, tap “Copy all” and send the text. " +
-                "Entries stay only in the phone's memory and are gone after a restart.",
-        ),
-        tr("Пока ничего нет: остров не видел ни экрана оплаты, ни уведомлений банков.",
-            "Nothing yet: the island hasn't seen a payment screen or a bank notification."),
+        "支付诊断",
+        "使用手机支付后，返回此处查看灵动岛识别到的支付页面、银行通知或短信，以及解析结果。若未显示“支付成功”，可点按“复制全部”获取诊断信息。记录仅保留在手机内存中，重启后清除。",
+        "暂未检测到支付页面或银行通知。",
         log, onBack,
     )
 }
@@ -378,14 +290,9 @@ fun PayDiagScreen(onBack: () -> Unit) {
 fun NotifDiagScreen(onBack: () -> Unit) {
     val log by NotifDebug.log.collectAsState()
     DumpScreen(
-        tr("Почему не показано", "Why it didn't show"),
-        tr(
-            "Пусть придёт уведомление, которого не было в острове, и вернитесь сюда: ниже — что остров решил о последних " +
-                "уведомлениях. Только название приложения и причина, без текста сообщений; записи пропадают после перезапуска.",
-            "Let a notification that didn't show in the island arrive, then come back here: below is what the island decided " +
-                "about recent notifications. Only the app name and the reason, no message text; entries are gone after a restart.",
-        ),
-        tr("Пока ничего нет: уведомлений приложений не приходило.", "Nothing yet: no app notifications have arrived."),
+        "未显示的原因",
+        "收到一条未出现在灵动岛的通知后，返回此处查看处理结果。记录只包含应用名称和原因，重启后会清除。",
+        "暂无应用通知。",
         log, onBack,
     )
 }
@@ -399,7 +306,7 @@ private fun DumpScreen(title: String, intro: String, empty: String, items: List<
             Text(empty, color = Ui.Sub, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 8.dp))
         } else {
             Row {
-                PillAction(tr("Скопировать всё", "Copy all")) {
+                PillAction("复制全部") {
                     // Суммы и тексты банков: Android 13+ не показывает такой буфер обмена во всплывающем превью
                     val clip = ClipData.newPlainText(title, items.joinToString("\n\n"))
                     clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }

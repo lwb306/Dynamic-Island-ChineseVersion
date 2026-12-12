@@ -12,7 +12,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.akira.island.core.tr
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
@@ -26,7 +25,7 @@ import com.akira.island.ui.screens.Swatches
 
 @Composable
 internal fun MaterialPicker(s: IslandSettings) {
-    SectionHeader(tr("Материал острова", "Island material"))
+    SectionHeader("灵动岛材质")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         IslandMaterial.entries.forEachIndexed { index, material ->
             SegmentedButton(
@@ -34,9 +33,9 @@ internal fun MaterialPicker(s: IslandSettings) {
                 onClick = { SettingsRepo.update { withMaterial(material) } },
                 shape = SegmentedButtonDefaults.itemShape(index, count = IslandMaterial.entries.size),
                 label = { Text(when (material) {
-                    IslandMaterial.PLAIN -> tr("Обычный", "Solid")
-                    IslandMaterial.FROSTED -> tr("Матовое", "Frosted")
-                    IslandMaterial.GLASS -> tr("Стекло", "Glass")
+                    IslandMaterial.PLAIN -> "纯色"
+                    IslandMaterial.FROSTED -> "磨砂"
+                    IslandMaterial.GLASS -> "玻璃效果"
                 }) },
             )
         }
@@ -46,11 +45,11 @@ internal fun MaterialPicker(s: IslandSettings) {
 @Composable
 internal fun CapsuleSizeControls(s: IslandSettings) {
     Group {
-        GroupStepSlider(Pos.First, Icons.Rounded.Straighten, tr("Ширина капсулы", "Capsule width"),
+        GroupStepSlider(Pos.First, Icons.Rounded.Straighten, "胶囊宽度",
             s.fineWidth ?: s.width * 10, 500..4000, color = Tile.Purple, newFeature = NewFeature.FINE_SIZE) { value ->
             SettingsRepo.update { copy(width = value / 10, fineWidth = value) }
         }
-        GroupStepSlider(Pos.Last, Icons.Rounded.Height, tr("Высота капсулы", "Capsule height"),
+        GroupStepSlider(Pos.Last, Icons.Rounded.Height, "胶囊高度",
             s.fineHeight ?: s.height * 10, 180..900, color = Tile.Pink, newFeature = NewFeature.FINE_SIZE) { value ->
             SettingsRepo.update { withCalibrationHeight(value) }
         }
@@ -59,11 +58,11 @@ internal fun CapsuleSizeControls(s: IslandSettings) {
 
 @Composable
 internal fun SetupStyleDetails(s: IslandSettings) {
-    SectionHeader(tr("Форма", "Shape"))
+    SectionHeader("形状")
     ChoiceStrip(listOf(true, false), s.cornerRadius < 0, { round ->
-        if (round) tr("Капсула", "Capsule") else tr("Скруглённая", "Rounded rectangle")
+        if (round) "胶囊" else "圆角矩形"
     }) { round -> SettingsRepo.update { copy(cornerRadius = if (round) -1 else (height / 3).coerceAtLeast(4)) } }
-    SectionHeader(tr("Цвет капсулы", "Capsule color"))
+    SectionHeader("胶囊颜色")
     Swatches(listOf(0xFF000000, 0xFF302451, 0xFF163B35, 0xFF4A3020), s.color) { color ->
         SettingsRepo.update { copy(color = color) }
     }

@@ -237,7 +237,7 @@ object Controls {
     internal fun openNotificationTarget(context: Context, intent: PendingIntent?, pkg: String): Boolean {
         if (IslandBus.locked.value || IslandBus.reply.value != null) return false
         if (send(context, intent) || launchApp(context, pkg)) return true
-        Toast.makeText(context, tr("Не удалось открыть приложение", "Couldn't open the app"), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "无法打开应用", Toast.LENGTH_SHORT).show()
         return false
     }
 
@@ -390,7 +390,7 @@ object Controls {
     fun showTestCall() {
         val now = System.currentTimeMillis()
         IslandBus.calls.value = IslandBus.calls.value +
-            (TEST_CALL to CallInfo(TEST_CALL, "", tr("Анна", "Anna"), null, true, now, now, null, null, null, null))
+            (TEST_CALL to CallInfo(TEST_CALL, "", "安娜", null, true, now, now, null, null, null, null))
         IslandBus.scope.launch {
             delay(20_000)
             IslandBus.calls.value = IslandBus.calls.value - TEST_CALL
@@ -403,10 +403,10 @@ object Controls {
     fun showTestLive(context: Context) {
         val live = LiveInfo(
             key = TEST_LIVE, pkg = context.packageName, kind = LiveKind.NAV,
-            title = tr("300 м", "300 m"), text = tr("Поверните направо на Тверскую улицу", "Turn right onto Main Street"), sub = "",
+            title = "300 米", text = "右转进入主街", sub = "",
             icon = com.akira.island.service.NotificationParser.icon(context, context.packageName), art = null,
             postTime = System.currentTimeMillis(), open = null,
-            distance = tr("300 м", "300 m"), eta = tr("Прибытие в 18:42 · 12 мин · 4,2 км", "Arrive 18:42 · 12 min · 4.2 km"), turn = Turn.RIGHT,
+            distance = "300 米", eta = "18:42 到达 · 12 分钟 · 4.2 公里", turn = Turn.RIGHT,
             expiresAt = System.currentTimeMillis() + TEST_LIVE_MS,
         )
         IslandBus.live.value = IslandBus.live.value + (TEST_LIVE to live)

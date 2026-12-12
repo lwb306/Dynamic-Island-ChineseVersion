@@ -39,7 +39,7 @@ class ShortcutsBatteryDeviceTest {
             i.runOnMainSync {
                 SettingsRepo.init(i.targetContext); ExtrasRepo.init(i.targetContext)
                 oldSettings = SettingsRepo.current; oldExtras = ExtrasRepo.state.value; oldLocked = IslandBus.locked.value
-                SettingsRepo.update { IslandSettings(language = AppLanguage.EN, reduceEffects = true, lyricsEnabled = false,
+                SettingsRepo.update { IslandSettings(reduceEffects = true, lyricsEnabled = false,
                     autoUpdateCheck = false, lastSeenVersion = UpdateChecker.currentVersion(i.targetContext), quickActions = emptyList()) }
                 IslandBus.locked.value = false
             }
@@ -51,7 +51,7 @@ class ShortcutsBatteryDeviceTest {
         }
     }
     @get:Rule val rules: RuleChain = RuleChain.outerRule(seed).around(compose)
-    private val apps = listOf("com.akira.island", "com.android.settings", "com.android.contacts",
+    private val apps = listOf(InstrumentationRegistry.getInstrumentation().targetContext.packageName, "com.android.settings", "com.android.contacts",
         "com.android.dialer", "com.android.calendar", "example.missing")
     private val contacts = (1..6).map { ContactShortcut("Contact $it", "content://com.android.contacts/contacts/$it") }
 
@@ -136,12 +136,12 @@ class ShortcutsBatteryDeviceTest {
     @Test fun settingsRemoveButtonOnlyRemovesTheChosenContact() {
         compose.runOnUiThread { ExtrasRepo.update { ExtraSettings(apps = listOf(this@ShortcutsBatteryDeviceTest.apps.first()), contacts = this@ShortcutsBatteryDeviceTest.contacts) } }
         content(width = 320) { ExtrasScreen {} }
-        compose.onNodeWithContentDescription("Remove Contact 1").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("移除 Contact 1").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(contacts.drop(1), ExtrasRepo.state.value.contacts)
             assertEquals(listOf(apps.first()), ExtrasRepo.state.value.apps)
         }
-        compose.onNodeWithContentDescription("Remove Contact 2").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("移除 Contact 2").performScrollTo().assertIsDisplayed()
         screenshot("selected-contact-rows")
     }
 
@@ -149,11 +149,11 @@ class ShortcutsBatteryDeviceTest {
         val notice = IslandBus.notice.value
         val media = IslandBus.media.value
         content(width = 320) { BehaviorScreen {} }
-        compose.onNodeWithText("Battery in the player").performScrollTo().performClick()
+        compose.onNodeWithText("在播放器中显示电量").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(SettingsRepo.current.showPlayerBattery) }
         compose.onNodeWithTag("appearance-preview").assertIsDisplayed()
         screenshot("battery-setting-preview")
-        compose.onNodeWithText("Battery in the player").performScrollTo().performClick()
+        compose.onNodeWithText("在播放器中显示电量").performScrollTo().performClick()
         compose.runOnIdle {
             assertFalse(SettingsRepo.current.showPlayerBattery)
             assertEquals(notice, IslandBus.notice.value)
@@ -184,6 +184,6 @@ class ShortcutsBatteryDeviceTest {
         player(15, false)
         compose.onNodeWithTag("player-battery").assertDoesNotExist()
         player(1, true, percentOnly = true, charging = true)
-        compose.onNodeWithContentDescription("Battery: 1%, Charging").assertIsDisplayed()
+        compose.onNodeWithContentDescription("电量：1%, 充电").assertIsDisplayed()
     }
 }

@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.collectLatest
 import android.provider.Settings
 import com.akira.island.core.IslandBus
 import com.akira.island.R
-import com.akira.island.core.tr
 import com.akira.island.data.SettingsRepo
 import com.akira.island.data.LauncherVisibility
 import com.akira.island.ui.Perms
@@ -69,9 +68,8 @@ class KeepAliveService : Service() {
 
     private fun notification(): Notification {
         getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL, tr("Работа острова", "Island running"), NotificationManager.IMPORTANCE_MIN).apply {
-                description = tr("Не даёт Android закрыть остров, когда его смахивают из недавних",
-                    "Keeps Android from closing the island when it's swiped away from recent apps")
+            NotificationChannel(CHANNEL, "灵动岛正在运行", NotificationManager.IMPORTANCE_MIN).apply {
+                description = "从最近任务中划走灵动岛应用后，继续在后台运行服务"
                 setShowBadge(false)
             },
         )
@@ -81,11 +79,11 @@ class KeepAliveService : Service() {
             Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_tab_island)
-            .setContentTitle(tr("Остров работает", "The island is running"))
-            .setContentText(tr("Уведомление не даёт системе закрыть остров", "This notification keeps the system from closing the island"))
+            .setContentTitle("灵动岛正在运行")
+            .setContentText("此通知用于帮助灵动岛保持后台运行")
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null,
-                tr("Восстановить остров", "Restore island"), restore).build())
+                "恢复灵动岛", restore).build())
             .setOngoing(true)
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_SERVICE)

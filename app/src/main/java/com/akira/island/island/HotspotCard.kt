@@ -57,8 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.ExpandStyle
 import com.akira.island.data.IslandSettings
 import com.akira.island.service.HotspotStatus
@@ -70,20 +69,20 @@ import java.util.Locale
 internal fun HotspotDetails(status: HotspotStatus) {
     val context = LocalContext.current
     val locked by IslandBus.locked.collectAsState()
-    Column(Modifier.semantics { contentDescription = "hotspot-card" }.verticalScroll(rememberScrollState()),
+    Column(Modifier.semantics { contentDescription = "热点详情" }.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.WifiTethering, null, tint = Tints.Blue, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
-            Text(tr("Точка доступа", "Hotspot"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold.island)
+            Text("热点", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold.island)
         }
-        Text(status.clients?.let { trf("Подключено устройств: {0}", "Connected devices: {0}", it) }
-            ?: tr("Число подключённых устройств недоступно", "Connected device count is unavailable"),
+        Text(status.clients?.let { formatText("已连接设备：{0}", it) }
+            ?: "系统暂未报告设备数，可在热点设置中查看",
             color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
         if (!locked && !LocalIslandPreview.current && Build.VERSION.SDK_INT >= 36) HotspotStatistics()
-        if (!locked) PillButton(Icons.Rounded.Settings, tr("Настройки точки доступа", "Hotspot settings")) {
+        if (!locked) PillButton(Icons.Rounded.Settings, "热点设置") {
             if (openHotspotSettings(context)) Controls.collapse()
-            else Toast.makeText(context, tr("Не удалось открыть настройки сети", "Couldn't open network settings"), Toast.LENGTH_SHORT).show()
+            else Toast.makeText(context, "无法打开网络设置", Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -154,20 +153,20 @@ private fun HotspotTabs(pages: List<Act>, selected: String, motion: TabMotion, d
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (page in pages) {
             val title = when (page) {
-                is Act.HotspotA -> tr("Точка доступа", "Hotspot")
-                Act.Idle -> tr("Инструменты", "Quick tools")
-                Act.Galaxy -> tr("Устройство", "Galaxy device")
-                is Act.MediaA -> tr("Музыка", "Music")
-                is Act.TimerA -> tr("Таймер", "Timer")
-                is Act.StopwatchA -> tr("Секундомер", "Stopwatch")
+                is Act.HotspotA -> "热点"
+                Act.Idle -> "常用功能"
+                Act.Galaxy -> "设备"
+                is Act.MediaA -> "音乐"
+                is Act.TimerA -> "计时器"
+                is Act.StopwatchA -> "秒表"
                 is Act.ChronoA -> page.c.recordingKind?.title ?: if (page.c.countDown)
-                    tr("Системный таймер", "System timer") else tr("Системный секундомер", "System stopwatch")
-                is Act.AlarmA -> tr("Будильник", "Alarm")
-                is Act.InboxA -> tr("Сообщения", "Messages")
-                is Act.ProgressA -> tr("Передача", "Transfers")
-                is Act.LiveA -> tr("Активность", "Live activity")
-                is Act.CallA -> tr("Звонок", "Call")
-                is Act.TorchA -> tr("Фонарик", "Flashlight")
+                    "系统倒计时" else "系统秒表"
+                is Act.AlarmA -> "闹钟"
+                is Act.InboxA -> "消息"
+                is Act.ProgressA -> "文件传输"
+                is Act.LiveA -> "实时活动"
+                is Act.CallA -> "通话"
+                is Act.TorchA -> "手电筒"
                 is Act.ChargingA, is Act.PayA, is Act.NoticeA -> continue
             }
             val active = selected == page.id
@@ -208,23 +207,23 @@ private fun HotspotStatistics() {
     androidx.compose.runtime.key(names) {
         val stats by remember(names) { HotspotTraffic.observe(names) }.collectAsState(initial = null)
         val total = stats?.total?.let(::hotspotBytes) ?: "—"
-        Text(trf("Трафик интерфейса: {0}", "Hotspot interface total: {0}", total),
+        Text(formatText("热点累计流量　{0}", total),
             color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold.island)
         val since = stats?.observedSince
         val transferred = stats?.observedBytes
         if (since != null && transferred != null) {
             val elapsed = com.akira.island.core.formatDuration(android.os.SystemClock.elapsedRealtime() - since)
-            Text(trf("За {0} наблюдения · {1}", "Observed {0} · {1}", elapsed, hotspotBytes(transferred)),
+            Text(formatText("本次监测 {0} · 已用 {1}", elapsed, hotspotBytes(transferred)),
                 color = Color.LightGray, fontSize = 13.sp)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f)) {
-                Text("↓ " + tr("Загрузка", "Download"), color = Tints.Blue, fontSize = 13.sp)
+                Text("↓ " + "下载", color = Tints.Blue, fontSize = 13.sp)
                 Text(stats?.downloadRate?.let(::hotspotSpeed) ?: "—", color = Color.White, fontSize = 16.sp)
                 Text(stats?.download?.let(::hotspotBytes) ?: "—", color = Color.LightGray, fontSize = 12.sp)
             }
             Column(Modifier.weight(1f)) {
-                Text("↑ " + tr("Отправка", "Upload"), color = Tints.Green, fontSize = 13.sp)
+                Text("↑ " + "上传", color = Tints.Green, fontSize = 13.sp)
                 Text(stats?.uploadRate?.let(::hotspotSpeed) ?: "—", color = Color.White, fontSize = 16.sp)
                 Text(stats?.upload?.let(::hotspotBytes) ?: "—", color = Color.LightGray, fontSize = 12.sp)
             }

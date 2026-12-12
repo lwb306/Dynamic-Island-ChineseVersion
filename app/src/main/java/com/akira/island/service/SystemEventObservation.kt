@@ -8,7 +8,6 @@ import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.akira.island.core.Notice
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** null means that Android has not supplied a reading, never an invented Off state. */
@@ -42,9 +41,9 @@ enum class ConnectionEvent {
 
     val title: String get() = when (this) {
         VPN -> "VPN"
-        HOTSPOT -> tr("Точка доступа", "Hotspot")
-        USB_DEBUG -> tr("Отладка USB", "USB debugging")
-        WIRELESS_DEBUG -> tr("Отладка Wi-Fi", "Wireless debugging")
+        HOTSPOT -> "热点"
+        USB_DEBUG -> "USB 调试"
+        WIRELESS_DEBUG -> "无线调试"
     }
     val icon: ImageVector get() = when (this) {
         VPN -> Icons.Rounded.VpnKey
@@ -52,6 +51,6 @@ enum class ConnectionEvent {
         USB_DEBUG -> Icons.Rounded.Usb
         WIRELESS_DEBUG -> Icons.Rounded.Adb
     }
-    fun notice(on: Boolean) = Notice(title, if (on) tr("Вкл", "On") else tr("Выкл", "Off"), icon,
+    fun notice(on: Boolean) = Notice(title, if (on) "开启" else "关闭", icon,
         if (!on) Tints.Gray else if (this == VPN || this == HOTSPOT) Tints.Blue else Tints.Teal)
 }

@@ -52,7 +52,6 @@ import com.akira.island.core.IslandBus
 import com.akira.island.core.MediaInfo
 import com.akira.island.core.Notice
 import com.akira.island.core.NoticeStyle
-import com.akira.island.core.tr
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.LandscapeMode
 import com.akira.island.data.SettingsRepo
@@ -111,7 +110,7 @@ object Egg {
 
     internal val sparks = ArrayList<Spark>()
 
-    private val LINE get() = tr("Вас переполняет РЕШИМОСТЬ.", "You're filled with DETERMINATION.")
+    private val LINE get() = "你充满了决心。"
 
     /** «Hopes and Dreams» Тоби Фокса — по названию и исполнителю, альбому или подписи «Undertale». */
     fun matches(m: MediaInfo): Boolean {

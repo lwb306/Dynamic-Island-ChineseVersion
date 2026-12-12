@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.akira.island.core.IslandBus
-import com.akira.island.core.tr
 import com.akira.island.data.SettingsRepo
 import com.akira.island.ui.*
 import com.akira.island.ui.screens.SettingsHint
@@ -44,42 +43,38 @@ fun FaceSettings(enabled: Boolean, onEnabled: (Boolean) -> Unit) {
     }
     val access=remember(revision,runtime,service,enabled) { if(enabled) FaceUnlockState.access() else FaceAvailability.OFF }
     val status=when {
-        !enabled -> tr("Выключено", "Off")
-        !service -> tr("Включите остров на Главной", "Turn on the island on Home")
-        access == FaceAvailability.SHIZUKU_STOPPED -> tr("Установите и запустите Shizuku", "Install and start Shizuku")
-        access == FaceAvailability.PERMISSION_NEEDED -> tr("Нужно разрешение Shizuku", "Shizuku permission required")
-        access == FaceAvailability.BACKEND_UNSUPPORTED -> tr("Нужен Shizuku 13+ в режиме ADB, без root", "Requires Shizuku 13+ with the ADB backend")
-        runtime == FaceAvailability.PAUSED -> tr("Приостановлено: экран выключен", "Paused while the screen is off")
-        runtime == FaceAvailability.EVENTS_SEEN -> tr("События лица обнаружены. Проверьте вход лицом, PIN и отпечатком", "Face events detected. Test face, PIN and fingerprint unlock")
-        runtime == FaceAvailability.CONNECTION_FAILED -> tr("Сбой подключения к Shizuku. Перезапустите Shizuku и нажмите «Проверить».",
-            "Shizuku connection failed. Restart Shizuku and tap Check.")
-        runtime == FaceAvailability.SOURCE_UNAVAILABLE -> tr("Shizuku подключён, но поток системных событий недоступен.",
-            "Shizuku is connected, but the system event stream is unavailable.")
-        runtime == FaceAvailability.WAITING_FOR_EVENTS -> tr("Источник подключён. Погасите экран и разблокируйте телефон лицом, чтобы проверить совместимость.",
-            "Source connected. Turn off the screen and unlock with your face to check compatibility.")
-        else -> tr("Подключаем источник событий…", "Connecting to the event source…")
+        !enabled -> "关闭"
+        !service -> "在首页开启灵动岛"
+        access == FaceAvailability.SHIZUKU_STOPPED -> "安装并启动 Shizuku"
+        access == FaceAvailability.PERMISSION_NEEDED -> "需要 Shizuku 权限"
+        access == FaceAvailability.BACKEND_UNSUPPORTED -> "需要 Shizuku 13 或更高版本，且通过 ADB 模式运行"
+        runtime == FaceAvailability.PAUSED -> "熄屏时暂停"
+        runtime == FaceAvailability.EVENTS_SEEN -> "已检测到人脸解锁事件。可分别测试人脸、PIN 码和指纹解锁。"
+        runtime == FaceAvailability.CONNECTION_FAILED -> "Shizuku 连接失败。请重启 Shizuku，然后点按“检查”。"
+        runtime == FaceAvailability.SOURCE_UNAVAILABLE -> "Shizuku 已连接，暂时无法获取系统事件。"
+        runtime == FaceAvailability.WAITING_FOR_EVENTS -> "事件来源已连接。请熄屏后使用人脸解锁，检查设备兼容性。"
+        else -> "正在连接事件来源…"
     }
-    SectionHeader(tr("Распознавание лица", "Face recognition"))
-    GroupToggle(Pos.Single,Icons.Rounded.Face,tr("Face ID · только лицо", "Face ID · face only"),
-        tr("Анимация при подтверждённой разблокировке лицом. Требуется Shizuku", "Animation for verified face unlock. Requires Shizuku"), enabled,color=Tile.Indigo) { onEnabled(it) }
+    SectionHeader("面部识别")
+    GroupToggle(Pos.Single,Icons.Rounded.Face,"面容识别 · 仅使用面部",
+        "仅在确认通过人脸解锁后播放动画，需要 Shizuku", enabled,color=Tile.Indigo) { onEnabled(it) }
     SettingsHint(status)
     if (enabled) {
-        SettingsHint(tr("Shizuku подключается отдельно и обычно требует запуска после перезагрузки. При неизвестном способе входа эффект не показывается. Общая плашка «Разблокировка устройства» при этом режиме не используется.",
-            "Set up Shizuku separately; it usually needs restarting after a reboot. Unknown unlock methods show no effect. The general Device unlock banner is suppressed in this mode."))
+        SettingsHint("请单独设置 Shizuku。设备重启后通常需重新启动 Shizuku。该模式下仅在确认人脸解锁后显示动画，并隐藏通用设备解锁横幅。")
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
             TextButton(onClick={
                 requestFailed=false
                 if (access == FaceAvailability.PERMISSION_NEEDED) {
                     runCatching { Shizuku.requestPermission(7461) }.onFailure { requestFailed=true }
                 } else FaceUnlockState.reconnect()
-            }) { Text(if(access == FaceAvailability.PERMISSION_NEEDED) tr("Дать доступ", "Allow access") else tr("Проверить", "Check")) }
+            }) { Text(if(access == FaceAvailability.PERMISSION_NEEDED) "允许访问" else "检查") }
             TextButton(onClick={ runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/guide/setup/"))) } }) {
-                Text(tr("Как подключить", "Setup guide"))
+                Text("设置指引")
             }
         }
-        if(requestFailed) SettingsHint(tr("Не удалось запросить доступ. Проверьте, что Shizuku запущен.", "Could not request access. Check that Shizuku is running."))
+        if(requestFailed) SettingsHint("无法请求权限，请检查 Shizuku 是否正在运行。")
     }
-    TextButton(onClick={example++},modifier=Modifier.testTag("face-preview")) { Text(tr("Пример анимации", "Preview animation")) }
+    TextButton(onClick={example++},modifier=Modifier.testTag("face-preview")) { Text("预览动画") }
     LaunchedEffect(example) {
         if(example==0) return@LaunchedEffect
         demo=FacePhase.SCANNING; delay(1_400); demo=FacePhase.SUCCESS; delay(1_200); demo=FacePhase.HIDDEN
@@ -87,11 +82,11 @@ fun FaceSettings(enabled: Boolean, onEnabled: (Boolean) -> Unit) {
     fun closeExample() { example=0; demo=FacePhase.HIDDEN }
     if(demo!=FacePhase.HIDDEN) AlertDialog(
         onDismissRequest=::closeExample,
-        title={ Text(tr("Пример анимации", "Preview animation")) },
+        title={ Text("预览动画") },
         text={ Row(Modifier.fillMaxWidth().testTag("face-demo"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             FaceUnlockCard(demo,settings.forPowerSave(powerSave).reduceEffects)
-            Text(tr("Демонстрация, не реальная проверка лица", "Preview, not an actual face scan"),color=Ui.Sub,modifier=Modifier.weight(1f))
+            Text("面部识别动画预览",color=Ui.Sub,modifier=Modifier.weight(1f))
         } },
-        confirmButton={ TextButton(onClick=::closeExample) { Text(tr("Закрыть", "Close")) } },
+        confirmButton={ TextButton(onClick=::closeExample) { Text("关闭") } },
     )
 }

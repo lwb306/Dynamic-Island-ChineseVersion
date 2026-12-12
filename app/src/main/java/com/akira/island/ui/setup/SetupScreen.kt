@@ -69,8 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.SettingsRepo
 import com.akira.island.island.PreviewScene
 import com.akira.island.ui.Group
@@ -121,15 +120,15 @@ internal fun SetupFlow(
     if (showHelp && step == SetupStep.ACCESS) {
         AlertDialog(
             onDismissRequest = { showHelp = false },
-            title = { Text(tr("Ограниченные настройки", "Restricted settings")) },
+            title = { Text("受限设置") },
             text = { Text(restrictedHelp()) },
             confirmButton = {
                 TextButton(onClick = { showHelp = false; openAppDetails() }) {
-                    Text(tr("Открыть настройки приложения", "Open app settings"))
+                    Text("打开应用设置")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showHelp = false }) { Text(tr("Закрыть", "Close")) }
+                TextButton(onClick = { showHelp = false }) { Text("关闭") }
             },
         )
     }
@@ -149,11 +148,11 @@ internal fun SetupFlow(
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (step != SetupStep.ACCESS) {
                     IconButton(onClick = back) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr("Назад", "Back"), tint = Ui.Text)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回", tint = Ui.Text)
                     }
                 }
                 Text(
-                    if (step == SetupStep.READY) "Dynamic Island" else trf("Шаг {0} из 3", "Step {0} of 3", step.ordinal + 1),
+                    if (step == SetupStep.READY) "灵动岛中文版" else formatText("第 {0} 步，共 3 步", step.ordinal + 1),
                     color = Ui.Sub, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -183,31 +182,29 @@ internal fun SetupFlow(
                         when (current) {
                             SetupStep.ACCESS -> {
                                 SetupEmblem(Icons.Rounded.Notifications)
-                                SetupTitle(tr("Разрешения", "Permissions"),
-                                    tr("Разрешите показывать остров поверх приложений и получать события из уведомлений.",
-                                        "Allow the island to appear over apps and receive events from notifications."))
+                                SetupTitle("权限",
+                                    "允许灵动岛显示在其他应用上方，并从通知中获取活动状态。")
                                 Group {
                                     PermissionRow(Pos.First, Icons.Rounded.AccessibilityNew,
-                                        tr("Спец. возможности", "Accessibility"),
-                                        tr("Показывает остров поверх приложений", "Shows the island over apps"),
+                                        "无障碍",
+                                        "让灵动岛显示在其他应用上方",
                                         access.accessibility, openAccessibility)
                                     PermissionRow(Pos.Middle, Icons.Rounded.Notifications,
-                                        tr("Доступ к уведомлениям", "Notification access"),
-                                        tr("Музыка, сообщения и поездки", "Music, messages and rides"),
+                                        "通知访问权限",
+                                        "音乐、消息和出行",
                                         access.notifications, openNotifications)
                                     PermissionRow(Pos.Last, Icons.Rounded.BatterySaver,
-                                        tr("Работа в фоне", "Background use"),
-                                        tr("Необязательно · помогает, если система закрывает остров",
-                                            "Optional · helps if Android closes the island"),
+                                        "后台运行",
+                                        "可选 · 减少灵动岛被系统关闭的情况",
                                         access.battery, openBattery)
                                 }
                                 if (!access.ready && Build.VERSION.SDK_INT >= 33) TextButton(onClick = { showHelp = true }) {
-                                    Text(tr("Не удаётся включить разрешение?", "Can't grant access?"), color = Ui.Primary)
+                                    Text("无法授权？", color = Ui.Primary)
                                 }
                             }
                             SetupStep.STYLE -> {
-                                SetupTitle(tr("Ваш остров", "Your island"),
-                                    tr("Пример меняется вместе с оформлением.", "The preview updates as you customize the island."))
+                                SetupTitle("你的灵动岛",
+                                    "预览会随灵动岛设置实时更新。")
                                 SettingsPreview(card = expanded, scene = scene, onScene = { scene = it },
                                     onExpand = { expanded = !expanded })
                                 MaterialPicker(settings)
@@ -216,15 +213,14 @@ internal fun SetupFlow(
                             }
                             SetupStep.ACTIVITIES -> {
                                 SetupEmblem(Icons.Rounded.Widgets)
-                                SetupTitle(tr("Ваши активности", "Your activities"),
-                                    tr("Выберите, какие события показывать в острове.", "Choose what appears in your island."))
+                                SetupTitle("你的活动",
+                                    "选择要在灵动岛中显示的活动。")
                                 SetupActivities(settings)
                             }
                             SetupStep.READY -> {
                                 Box(Modifier.padding(top = 48.dp)) { SetupEmblem(Icons.Rounded.Check) }
-                                SetupTitle(tr("Остров готов!", "Your island is ready!"),
-                                    tr("Включите музыку или дождитесь уведомления, чтобы увидеть остров в деле.",
-                                        "Play music or wait for a notification to see the island in action."))
+                                SetupTitle("灵动岛已就绪！",
+                                    "播放音乐或等待一条通知，即可体验灵动岛。")
                             }
                         }
                     }
@@ -244,7 +240,7 @@ internal fun SetupFlow(
                 colors = ButtonDefaults.buttonColors(containerColor = Ui.Primary, contentColor = Ui.OnPrimary,
                     disabledContainerColor = Ui.IconBg, disabledContentColor = Ui.Sub),
             ) {
-                Text(if (step == SetupStep.READY) tr("На главную", "Go to Home") else tr("Далее", "Next"),
+                Text(if (step == SetupStep.READY) "进入首页" else "下一步",
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         }
@@ -280,7 +276,7 @@ private fun PermissionRow(
     granted: Boolean,
     open: () -> Unit,
 ) {
-    val status = if (granted) tr("Разрешено", "Granted") else tr("Открыть настройки", "Open settings")
+    val status = if (granted) "已授权" else "打开设置"
     GroupItem(position, icon, title, subtitle, color = Tile.Teal, onClick = open) {
         Box(Modifier.size(32.dp).background(if (granted) Ui.Primary.copy(alpha = 0.16f) else Ui.IconBg,
             CircleShape).semantics { contentDescription = status }, contentAlignment = Alignment.Center) {

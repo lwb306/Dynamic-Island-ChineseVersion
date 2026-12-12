@@ -17,14 +17,13 @@ enum class NewFeature {
     WIFI_EVENT,
     HEADSET_EVENT,
     USB_EVENT,
-    AIRPLANE_EVENT,
-    TURKISH;
+    AIRPLANE_EVENT;
 
     companion object {
         val expansion = setOf(SOFT_EXPANSION, HYPEROS_EXPANSION)
         val cards = setOf(MEDIA_FILTER, IDLE_NETWORK_RATE)
         val events = setOf(CHARGING_EVENT, WIFI_EVENT, HEADSET_EVENT, USB_EVENT, AIRPLANE_EVENT)
-        val functions = cards + events + TURKISH
+        val functions = cards + events
         val placement = setOf(FINE_SIZE, FINE_POSITION)
         val appearance = expansion + placement + setOf(PLAYER_GRADIENT, TRACK_RHYTHM)
     }

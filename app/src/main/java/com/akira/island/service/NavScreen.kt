@@ -12,8 +12,7 @@ import com.akira.island.core.IslandBus
 import com.akira.island.core.LiveInfo
 import com.akira.island.core.LiveKind
 import com.akira.island.core.Turn
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -69,10 +68,10 @@ object NavScreen {
             return if (street != null && !instruction.contains(street, ignoreCase = true)) "$instruction · $street" else instruction
         }
         val phrase = when (turn) {
-            Turn.LEFT -> tr("Поверните налево", "Turn left")
-            Turn.RIGHT -> tr("Поверните направо", "Turn right")
-            Turn.STRAIGHT -> tr("Двигайтесь прямо", "Go straight")
-            Turn.UTURN -> tr("Развернитесь", "Make a U-turn")
+            Turn.LEFT -> "左转"
+            Turn.RIGHT -> "右转"
+            Turn.STRAIGHT -> "直行"
+            Turn.UTURN -> "掉头"
             null -> null
         }
         return when {
@@ -137,7 +136,7 @@ object NavScreenParser {
     private val hours = Regex("""^\d{1,3}\s?(?:${NavigationUnits.HOUR_UNIT})\.?(\s?\d{1,2}\s?(?:${NavigationUnits.MINUTE_UNIT})\.?)?$""", RegexOption.IGNORE_CASE)
     private val letters = Regex("""\p{L}{3,}|\p{IsHan}{2,}""")
     private val noise = setOf(
-        "следуйте по шагам", "двигайтесь по шагам", "продолжить по gps", "прибытие", "в пути", "маршрут", "обзор", "меню", "поиск", "назад",
+        "follow steps", "continue via gps", "arrival", "en route", "route", "overview", "menu", "search", "back",
         "开始导航", "開始導航", "结束导航", "結束導航", "导航中", "導航中", "预计到达", "預計抵達", "路线", "路線", "搜索", "搜尋", "返回", "更多",
     )
 
@@ -173,7 +172,7 @@ object NavScreenParser {
         val time = all.firstOrNull { clock.matches(it.text) }?.text
         val left = (all.firstOrNull { hours.matches(it.text) } ?: all.firstOrNull { minutes.matches(it.text) })
             ?.text?.replace(Regex("""\s+"""), " ")
-        val eta = listOfNotNull(time?.let { trf("Прибытие в {0}", "Arrive {0}", it) }, left?.let(LiveParser::units),
+        val eta = listOfNotNull(time?.let { formatText("预计 {0} 到达", it) }, left?.let(LiveParser::units),
             total?.text?.replace(Regex("""\s+"""), " ")?.let(LiveParser::units))
             .takeIf { it.isNotEmpty() }?.joinToString(" · ")
         // Направление — только из подсказки: в подписях кнопок («← шаг влево») тоже бывают «влево» и «вправо»

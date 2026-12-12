@@ -1,4 +1,4 @@
-name: Сборка APK
+name: 构建灵动岛中文版
 
 on:
   push:
@@ -7,8 +7,8 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Сборка только читает репозиторий: Gradle и его зависимости не получают права на запись.
-# Писать (выпускать релиз) может только отдельная задача ниже, и только на основной ветке или теге.
+# 构建阶段只读，Gradle 及其依赖无权写入仓库。
+# 仅在默认分支或版本标签触发的发布任务中授予写入权限。
 permissions:
   contents: read
 
@@ -36,10 +36,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Релиз выходит сам, когда в app/build.gradle.kts повышают versionName
-      # (или когда пушат тег v*). Описание на двух языках: CHANGELOG.en.md и CHANGELOG.md.
-      # Если релиз этой версии уже есть, push в основную ветку обновляет его описание.
-      - name: Версия
+      # 提高 versionName 或推送 v 开头的标签时创建新版本。
+      # 发布说明使用中文版更新记录。
+      # 版本已存在时，推送默认分支会更新其发布说明。
+      - name: 检查版本
         id: ver
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,8 +47,8 @@ jobs:
         run: |
           v=$(grep -oP 'versionName = "\K[0-9A-Za-z.\-]+(?=")' app/build.gradle.kts)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then tag="$GITHUB_REF_NAME"; else tag="v$v"; fi
-          # Тег идёт в имя релиза и в команды — только буквы, цифры, точки и дефисы
-          if [[ ! "$tag" =~ ^v[0-9A-Za-z.\-]+$ ]]; then echo "Странный тег: $tag" >&2; exit 1; fi
+          # 标签用于版本名称和命令，只允许字母、数字、点和连字符。
+          if [[ ! "$tag" =~ ^v[0-9A-Za-z.\-]+$ ]]; then echo "无效的版本标签 $tag" >&2; exit 1; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           exists=false
           gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && exists=true
@@ -62,12 +62,12 @@ jobs:
           echo "release=$release" >> "$GITHUB_OUTPUT"
           echo "update=$update" >> "$GITHUB_OUTPUT"
 
-      # Gradle собирает APK без подписи: ключ ему не нужен, и сторонний код сборки его не увидит
-      - name: Сборка
+      # Gradle 构建未签名安装包，构建过程不接触签名密钥。
+      - name: 构建安装包
         run: ./gradlew --no-daemon --max-workers=4 testDebugUnitTest lintDebug assembleRelease
 
-      # Подпись — отдельным шагом: ключ из секретов есть только здесь и сразу удаляется
-      - name: Подпись
+      # 在单独的步骤中签名，用完即清理临时密钥文件。
+      - name: 签名并验证
         id: sign
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -75,21 +75,21 @@ jobs:
         run: |
           if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
             if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-              echo "::error::Нет секретов KEYSTORE_BASE64 и KEYSTORE_PASSWORD — релиз без подписи не выпускается"
+              echo "::error::缺少 KEYSTORE_BASE64 或 KEYSTORE_PASSWORD，无法签名发布。"
               exit 1
             fi
-            echo "::notice::Секретов с ключом нет (например, pull request из форка) — APK собран, но не подписан и не выложен"
+            echo "::notice::当前构建未提供签名密钥。已构建未签名安装包，跳过发布。"
             echo "signed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           ks="$RUNNER_TEMP/island.p12"
           trap 'rm -f "$ks"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ks"
-          # Сначала — тот ли ключ лежит в секрете
+          # 验证签名密钥的证书指纹。
           info=$(keytool -list -v -keystore "$ks" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -alias island)
           key=$(awk -F'SHA256: *' 'NF > 1 {gsub(":", "", $2); print tolower($2); exit}' <<<"$info")
           if [[ "$key" != "$SIGNING_CERT_SHA256" ]]; then
-            echo "::error::В секрете KEYSTORE_BASE64 другой ключ ($key) — ожидался $SIGNING_CERT_SHA256"
+            echo "::error::KEYSTORE_BASE64 中的证书指纹为 $key，预期为 $SIGNING_CERT_SHA256。"
             exit 1
           fi
           bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
@@ -99,17 +99,17 @@ jobs:
           "$bt/apksigner" sign --ks "$ks" --ks-type PKCS12 --ks-key-alias island \
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
             --out out/DynamicIsland.apk "$RUNNER_TEMP/aligned.apk"
-          # Потом — что APK подписан именно им (сертификат не секрет, его видно в логе)
+          # 再次核对最终安装包的公开签名证书。
           certs=$("$bt/apksigner" verify --verbose --print-certs out/DynamicIsland.apk)
           echo "$certs"
           got=$(awk 'tolower($0) ~ /certificate sha-256 digest:/ {print tolower($NF); exit}' <<<"$certs")
           if [[ "$got" != "$SIGNING_CERT_SHA256" ]]; then
-            echo "::error::APK подписан не тем ключом ($got) — ожидался $SIGNING_CERT_SHA256"
+            echo "::error::安装包的签名证书指纹为 $got，预期为 $SIGNING_CERT_SHA256。"
             exit 1
           fi
           echo "signed=true" >> "$GITHUB_OUTPUT"
 
-      # Тестовые APK лежат неделю: потом пропадают сами, а версии для всех — в релизах
+      # 测试包保留一周，正式安装包在版本发布页提供下载。
       - uses: actions/upload-artifact@v4
         if: steps.sign.outputs.signed == 'true'
         with:
@@ -136,32 +136,25 @@ jobs:
           name: DynamicIsland-apk
           path: out
 
-      - name: Описание релиза из CHANGELOG.en.md и CHANGELOG.md
+      - name: 生成简体中文发布说明
         run: |
           v="${TAG#v}"
-          section() { awk -v v="$v" 'index($0, "## [" v "]") == 1 {f=1; next} /^## \[/ {f=0} f' "$1"; }
           {
-            cover="app/src/main/res/drawable-nodpi/release${v//./}_player.webp"
-            if [[ -f "$cover" ]]; then
-              printf '![Dynamic Island %s](https://raw.githubusercontent.com/%s/%s/%s)\n\n' "$v" "$GITHUB_REPOSITORY" "$TAG" "$cover"
-            fi
-            echo "## 🇬🇧 English"
-            section CHANGELOG.en.md
-            printf '\n**Install:** open `DynamicIsland.apk` on your phone. This Chinese edition installs alongside the upstream app. Updates to this Chinese edition preserve its own settings.\n\n---\n\n'
-            echo "## 🇷🇺 Русский"
-            section CHANGELOG.md
-            printf '\n**Установка:** откройте `DynamicIsland.apk` на телефоне. Китайскую версию можно установить рядом с оригиналом. При обновлении китайской версии её настройки сохраняются.\n'
+            echo "## 简体中文"
+            echo
+            awk -v v="$v" 'index($0, "## [" v "]") == 1 {f=1; next} /^## / {f=0} f' CHANGELOG.md
+            printf '\n### 安装与升级\n\n- 下载并打开 `DynamicIsland.apk`。覆盖安装同一签名的中文版可保留设置。\n'
           } > notes.md
           cat notes.md
 
-      # Релиз выпускает сам gh — без сторонних действий, которым пришлось бы доверить право на запись
-      - name: Релиз
+      # 使用 GitHub 官方命令行工具发布，无需向第三方操作授予写入权限。
+      - name: 发布中文版
         if: needs.build.outputs.release == 'true'
         run: |
           gh release create "$TAG" out/DynamicIsland.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Dynamic Island $TAG · Динамический остров" --notes-file notes.md --latest
+            --title "灵动岛中文版 $TAG" --notes-file notes.md --latest
 
-      - name: Обновить описание вышедшего релиза
+      - name: 更新发布说明
         if: needs.build.outputs.update == 'true'
         run: |
-          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md --title "Dynamic Island $TAG · Динамический остров"
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md --title "灵动岛中文版 $TAG"

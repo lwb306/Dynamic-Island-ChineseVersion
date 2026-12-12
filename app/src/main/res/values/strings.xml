@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dynamic Island CN</string>
-    <string name="a11y_label">Dynamic Island CN</string>
-    <string name="tile_label">Island CN</string>
-    <string name="a11y_desc">Shows a Dynamic Island–style capsule over the camera: music, timers, download progress, the flashlight and system events. The service sees which app is open to hide the player and show payments. The screen is read only in navigation apps (2GIS, Yandex Navigator, Maps and others), the Clock app and payment apps while they are open: in navigation apps — the distance to the next turn, the street, the arrival time and the arrow direction; in Clock — the timer and stopwatch time; in payment apps (Mir Pay, T-Pay, Google Wallet and others) — the phone payment screen and the amount, to show “Hold near reader” and then “Paid”. What is read stays on the phone. Song title, artist, album and duration are sent to lyrics providers. Optional weather sends your selected city and coordinates to Open-Meteo. Optional shade detection examines only the system notification panel; contacts and step counts stay on the phone. For the optional scroll-to-top gesture, the service checks scrollable elements in the foreground app without reading their text.</string>
+    <string name="app_name">灵动岛中文版</string>
+    <string name="a11y_label">灵动岛中文版</string>
+    <string name="tile_label">灵动岛中文版</string>
+    <string name="a11y_desc">在摄像头上方显示灵动岛胶囊，用于展示音乐、计时器、下载进度、手电筒和系统事件。无障碍服务可识别前台应用，以便隐藏播放器或显示支付状态。仅在导航、时钟和支付应用处于前台时读取屏幕内容：导航应用中的下个转弯距离、街道、预计到达时间和转向；时钟应用中的计时器及秒表时间；Mir Pay、T-Pay、Google 钱包等应用中的手机支付页面和金额，用于显示“请靠近读卡器”和“支付成功”。读取的内容保留在手机上。歌曲名称、歌手、专辑和时长会发送给歌词服务。开启天气功能后，所选城市和坐标会发送给 Open-Meteo。可选的通知面板检测仅检查系统通知面板。联系人和步数数据保留在手机上。启用返回顶部手势后，服务会检查前台应用中可滚动的元素，但不会读取其中的文本。</string>
 </resources>

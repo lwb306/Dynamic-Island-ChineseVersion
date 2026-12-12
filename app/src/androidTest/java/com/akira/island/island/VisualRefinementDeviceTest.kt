@@ -36,7 +36,7 @@ class VisualRefinementDeviceTest {
         try {
             compose.runOnUiThread {
                 com.akira.island.data.SettingsRepo.update { com.akira.island.data.IslandSettings(
-                    language=com.akira.island.data.AppLanguage.EN,reduceEffects=true,autoUpdateCheck=false,
+                    reduceEffects=true,autoUpdateCheck=false,
                     cardCharging=false,cardMedia=false,cardAlarm=false,cardLive=false,cardCall=false,
                     cardProgress=false,historyMinutes=0) }
                 com.akira.island.data.ExtrasRepo.update { com.akira.island.data.ExtraSettings(
@@ -49,14 +49,14 @@ class VisualRefinementDeviceTest {
             compose.onNodeWithTag("shortcut-row").assertIsDisplayed()
             compose.onNodeWithTag("app:com.akira.island").assertIsDisplayed()
             compose.onNodeWithTag("contact:content://com.android.contacts/contacts/991").assertIsDisplayed()
-            compose.onNodeWithContentDescription("Open summary").assertDoesNotExist()
+            compose.onNodeWithContentDescription("打开概览").assertDoesNotExist()
             val image=compose.onRoot().captureToImage().asAndroidBitmap()
             File(compose.activity.getExternalFilesDir(null),"pinned-row-summary.png").outputStream().use {
                 image.compress(Bitmap.CompressFormat.PNG,100,it)
             }
             val row=compose.onNodeWithTag("shortcut-row").fetchSemanticsNode().boundsInRoot
             assertTrue(row.height <= 60*compose.activity.resources.displayMetrics.density)
-            val timer=compose.onNodeWithText("Timer").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val timer=compose.onNodeWithText("计时器").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertTrue("Shortcuts stay above the existing action buttons",row.bottom<=timer.top)
             assertTrue(IslandBus.expanded.value)
         } finally { compose.runOnUiThread {
@@ -86,7 +86,7 @@ class VisualRefinementDeviceTest {
                 FaceUnlockCard(FacePhase.FAILURE,true)
             }
         } }
-        compose.onAllNodesWithText("Face ID").assertCountEquals(3)
+        compose.onAllNodesWithText("面容识别").assertCountEquals(3)
         val screenshot=compose.onRoot().captureToImage().asAndroidBitmap()
         File(compose.activity.getExternalFilesDir(null),"face-cards-refined.png").outputStream().use {
             screenshot.compress(Bitmap.CompressFormat.PNG,100,it)

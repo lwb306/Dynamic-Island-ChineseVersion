@@ -11,7 +11,6 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
-import com.akira.island.core.tr
 import com.akira.island.data.SettingsRepo
 import com.akira.island.data.LauncherVisibility
 
@@ -36,7 +35,7 @@ class IslandTile : TileService() {
         val tile = qsTile ?: return
         val on = IslandBus.serviceRunning.value
         tile.state = if (on) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = if (on) tr("Включён", "On") else tr("Выключен", "Off")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = if (on) "开启" else "关闭"
         tile.updateTile()
     }
 
@@ -47,7 +46,7 @@ class IslandTile : TileService() {
             // Служба выключится через мгновение — плитку гасим сразу
             qsTile?.let {
                 it.state = Tile.STATE_INACTIVE
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) it.subtitle = tr("Выключен", "Off")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) it.subtitle = "关闭"
                 it.updateTile()
             }
         } else {

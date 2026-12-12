@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.akira.island.core.IslandBus
-import com.akira.island.core.tr
 import com.akira.island.service.IslandBackdropBlur
 import com.akira.island.data.*
 import com.akira.island.island.PreviewScene
@@ -47,18 +46,18 @@ fun ColorsScreen(onBack: () -> Unit) {
     val s by SettingsRepo.state.collectAsState()
     var card by rememberSaveable { mutableStateOf(false) }
     var scene by rememberSaveable { mutableStateOf(PreviewScene.MUSIC) }
-    Page(tr("Цвет и рамка", "Color and border"), onBack, preview = {
+    Page("颜色和边框", onBack, preview = {
         SettingsPreview(card, scene, onScene = { scene = it }, onCardChange = { card = it })
     }) {
         SurfaceSettings(s, card)
         BorderSettings(s, card)
-        SectionHeader(tr("Текст и кнопки", "Text and controls"))
+        SectionHeader("文本和控件")
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.FormatColorText, tr("Свой цвет текста", "Custom text color"),
+            GroupToggle(Pos.First, Icons.Rounded.FormatColorText, "自定义文本颜色",
                 null, s.textColorEnabled, color = Tile.Purple) { value -> SettingsRepo.update { copy(textColorEnabled = value) } }
             if (s.textColorEnabled) TextPalette(s.textColor)
-            GroupToggle(Pos.Last, Icons.Rounded.TouchApp, tr("Свой цвет кнопок", "Custom control color"),
-                tr("Кнопки таймера и других карточек", "Timer and other card controls"), s.actionColorEnabled, color = Tile.Blue) { enabled ->
+            GroupToggle(Pos.Last, Icons.Rounded.TouchApp, "自定义控件颜色",
+                "计时器和其他卡片控件", s.actionColorEnabled, color = Tile.Blue) { enabled ->
                 card = true
                 scene = PreviewScene.TIMER
                 SettingsRepo.update { copy(actionColorEnabled = enabled) }
@@ -75,12 +74,12 @@ fun ColorsScreen(onBack: () -> Unit) {
 @Composable
 private fun SurfaceSettings(s: IslandSettings, card: Boolean) {
     var pickMaterial by rememberSaveable { mutableStateOf(false) }
-    val materialTitle = tr("Материал острова", "Island material")
-    SectionHeader(tr("Поверхность", "Surface"))
+    val materialTitle = "灵动岛材质"
+    SectionHeader("表面")
     Group {
         GroupItem(Pos.First, Icons.Rounded.Layers, materialTitle, s.material.title,
             color = Tile.Purple, onClick = { pickMaterial = true }) { Arrow() }
-        if (card) GroupToggle(Pos.Middle, Icons.Rounded.FormatColorFill, tr("Своя заливка карточки", "Custom card fill"),
+        if (card) GroupToggle(Pos.Middle, Icons.Rounded.FormatColorFill, "自定义卡片填充颜色",
             null, s.expandedColorEnabled, color = Tile.Blue) { value ->
             SettingsRepo.update { copy(expandedColorEnabled = value) }
         }
@@ -89,16 +88,16 @@ private fun SurfaceSettings(s: IslandSettings, card: Boolean) {
         }
         val opacity = if (s.usesBackdropBlur) s.glassOpacity else s.islandOpacity
         GroupSlider(Pos.Middle, Icons.Rounded.Opacity,
-            if (s.usesBackdropBlur) tr("Плотность стекла", "Glass density") else tr("Непрозрачность заливки", "Fill opacity"),
+            if (s.usesBackdropBlur) "玻璃浓度" else "填充不透明度",
             opacity.toFloat(), if (s.usesBackdropBlur) 40f..100f else 20f..100f, "$opacity%", color = Tile.Teal) { value ->
             SettingsRepo.update { if (usesBackdropBlur) copy(glassOpacity = value.toInt()) else copy(islandOpacity = value.toInt()) }
         }
         if (s.usesBackdropBlur) GlassBlurSettings(s)
-        GroupSlider(Pos.Middle, Icons.Rounded.Gradient, tr("Затемнение снизу", "Bottom shading"),
+        GroupSlider(Pos.Middle, Icons.Rounded.Gradient, "底部阴影",
             s.bottomGradient.toFloat(), 0f..80f, "${s.bottomGradient}%", color = Tile.Indigo) { value ->
             SettingsRepo.update { copy(bottomGradient = value.toInt()) }
         }
-        GroupToggle(Pos.Last, Icons.Rounded.Tonality, tr("Тень", "Shadow"), null, s.shadow, color = Tile.Gray) { value ->
+        GroupToggle(Pos.Last, Icons.Rounded.Tonality, "阴影", null, s.shadow, color = Tile.Gray) { value ->
             SettingsRepo.update { copy(shadow = value) }
         }
     }
@@ -113,33 +112,33 @@ private fun GlassBlurSettings(s: IslandSettings) {
     val islandRunning by IslandBus.serviceRunning.collectAsState()
     val strength = s.glassBlurStrength.coerceIn(0, 100)
     Box(Modifier.testTag("glass-blur-strength")) {
-        GroupSlider(Pos.Single, Icons.Rounded.BlurOn, tr("Сила размытия", "Blur strength"),
+        GroupSlider(Pos.Single, Icons.Rounded.BlurOn, "模糊强度",
             strength.toFloat(), 0f..100f, "$strength%", color = Tile.Teal) { value ->
             SettingsRepo.update { copy(glassBlurStrength = value.toInt().coerceIn(0, 100)) }
         }
     }
     BlurStrengthPreview(strength, blurAvailable && !s.reduceEffects)
     when {
-        s.reduceEffects -> SettingsHint(tr("Размытие отключено режимом уменьшения эффектов.", "Reduce effects turns off blur."))
-        blurRejected || !blurAvailable -> SettingsHint(tr("Системное размытие сейчас недоступно.", "System blur is currently unavailable."))
-        !islandRunning -> SettingsHint(tr("Размытие на экране появится после включения острова.", "Backdrop blur appears when the island is running."))
+        s.reduceEffects -> SettingsHint("启用“减少视觉效果”时会关闭模糊效果。")
+        blurRejected || !blurAvailable -> SettingsHint("系统模糊效果暂不可用。")
+        !islandRunning -> SettingsHint("灵动岛运行时会显示背景模糊效果。")
     }
 }
 
 @Composable
 private fun BorderSettings(s: IslandSettings, card: Boolean) {
     val mode = s.borderMode(card)
-    SectionHeader(tr("Рамка", "Border"))
+    SectionHeader("边框")
     SettingsTabs(if (card) BorderMode.entries else listOf(BorderMode.NONE, BorderMode.CUSTOM), mode, { value ->
         when (value) {
-            BorderMode.INHERIT -> tr("Как у капсулы", "Same as capsule")
-            BorderMode.NONE -> tr("Без рамки", "No border")
-            BorderMode.CUSTOM -> tr("Своя рамка", "Custom border")
+            BorderMode.INHERIT -> "与胶囊相同"
+            BorderMode.NONE -> "无边框"
+            BorderMode.CUSTOM -> "自定义边框"
         }
     }) { value -> SettingsRepo.update { withBorderMode(card, value) } }
     if (mode != BorderMode.CUSTOM) return
 
-    if (!card) GroupToggle(Pos.Single, Icons.Rounded.Palette, tr("Цвет активности", "Activity color"),
+    if (!card) GroupToggle(Pos.Single, Icons.Rounded.Palette, "活动颜色",
         null, s.outlineFromArt, color = Tile.Purple) { value -> SettingsRepo.update { copy(outlineFromArt = value) } }
     if (card || !s.outlineFromArt) Swatches(lineColors, if (card) s.expandedOutlineColor else s.outlineColor) { color ->
         SettingsRepo.update { if (card) copy(expandedOutlineColor = color) else copy(outlineColor = color) }
@@ -147,17 +146,17 @@ private fun BorderSettings(s: IslandSettings, card: Boolean) {
 
     val widths = s.borderWidths(card)
     SettingsTabs(BorderWidths.entries, widths, {
-        if (it == BorderWidths.UNIFORM) tr("Одинаковая толщина", "Uniform width") else tr("По сторонам", "Per edge")
+        if (it == BorderWidths.UNIFORM) "统一宽度" else "分别设置各边"
     }) { value -> SettingsRepo.update { withBorderWidths(card, value) } }
     Group {
         if (widths == BorderWidths.UNIFORM) {
             val value = (if (card) s.expandedOutlineWidth else s.outlineWidth).coerceIn(0.5f, 6f)
-            GroupSlider(Pos.First, Icons.Rounded.LineWeight, tr("Толщина рамки", "Border width"),
+            GroupSlider(Pos.First, Icons.Rounded.LineWeight, "边框宽度",
                 value, 0.5f..6f, formatDp(value) + " dp", color = Tile.Blue) { width ->
                 SettingsRepo.update { if (card) copy(expandedOutlineWidth = half(width)) else copy(outlineWidth = half(width)) }
             }
         } else {
-            val labels = listOf(tr("Сверху", "Top"), tr("Справа", "Right"), tr("Снизу", "Bottom"), tr("Слева", "Left"))
+            val labels = listOf("顶部", "右侧", "底部", "左侧")
             val icons = listOf(Icons.Rounded.BorderTop, Icons.Rounded.BorderRight, Icons.Rounded.BorderBottom, Icons.Rounded.BorderLeft)
             s.resolveOutline(card).edges.forEachIndexed { index, value ->
                 GroupSlider(if (index == 0) Pos.First else Pos.Middle, icons[index], labels[index], value,
@@ -167,7 +166,7 @@ private fun BorderSettings(s: IslandSettings, card: Boolean) {
             }
         }
         val opacity = if (card) s.expandedOutlineOpacity else s.outlineOpacity
-        GroupSlider(Pos.Last, Icons.Rounded.Opacity, tr("Непрозрачность рамки", "Border opacity"),
+        GroupSlider(Pos.Last, Icons.Rounded.Opacity, "边框不透明度",
             opacity.toFloat(), 0f..100f, "$opacity%", color = Tile.Gray) { value ->
             SettingsRepo.update { if (card) copy(expandedOutlineOpacity = value.toInt()) else copy(outlineOpacity = value.toInt()) }
         }
@@ -187,7 +186,7 @@ private fun TextPalette(selected: Long) {
         if (raw.length == 6) raw.toLongOrNull(16)?.let { rgb ->
             if (rgb in 0..0xFFFFFF) SettingsRepo.update { copy(textColor = 0xFF000000 or rgb) }
         }
-    }, label = { Text("HEX · #RRGGBB") }, isError = hex.isNotEmpty() && !valid,
+    }, label = { Text("十六进制颜色 · #RRGGBB") }, isError = hex.isNotEmpty() && !valid,
         singleLine = true, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth())
 }
 
@@ -278,7 +277,7 @@ fun Swatches(colors: List<Long>, selected: Long, modifier: Modifier = Modifier, 
             contentAlignment = Alignment.Center) {
             Box(Modifier.size(if (compact) 32.dp else 38.dp).border(1.dp, Ui.Outline, CircleShape),
                 contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Colorize, tr("Выбрать свой цвет", "Choose a custom color"),
+                Icon(Icons.Rounded.Colorize, "选择自定义颜色",
                     tint = Ui.Primary, modifier = Modifier.size(19.dp))
             }
         }

@@ -9,8 +9,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import com.akira.island.core.Lang
-import com.akira.island.core.tr
 import com.akira.island.data.CompactTrackInfo
 import com.akira.island.data.IslandMaterial
 import com.akira.island.data.PlayerStyle
@@ -21,7 +19,7 @@ import com.akira.island.ui.*
 @Composable
 fun SettingsSearchAction(open: (Screen) -> Unit) {
     IconButton(onClick = { open(Screen.SEARCH) }) {
-        Icon(Icons.Rounded.Search, tr("Поиск по настройкам", "Search settings"), tint = Ui.Primary)
+        Icon(Icons.Rounded.Search, "搜索设置", tint = Ui.Primary)
     }
 }
 
@@ -30,20 +28,20 @@ private data class SearchItem(val title: String, val section: String, val screen
 @Composable
 fun SearchScreen(query: String, onQuery: (String) -> Unit, onBack: () -> Unit, open: (Screen) -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
-    val items = remember(Lang.code) { searchCatalog() }
+    val items = remember { searchCatalog() }
     val found = remember(query, items) { items.filter { matchesSettingsSearch(query, "${it.title} ${it.section} ${it.words}") } }
-    Page(tr("Поиск по настройкам", "Search settings"), onBack, preview = {
+    Page("搜索设置", onBack, preview = {
         OutlinedTextField(query, { onQuery(it.take(80)) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(tr("Название или функция", "Name or feature")) },
+            label = { Text("应用名称或功能") },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) {
-                    Icon(Icons.Rounded.Close, tr("Очистить поиск", "Clear search"))
+                    Icon(Icons.Rounded.Close, "清除搜索")
                 }
             })
     }) {
-        SettingsHint(tr("Нажмите на результат, чтобы открыть нужный раздел.", "Tap a result to open its settings section."))
-        if (found.isEmpty()) Text(tr("Ничего не найдено", "No results"), color = Ui.Sub, modifier = Modifier.padding(12.dp))
+        SettingsHint("点按结果可打开对应的设置页面。")
+        if (found.isEmpty()) Text("无搜索结果", color = Ui.Sub, modifier = Modifier.padding(12.dp))
         else Group {
             found.forEachIndexed { index, item ->
                 GroupItem(posOf(index, found.size), Icons.Rounded.Search, item.title, item.section,
@@ -54,60 +52,60 @@ fun SearchScreen(query: String, onQuery: (String) -> Unit, onBack: () -> Unit, o
 }
 
 private fun searchCatalog(): List<SearchItem> {
-    val appearance = tr("Оформление", "Appearance")
-    val features = tr("Функции", "Features")
+    val appearance = "外观"
+    val features = "功能"
     return listOfNotNull(
-        if (com.akira.island.service.GalaxyDevice.samsung) SearchItem(tr("Samsung One UI", "Samsung One UI"),
-            features, Screen.GALAXY, "三星 Galaxy S Pen Shizuku 温度 设备 移动流量 网络 充电 触控笔 设备与工具 音频输出 可用存储 勿扰 省电 下次闹钟 battery thermal storage") else null,
-        SearchItem(tr("Положение и размер", "Position and size"), appearance, Screen.SIZE, "камера вырез капля отступ сверху смещение notch camera ширина высота top offset position width height"),
-        SearchItem(tr("Размер и форма", "Size and shape"), appearance, Screen.LOOK, "радиус скругление углы карточка текст icons radius rounded corners card scale"),
-        SearchItem(tr("Цвет и рамка", "Color and border"), appearance, Screen.COLORS, "заливка контур стороны прозрачность тень градиент fill outline opacity shadow gradient"),
-        SearchItem(tr("Стиль плеера", "Player style"), appearance, Screen.PLAYER_LOOK,
+        if (com.akira.island.service.GalaxyDevice.samsung) SearchItem("三星 One UI",
+            features, Screen.GALAXY, "三星 Galaxy S Pen Shizuku 温度 设备 移动流量 网络 充电 触控笔 设备与工具 音频输出 可用存储 勿扰 省电 下次闹钟") else null,
+        SearchItem("位置和大小", appearance, Screen.SIZE, "摄像头 挖孔 刘海 水滴 边距 顶部 偏移 宽度 高度"),
+        SearchItem("大小和形状", appearance, Screen.LOOK, "圆角 半径 胶囊 卡片 图标 缩放"),
+        SearchItem("颜色和边框", appearance, Screen.COLORS, "填充 描边 透明度 阴影 渐变"),
+        SearchItem("播放器样式", appearance, Screen.PLAYER_LOOK,
             PlayerStyle.entries.joinToString(" ") { it.title }),
-        SearchItem(tr("Обложка", "Artwork"), appearance, Screen.PLAYER_LOOK,
+        SearchItem("封面", appearance, Screen.PLAYER_LOOK,
             VinylStyle.entries.joinToString(" ") { it.title }),
-        SearchItem(tr("Песня в капсуле", "Song in the capsule"), appearance, Screen.PLAYER_CAPSULE,
+        SearchItem("在胶囊中显示歌曲", appearance, Screen.PLAYER_CAPSULE,
             (CompactTrackInfo.entries.map { it.title } + listOf(
-                tr("Ограничить ширину капсулы", "Limit capsule width"),
-                tr("Ширина капсулы с песней", "Capsule width with song"),
+                "限制胶囊宽度",
+                "播放音乐时的胶囊宽度",
             )).joinToString(" ")),
-        SearchItem(tr("Градиент плеера", "Player gradient"), appearance, Screen.PLAYER_LOOK, "обложка фон блик музыка touch artwork player background"),
-        SearchItem(tr("Цвет текста", "Text color"), appearance, Screen.COLORS, "цвет шрифт текст капсула карточка сводка font text color capsule card brief"),
+        SearchItem("播放器渐变", appearance, Screen.PLAYER_LOOK, "封面 背景 高光 音乐 触摸"),
+        SearchItem("文本颜色", appearance, Screen.COLORS, "字体 文字 胶囊 卡片 概览"),
         SearchItem(IslandMaterial.GLASS.title, appearance, Screen.COLORS,
-            "стекло плотность блики прозрачность glass reflections density material 玻璃 材质 密度 反光 透明 模糊"),
-        SearchItem(tr("Шрифт острова", "Island font"), appearance, Screen.FONT, "системный жирный начертание текст font bold typeface text"),
-        SearchItem(tr("Раскрытие острова", "Island expansion"), appearance, Screen.ANIM, "жидкое анимация пружина упругость скорость liquid expansion animation spring motion speed elasticity HyperOS"),
-        SearchItem(tr("Карточки под строкой состояния", "Cards below the status bar"), appearance, Screen.ANIM, "положение статус бар размещение placement wide card"),
-        SearchItem(tr("Эффекты", "Effects"), appearance, Screen.EFFECTS, "эквалайзер кадры батарея свечение blur fps frame rate battery glow equalizer"),
-        SearchItem(tr("Динамические карточки", "Dynamic cards"), features, Screen.CARDS, "музыка плеер звонок таймер диктофон music player call timer recorder navigation навигация"),
-        SearchItem(tr("Приложения для плеера", "Media apps"), features, Screen.CARDS, "фильтр музыка плеер выбранные apps filter playback"),
-        SearchItem(tr("Скорость сети в пустой капсуле", "Network speed in idle capsule"), features, Screen.CARDS, "скорость интернета трафик загрузка network speed traffic bandwidth"),
-        SearchItem(tr("Уведомления", "Notifications"), features, Screen.NOTIFICATIONS, "сообщения ответ длительность повторы message reply duration repeat WhatsApp Telegram"),
-        SearchItem(tr("Положение значка", "Icon position"), features, Screen.NOTIFICATIONS, "аватар камера по центру справа слева avatar camera center right left"),
-        SearchItem(tr("Компактный счётчик", "Compact count"), features, Screen.NOTIFICATIONS, "число уведомлений значок compact notification count icon"),
-        SearchItem(tr("Тихие уведомления", "Silent notifications"), features, Screen.NOTIFICATIONS, "Snapchat Instagram messages уведомления нет не приходят minimized silent"),
-        SearchItem(tr("Приложения", "Apps"), features, Screen.NOTIF_APPS, "уведомления всегда никогда исключения applications notifications always never"),
-        SearchItem(tr("Почему не показано", "Why it didn't show"), features, Screen.NOTIF_DIAG, "диагностика журнал сообщения пропуски notification diagnosis missing"),
-        SearchItem(tr("События", "Events"), features, Screen.EVENTS, "батарея зарядка wifi bluetooth наушники кейс VPN USB отладка hotspot headphones case battery charging debugging"),
-        SearchItem(tr("Показ событий", "Event display"), features, Screen.EVENTS, "длительность задержка duration delay timeout"),
-        SearchItem(tr("Поведение", "Behavior"), features, Screen.BEHAVIOR, "скрывать AOD блокировка расписание источник игры альбомная landscape games lockscreen schedule visibility source"),
-        SearchItem(tr("Когда нет активностей", "When no activities are active"), features, Screen.BEHAVIOR, "пустая капсула часы заряд idle empty capsule clock battery"),
-        SearchItem(tr("Автоскрытие пустого острова", "Auto-hide the idle island"), features, Screen.BEHAVIOR, "таймер скрывать камера ожидание timer idle hide timeout camera"),
-        SearchItem(tr("Вторая активность рядом", "Second activity alongside"), features, Screen.BEHAVIOR, "сторона пузырь слева справа bubble side left right"),
-        if (android.os.Build.VERSION.SDK_INT >= 31) SearchItem(tr("Скрывать на снимках и записях экрана", "Hide in screenshots and recordings"),
-            features, Screen.BEHAVIOR, "截屏 截图 录屏 录制 隐藏 screenshot recording capture hide") else null,
-        SearchItem(tr("Скрывать при записи экрана", "Hide while recording the screen"), features, Screen.BEHAVIOR, "запись экрана screen recording capture hide"),
-        SearchItem(tr("Удалить уведомление", "Dismiss notification"), features, Screen.GESTURES, "удаление жест долгое нажатие dismiss delete notification long press"),
-        SearchItem(tr("Жесты", "Gestures"), features, Screen.GESTURES, "нажатие свайп двойное вибрация gesture swipe tap double haptics"),
-        SearchItem(tr("Прокрутить наверх", "Scroll to top"), features, Screen.GESTURES, "прокрутка начало страницы список gesture scroll page list top"),
-        SearchItem(tr("Текст песен", "Lyrics"), features, Screen.LYRICS, "Spotify синхронизация задержка lyrics synchronization offset"),
-        SearchItem(tr("Системные плашки", "System banners"), features, Screen.BANNERS, "дубли уведомлений heads up duplicate notifications"),
-        SearchItem(tr("Дополнительная панель", "Extra controls"), features, Screen.EXTRAS, "ярлыки контакты погода шаги часы громкость яркость weather steps clock shortcuts contacts volume brightness"),
-        SearchItem(tr("Сводка", "Brief"), features, Screen.EXTRAS, "часы дата шаги погода страницы clock date steps weather pages"),
-        SearchItem(tr("Значок приложения", "App icon"), tr("О приложении", "About"), Screen.LAUNCHER, "скрыть значок рабочий стол лаунчер плитка hide icon home screen launcher tile"),
-        SearchItem(tr("Разрешения", "Permissions"), features, Screen.PERMISSIONS, "доступ специальные возможности запрещено accessibility restricted settings permission"),
-        SearchItem(tr("Не выгружать остров", "Keep the island running"), features, Screen.KEEPALIVE, "фон перезапуск остановка батарея background restart crash battery"),
-        SearchItem(tr("Банки", "Banks"), features, Screen.BANKS, "банк не открывается bank blocked accessibility"),
-        SearchItem(tr("Диагностика оплаты", "Payment diagnostics"), features, Screen.PAYDIAG, "NFC оплата перевод Т-Банк Belkart payment transfer"),
+            "玻璃 材质 密度 反光 透明 模糊"),
+        SearchItem("灵动岛字体", appearance, Screen.FONT, "系统 粗体 字体 文字 字重"),
+        SearchItem("灵动岛展开动画", appearance, Screen.ANIM, "液态 动画 弹簧 弹性 速度 HyperOS"),
+        SearchItem("在状态栏下方显示卡片", appearance, Screen.ANIM, "位置 状态栏 展开 消息 弹窗"),
+        SearchItem("效果", appearance, Screen.EFFECTS, "均衡器 帧率 省电 发光 模糊"),
+        SearchItem("动态卡片", features, Screen.CARDS, "音乐 播放器 通话 来电 计时器 倒计时 秒表 录音 录屏 导航 充电 下载 手电筒 闹钟"),
+        SearchItem("媒体应用", features, Screen.CARDS, "筛选 白名单 音乐 播放器 选择"),
+        SearchItem("在空闲胶囊中显示网速", features, Screen.CARDS, "网络速度 流量 带宽 下载"),
+        SearchItem("通知", features, Screen.NOTIFICATIONS, "消息 回复 时长 重复 微信 QQ"),
+        SearchItem("图标位置", features, Screen.NOTIFICATIONS, "头像 摄像头 居中 左侧 右侧"),
+        SearchItem("紧凑计数", features, Screen.NOTIFICATIONS, "通知数量 图标 消息"),
+        SearchItem("静默通知", features, Screen.NOTIFICATIONS, "消息 收不到 静音 通知"),
+        SearchItem("应用", features, Screen.NOTIF_APPS, "通知 始终 从不 例外 应用规则"),
+        SearchItem("未显示的原因", features, Screen.NOTIF_DIAG, "诊断 日志 消息 未收到 漏掉"),
+        SearchItem("系统事件", features, Screen.EVENTS, "电量 充电 无线网络 蓝牙 耳机 电池盒 VPN USB 调试 热点 连接数量 面容解锁 飞行模式"),
+        SearchItem("事件显示", features, Screen.EVENTS, "持续时间 延迟 超时"),
+        SearchItem("行为", features, Screen.BEHAVIOR, "隐藏 锁屏 计划 来源 游戏 横屏 息屏显示 AOD"),
+        SearchItem("没有进行中的活动时", features, Screen.BEHAVIOR, "空闲 胶囊 时钟 电量"),
+        SearchItem("自动隐藏空闲胶囊", features, Screen.BEHAVIOR, "计时器 隐藏 摄像头 超时"),
+        SearchItem("在旁边显示第二项活动", features, Screen.BEHAVIOR, "气泡 左侧 右侧 位置"),
+        if (android.os.Build.VERSION.SDK_INT >= 31) SearchItem("截图和录屏中隐藏",
+            features, Screen.BEHAVIOR, "截屏 截图 录屏 录制 隐藏") else null,
+        SearchItem("录屏时隐藏", features, Screen.BEHAVIOR, "屏幕录制 隐藏"),
+        SearchItem("清除通知", features, Screen.GESTURES, "删除 手势 长按 消息 左滑 右滑"),
+        SearchItem("手势", features, Screen.GESTURES, "点按 滑动 双击 振动 上滑 收起"),
+        SearchItem("滚动到顶部", features, Screen.GESTURES, "滚动 页面 开头 列表 返回顶部"),
+        SearchItem("歌词", features, Screen.LYRICS, "同步 滚动 音乐 偏移"),
+        SearchItem("系统横幅", features, Screen.BANNERS, "重复 消息 通知 弹窗"),
+        SearchItem("更多控件", features, Screen.EXTRAS, "快捷方式 联系人 应用 天气 步数 时钟 音量 亮度"),
+        SearchItem("概览", features, Screen.EXTRAS, "时钟 日期 计步 天气 页面"),
+        SearchItem("应用图标", "关于", Screen.LAUNCHER, "隐藏 桌面 启动器 磁贴"),
+        SearchItem("权限", features, Screen.PERMISSIONS, "访问 无障碍 受限设置 授权"),
+        SearchItem("保持灵动岛运行", features, Screen.KEEPALIVE, "后台 重启 停止 电池 保活"),
+        SearchItem("银行应用", features, Screen.BANKS, "无法打开 银行 限制 无障碍"),
+        SearchItem("支付诊断", features, Screen.PAYDIAG, "支付 转账 交易 NFC"),
     )
 }

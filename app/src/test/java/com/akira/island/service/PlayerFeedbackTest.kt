@@ -11,13 +11,13 @@ class PlayerFeedbackTest {
         assertEquals(false, spotifySavedState("com.spotify.music.ADD_TO_COLLECTION", ""))
         assertEquals(true, spotifySavedState("com.spotify.music.REMOVE_FROM_COLLECTION", ""))
         assertEquals(false, spotifySavedState("", "Add to Liked Songs"))
-        assertEquals(true, spotifySavedState("", "Видалити з медіатеки"))
+        assertEquals(true, spotifySavedState("", "从媒体库移除"))
         assertEquals(true, spotifySavedState("", "Remove from collection"))
     }
 
     @Test fun spotifySaveLabelAndIdTakeTheCorrectDirection() {
         assertEquals(false, spotifySavedState("", "Save"))
-        assertEquals(false, spotifySavedState("", "Сохранить"))
+        assertEquals(false, spotifySavedState("", "收藏"))
         assertEquals(true, spotifySavedState("com.spotify.music.extra.action.UNSAVE", "Save"))
         assertEquals(false, spotifySavedState("com.spotify.music.extra.action.SAVE", "Remove from collection"))
     }

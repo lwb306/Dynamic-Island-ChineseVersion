@@ -28,8 +28,7 @@ import com.akira.island.core.Notice
 import com.akira.island.core.NoticeStyle
 import com.akira.island.core.Tints
 import com.akira.island.R
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.AccentMode
 import com.akira.island.data.AppRule
 import com.akira.island.data.SettingsRepo
@@ -66,10 +65,10 @@ object Messages {
         if (n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0) return
         NotifApps.seen(service, pkg, appName)
         val rule = s.msgAppRules[pkg]
-        if (rule != AppRule.ALWAYS && n.category in skipCategories) return NotifDebug.add(pkg, trf("Служебное: {0}", "Service notification: {0}", n.category))
-        if (rule == AppRule.NEVER) return NotifDebug.add(pkg, tr("Выключено для приложения", "Turned off for this app"))
+        if (rule != AppRule.ALWAYS && n.category in skipCategories) return NotifDebug.add(pkg, formatText("服务通知：{0}", n.category))
+        if (rule == AppRule.NEVER) return NotifDebug.add(pkg, "对此应用已关闭")
         // Пока открыто само приложение, оно и так показывает сообщение — если не попросили показывать и тогда
-        if (!s.msgInApp && IslandBus.foregroundPackage.value == pkg) return NotifDebug.add(pkg, tr("Приложение открыто", "The app is open"))
+        if (!s.msgInApp && IslandBus.foregroundPackage.value == pkg) return NotifDebug.add(pkg, "应用处于前台")
 
         // Тихие и свёрнутые не показываем — как и система, если не попросили («Тихие уведомления» или
         // «Всегда» для приложения). Заглушённые «Не беспокоить» не показываем никогда
@@ -77,17 +76,16 @@ object Messages {
         val ranked = runCatching { service.currentRanking?.getRanking(sbn.key, ranking) == true }.getOrDefault(false)
         if (ranked) {
             if (!allowsMessageImportance(ranking.importance, s.msgQuiet, rule == AppRule.ALWAYS)) {
-                return NotifDebug.add(pkg, tr("Тихое уведомление — включите «Тихие уведомления» или «Всегда» для приложения",
-                    "Silent notification — turn on Silent notifications or Always for this app"))
+                return NotifDebug.add(pkg, "这是一条静默通知。可启用“静默通知”或将此应用设为“始终显示”。")
             }
-            if (!ranking.matchesInterruptionFilter()) return NotifDebug.add(pkg, tr("«Не беспокоить»", "Do Not Disturb"))
+            if (!ranking.matchesInterruptionFilter()) return NotifDebug.add(pkg, "勿扰模式")
         }
 
         // Экран блокировки: как в шторке — уведомления там скрыты, «секретные» не показываются,
         // у остальных без разрешения показывать содержимое видно только название приложения
         val locked = IslandBus.locked.value
         if (locked && !Lockscreen.showsNotifications(service)) {
-            return NotifDebug.add(pkg, tr("На экране блокировки уведомления выключены", "Notifications are off on the lock screen"))
+            return NotifDebug.add(pkg, "锁屏时已关闭通知显示")
         }
         val visibility = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && ranked) {
             val override = ranking.lockscreenVisibilityOverride
@@ -96,19 +94,19 @@ object Messages {
             n.visibility
         }
         val secret = visibility == Notification.VISIBILITY_SECRET
-        if (locked && secret) return NotifDebug.add(pkg, tr("Скрыто на экране блокировки", "Hidden on the lock screen"))
+        if (locked && secret) return NotifDebug.add(pkg, "锁屏时隐藏")
         val sensitive = Lockscreen.isSecure(service) &&
             (secret || visibility == Notification.VISIBILITY_PRIVATE && !Lockscreen.showsPrivate(service))
 
         val ex = n.extras ?: return
         // Мессенджер дописал в уведомление ваш же ответ — это не новое сообщение
-        if (ownLastMessage(ex)) return NotifDebug.add(pkg, tr("Ваше же сообщение", "Your own message"))
+        if (ownLastMessage(ex)) return NotifDebug.add(pkg, "自定义消息")
         val title = (ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
             ?: ex.getCharSequence(Notification.EXTRA_TITLE))?.toString()?.trim().orEmpty()
         val text = lastMessage(ex)
             ?: (ex.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: ex.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim()
             ?: ""
-        if (title.isEmpty() && text.isEmpty()) return NotifDebug.add(pkg, tr("Без текста", "No text"))
+        if (title.isEmpty() && text.isEmpty()) return NotifDebug.add(pkg, "无文本")
 
         @Suppress("DEPRECATION")
         val messages = ex.getParcelableArray(Notification.EXTRA_MESSAGES)
@@ -125,7 +123,7 @@ object Messages {
             messages?.size ?: n.number,
         )
         if (!deduplicator.shouldShow(sbn.key, pkg, identity, s.msgDedupe, SystemClock.elapsedRealtime())) {
-            return NotifDebug.add(pkg, tr("Повтор", "Repeat"))
+            return NotifDebug.add(pkg, "重复")
         }
 
         val avatar = runCatching {
@@ -157,7 +155,7 @@ object Messages {
                 extraMs = if (actions.isEmpty()) 2_000 else 4_500,
             ),
         )
-        NotifDebug.add(pkg, tr("Показано", "Shown"))
+        NotifDebug.add(pkg, "已显示")
         // «История уведомлений»: после плашки сообщение ждёт в острове
         if (s.historyMinutes != 0) Inbox.add(message, title.ifEmpty { appName })
         // Для «Системных плашек»: какой мессенджер и всплывает ли у него ещё своя плашка поверх острова
@@ -178,7 +176,7 @@ object Messages {
         }.orEmpty()
         val reply = all.firstOrNull { it.isReply }
         val read = all.firstOrNull { a ->
-            !a.isReply && listOf("прочит", "read", "标为已读", "标记为已读", "标记已读", "设为已读", "標為已讀", "標記為已讀", "標記已讀", "設為已讀")
+            !a.isReply && listOf("read", "标为已读", "标记为已读", "标记已读", "设为已读", "標為已讀", "標記為已讀", "標記已讀", "設為已讀")
                 .any { it in a.title.lowercase() }
         }
         val other = all.firstOrNull { !it.isReply }

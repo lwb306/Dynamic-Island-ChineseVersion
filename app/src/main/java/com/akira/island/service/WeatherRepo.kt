@@ -2,7 +2,6 @@ package com.akira.island.service
 
 import android.content.Context
 import com.akira.island.core.IslandBus
-import com.akira.island.core.tr
 import com.akira.island.data.ExtrasRepo
 import com.akira.island.data.ExtraSettings
 import kotlinx.coroutines.CancellationException
@@ -35,13 +34,13 @@ data class WeatherInfo(
     val isDay: Boolean? = null,
 ) {
     fun summary(): String = when (code) {
-        0 -> tr("Ясно", "Clear sky")
-        1, 2, 3 -> tr("Облачно", "Cloudy")
-        45, 48 -> tr("Туман", "Fog")
-        in 51..67, in 80..82 -> tr("Дождь", "Rain")
-        in 71..77, 85, 86 -> tr("Снег", "Snow")
-        in 95..99 -> tr("Гроза", "Thunderstorm")
-        else -> tr("Погода", "Weather")
+        0 -> "晴"
+        1, 2, 3 -> "多云"
+        45, 48 -> "雾"
+        in 51..67, in 80..82 -> "雨"
+        in 71..77, 85, 86 -> "雪"
+        in 95..99 -> "雷暴"
+        else -> "天气"
     }
 }
 data class WeatherCity(val name: String, val latitude: Double, val longitude: Double)
@@ -152,7 +151,7 @@ object WeatherRepo {
             val body = get("https://api.open-meteo.com/v1/forecast?latitude=${target.latitude}&longitude=${target.longitude}&current=temperature_2m,weather_code,is_day")
             parse(body, target.city, System.currentTimeMillis())
         },
-        failureMessage = { tr("Не удалось обновить погоду. Проверьте подключение.", "Weather update failed. Check your connection.") },
+        failureMessage = { "天气更新失败，请检查网络连接。" },
     )
     val state = loader.state
     val error = loader.error

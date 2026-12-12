@@ -48,7 +48,7 @@ class FollowupRegressionTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 SettingsRepo.init(context); ExtrasRepo.init(context)
-                SettingsRepo.update { IslandSettings(language = AppLanguage.EN, reduceEffects = true,
+                SettingsRepo.update { IslandSettings(reduceEffects = true,
                     autoUpdateCheck = false, lastSeenVersion = UpdateChecker.currentVersion(context)) }
                 ExtrasRepo.update { ExtraSettings() }
                 WeatherRepo.state.value = null; WeatherRepo.error.value = null; WeatherRepo.loading.value = false
@@ -155,13 +155,13 @@ class FollowupRegressionTest {
                 System.currentTimeMillis() - 12_000, false, System.currentTimeMillis(), stop = pending, pause = pending,
                 recordingKind = RecordingKind.VOICE)
             render { ExpandedContent(Act.ChronoA(c), SettingsRepo.current, null, BatteryInfo(70), 216.dp) }
-            compose.onNodeWithContentDescription("Pause recording").assertIsDisplayed().performClick()
+            compose.onNodeWithContentDescription("暂停录制").assertIsDisplayed().performClick()
             compose.waitUntil(10_000) { received.get() == 1 }
             assertNull("The island waits for confirmation from the real recorder", c.pausedMs)
             render { ExpandedContent(Act.ChronoA(c.copy(pausedMs = 12_000, resume = pending)), SettingsRepo.current, null, BatteryInfo(70), 216.dp) }
-            compose.onNodeWithContentDescription("Resume recording").assertIsDisplayed().performClick()
+            compose.onNodeWithContentDescription("继续录制").assertIsDisplayed().performClick()
             compose.waitUntil(10_000) { received.get() == 2 }
-            compose.onNodeWithContentDescription("Stop recording").performClick()
+            compose.onNodeWithContentDescription("停止录制").performClick()
             compose.waitUntil(10_000) { received.get() == 3 }
             screenshot("recorder-controls")
         } finally { context.unregisterReceiver(receiver) }

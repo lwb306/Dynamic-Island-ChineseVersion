@@ -1,98 +1,49 @@
 package com.akira.island.core
 
-import com.akira.island.data.AppLanguage
 import java.io.File
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
-import org.w3c.dom.Element
 
-/** Translation tables are data: validate their contract without starting Android. */
 class TranslationAssetsTest {
-    private val assets = File("src/main/assets/i18n")
-    private val placeholders = Regex("\\{\\d+\\}|%(?:\\d+\\$)?(?:\\.\\d+)?[sdf]")
+    private val main = File("src/main")
 
-    @Test
-    fun translatedTablesCoverExistingStringsAndPreserveFormatting() {
-        val baseline = Json.parseToJsonElement(File(assets, "fr.json").readText()).jsonObject.keys
-        for (language in listOf("id", "pt", "kk", "fr", "es")) {
-            val table = Json.parseToJsonElement(File(assets, "$language.json").readText()).jsonObject
-            assertEquals("$language must cover the same strings as the other translations", baseline, table.keys)
-            for ((key, value) in table) {
-                val text = value.jsonPrimitive.content
-                assertTrue("$language has an empty translation for $key", text.isNotBlank())
-                assertEquals("$language changed placeholders for $key",
-                    placeholders.findAll(key).map { it.value }.sorted().toList(),
-                    placeholders.findAll(text).map { it.value }.sorted().toList())
+    @Test fun interfaceHasOneLocale() {
+        assertEquals("zh", Lang.code)
+        assertEquals(Locale.SIMPLIFIED_CHINESE, Lang.locale)
+    }
+
+    @Test fun androidDefaultsDoNotDependOnTheSystemLanguage() {
+        val res = main.resolve("res")
+        val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        for (file in listOf("strings.xml", "settings_screens.xml")) {
+            val nodes = parser.parse(res.resolve("values/$file")).getElementsByTagName("string")
+            assertTrue(nodes.length > 0)
+            for (i in 0 until nodes.length) {
+                val value = nodes.item(i).textContent
+                assertTrue(value.isNotBlank())
+                assertFalse(value.any { it in '\u0400'..'\u04ff' })
             }
+            assertTrue(res.listFiles().orEmpty().none { it.name != "values" && it.resolve(file).exists() })
         }
     }
 
-    @Test
-    fun extendedTablesIncludeTheExistingCatalogAndPreservePlaceholders() {
-        val baseline = Json.parseToJsonElement(File(assets, "fr.json").readText()).jsonObject.keys
-        for (language in listOf("tr", "uk", "zh")) {
-            val table = Json.parseToJsonElement(File(assets, "$language.json").readText()).jsonObject
-            assertTrue("$language must cover the baseline catalog", table.keys.containsAll(baseline))
-            for ((key, value) in table) {
-                val text = value.jsonPrimitive.content
-                assertTrue("$language has an empty translation for $key", text.isNotBlank())
-                assertEquals("$language changed placeholders for $key",
-                    placeholders.findAll(key).map { it.value }.sorted().toList(),
-                    placeholders.findAll(text).map { it.value }.sorted().toList())
-            }
-        }
+    @Test fun onlyChineseReleaseNotesArePackaged() {
+        val assets = main.resolve("assets")
+        assertEquals(listOf("whatsnew.zh.md"), assets.list().orEmpty().filter { it.startsWith("whatsnew") })
+        assertTrue(assets.resolve("whatsnew.zh.md").readText().any { it in '\u3400'..'\u9fff' })
+        assertTrue(assets.resolve("i18n").listFiles().isNullOrEmpty())
     }
 
-    @Test
-    fun simplifiedChineseCoversAllExistingCatalogs() {
-        val chinese = Json.parseToJsonElement(File(assets, "zh.json").readText()).jsonObject.keys
-        val missing = assets.listFiles().orEmpty()
-            .filter { it.extension == "json" && it.nameWithoutExtension != "zh" }
-            .flatMap { Json.parseToJsonElement(it.readText()).jsonObject.keys }
-            .toSet() - chinese
-        assertTrue("Missing Simplified Chinese entries: $missing", missing.isEmpty())
+    @Test fun parametersAreSubstitutedOnce() {
+        assertEquals("来自应用{1}的 3 条消息", formatText("来自{0}的 {1} 条消息", "应用{1}", 3))
+        assertEquals("2 台设备，2 条记录", formatText("{0} 台设备，{0} 条记录", 2))
     }
 
-    @Test
-    fun simplifiedChineseSettingsScreensCoverAndroidResources() {
-        fun readStrings(directory: String): Map<String, String> {
-            val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(File("src/main/res/$directory/settings_screens.xml"))
-            val nodes = document.documentElement.getElementsByTagName("string")
-            return (0 until nodes.length).associate { index ->
-                val node = nodes.item(index) as Element
-                node.getAttribute("name") to node.textContent
-            }
-        }
-
-        val defaults = readStrings("values")
-        val chinese = readStrings("values-zh")
-        assertEquals(defaults.keys, chinese.keys)
-        val androidPlaceholders = Regex("%%|%(?:\\d+\\$)?(?:\\.\\d+)?[sdf]")
-        for ((key, value) in defaults) {
-            val localized = chinese.getValue(key)
-            assertTrue("Missing text for $key", localized.isNotBlank())
-            assertEquals(key, androidPlaceholders.findAll(value).map { it.value }.sorted().toList(),
-                androidPlaceholders.findAll(localized).map { it.value }.sorted().toList())
-        }
-    }
-
-    @Test
-    fun translatedLanguagesAreSelectable() {
-        assertEquals("id", AppLanguage.ID.code)
-        assertEquals("pt", AppLanguage.PT.code)
-        assertEquals("kk", AppLanguage.KK.code)
-        assertEquals("fr", AppLanguage.FR.code)
-        assertEquals("es", AppLanguage.ES.code)
-        assertEquals("tr", AppLanguage.TR.code)
-        assertEquals("uk", AppLanguage.UK.code)
-        assertEquals("Українська", AppLanguage.UK.title)
-        assertEquals("zh", AppLanguage.ZH.code)
-        assertEquals("简体中文", AppLanguage.ZH.title)
+    @Test fun noLanguagePickerIsExposed() {
+        val features = main.resolve("java/com/akira/island/ui/screens/FeaturesScreen.kt").readText()
+        assertFalse("languageDialog" in features)
+        assertTrue("重置所有设置" in features)
     }
 }

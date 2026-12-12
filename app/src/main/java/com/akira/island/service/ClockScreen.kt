@@ -11,7 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.akira.island.core.ChronoInfo
 import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -66,22 +66,22 @@ internal enum class ClockKind { TIMER, STOPWATCH }
 
 /** Подписи кнопок «Часов» — для нажатий на экране, кнопок уведомления и поиска кнопки, которую нажмёт остров. */
 object ClockWords {
-    private val start = listOf("старт", "start", "начать", "пуск", "запуст", "продолж", "возобнов", "resume")
-    private val pause = setOf("пауза", "pause", "стоп", "stop")
-    private val reset = listOf("сброс", "reset", "удал", "delete", "отмен", "cancel", "очист", "clear")
+    private val start = listOf("start", "resume", "continue")
+    private val pause = setOf("pause", "stop")
+    private val reset = listOf("reset", "delete", "cancel", "clear")
     private val nonLetters = Regex("[^\\p{L}]+")
     private val chineseActions = mapOf(
         ClockAction.START to setOf("开始", "開始", "启动", "啟動", "继续", "繼續", "恢复", "恢復", "重新开始", "重新開始", "开始计时", "開始計時", "继续计时", "繼續計時"),
         ClockAction.PAUSE to setOf("暂停", "暫停", "停止", "暂停计时", "暫停計時", "停止计时", "停止計時"),
         ClockAction.RESET to setOf("重置", "复位", "復位", "清零", "复零", "復零", "取消", "删除", "刪除", "重新计时", "重新計時"),
     )
-    private val timerName = Regex("таймер|(?<![a-z])(?:timer|count[ _-]?down)(?![a-z])|倒计时|倒計時|倒数计时|倒數計時|计时器|計時器|定时器|定時器")
-    private val stopwatchName = Regex("секундомер|(?<![a-z])stop[ _-]?watch(?![a-z])|秒表|碼錶|碼表|秒錶")
+    private val timerName = Regex("(?<![a-z])(?:timer|count[ _-]?down)(?![a-z])|倒计时|倒計時|倒数计时|倒數計時|计时器|計時器|定时器|定時器")
+    private val stopwatchName = Regex("(?<![a-z])stop[ _-]?watch(?![a-z])|秒表|碼錶|碼表|秒錶")
 
     /** Кнопки на экране «Часов», которые остров ищет и нажимает сам, — подпись целиком. */
-    internal val timerTabs = listOf("Таймер", "Timer", "Countdown", "计时器", "計時器", "倒计时", "倒計時",
+    internal val timerTabs = listOf("Timer", "Countdown", "计时器", "計時器", "倒计时", "倒計時",
         "倒数计时", "倒數計時", "计时", "計時", "定时器", "定時器")
-    internal val stopwatchTabs = listOf("Секундомер", "Stopwatch", "秒表", "秒錶", "碼錶", "碼表")
+    internal val stopwatchTabs = listOf("Stopwatch", "秒表", "秒錶", "碼錶", "碼表")
 
     internal fun kind(label: CharSequence?): ClockKind? {
         val text = label?.toString()?.lowercase() ?: return null
@@ -100,7 +100,7 @@ object ClockWords {
         chineseActions.entries.firstOrNull { command in it.value }?.let { return it.key }
         return when {
             words.any { w -> reset.any { w.startsWith(it) } } -> ClockAction.RESET
-            words.any { w -> w in pause || w.startsWith("приостанов") } -> ClockAction.PAUSE
+            words.any { w -> w in pause } -> ClockAction.PAUSE
             words.any { w -> start.any { w.startsWith(it) } } -> ClockAction.START
             else -> null
         }
@@ -202,7 +202,7 @@ internal fun clockScreenBase(previous: Long?, sample: Long, preciseStopwatch: Bo
 internal fun samsungPausedStopwatch(reported: Long, precise: Long?): Long =
     precise?.takeIf { reported % 1000 == 0L && it in reported..(reported + 999) } ?: reported
 
-private val pausedClock = Regex("已暫停|已暂停|暫停中|暂停中|\\bpaused\\b|приостанов|пауза", RegexOption.IGNORE_CASE)
+private val pausedClock = Regex("已暫停|已暂停|暫停中|暂停中|\\bpaused\\b", RegexOption.IGNORE_CASE)
 private val endedClock = Regex("已(?:结束|結束|完成|到期)|时间到|時間到|\\b(?:time(?:'s| is) up|timer (?:finished|expired))\\b",
     RegexOption.IGNORE_CASE)
 private val runningClock = Regex("倒(?:计时|計時|数计时|數計時)中|计时中|計時中|正在(?:计时|計時)")
@@ -845,7 +845,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         if (t != null) {
             val old = map[TIMER_KEY]
             val base = old?.takeIf { it.elapsedBase == t.base }?.base ?: (wallOffset + t.base)
-            map[TIMER_KEY] = ChronoInfo(TIMER_KEY, pkg, trf("Таймер · {0}", "Timer · {0}", label), icon, base, true,
+            map[TIMER_KEY] = ChronoInfo(TIMER_KEY, pkg, formatText("计时器 · {0}", label), icon, base, true,
                 old?.postTime ?: wall, pausedMs = t.pausedMs, elapsedBase = t.base)
         } else {
             map.remove(TIMER_KEY)
@@ -853,7 +853,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         if (w != null) {
             val old = map[STOPWATCH_KEY]
             val base = old?.takeIf { it.elapsedBase == w.base }?.base ?: (wallOffset + w.base)
-            map[STOPWATCH_KEY] = ChronoInfo(STOPWATCH_KEY, pkg, trf("Секундомер · {0}", "Stopwatch · {0}", label), icon, base, false,
+            map[STOPWATCH_KEY] = ChronoInfo(STOPWATCH_KEY, pkg, formatText("秒表 · {0}", label), icon, base, false,
                 old?.postTime ?: wall, pausedMs = w.pausedMs, elapsedBase = w.base)
         } else {
             map.remove(STOPWATCH_KEY)

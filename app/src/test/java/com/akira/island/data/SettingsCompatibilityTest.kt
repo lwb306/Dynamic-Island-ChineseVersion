@@ -15,7 +15,6 @@ class SettingsCompatibilityTest {
         assertEquals(120, settings.width)
         assertEquals(34, settings.height)
         assertEquals(2.5f, settings.outlineWidth, 0f)
-        assertEquals(AppLanguage.KK, settings.language)
         assertEquals(LandscapeMode.CAMERA, settings.landscape)
         assertEquals(MessageStyle.PILL, settings.messageStyle)
         assertEquals(listOf(QuickAction.TIMER, QuickAction.DND), settings.quickActions)
@@ -26,9 +25,20 @@ class SettingsCompatibilityTest {
         assertFalse(settings.swipeActivities)
     }
 
-    @Test fun newAppearanceAndLanguagesSurviveRestart() {
+    @Test fun previousLanguagesAreIgnoredWithoutLosingUserSettings() {
+        for (code in listOf("SYSTEM", "RU", "EN", "ID", "PT", "KK", "FR", "ES", "TR", "UK", "ZH", "unknown")) {
+            val old = """{"language":"$code","width":137,"evHotspot":true,"cardMedia":false,"evWifiOff":false,"evWifiOn":false}"""
+            val current = json.decodeIslandSettings(old)
+            assertEquals(137, current.width)
+            assertTrue(current.evHotspot)
+            assertFalse(current.cardMedia)
+            assertFalse(current.evWifi)
+            assertFalse(json.encodeToString(current).contains("\"language\""))
+        }
+    }
+
+    @Test fun newAppearanceSurvivesRestart() {
         val before = IslandSettings(
-            language = AppLanguage.FR,
             cornerRadius = 8, expandedCornerRadius = 24,
             outlineTopWidth = 0f, outlineRightWidth = 2f, outlineBottomWidth = 4f, outlineLeftWidth = 1f,
             expandedOutlineWidth = 3f, expandedOutlineOpacity = 45,
@@ -37,7 +47,6 @@ class SettingsCompatibilityTest {
             idleClockBattery = true, hideOnAod = true,
         )
         assertEquals(before, json.decodeFromString<IslandSettings>(json.encodeToString(before)))
-        assertEquals(AppLanguage.ES, json.decodeFromString<IslandSettings>("""{"language":"ES"}""").language)
     }
 
     @Test

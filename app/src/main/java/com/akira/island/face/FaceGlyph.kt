@@ -103,7 +103,7 @@ fun FaceUnlockCard(phase: FacePhase, reduced: Boolean, modifier: Modifier = Modi
         .glassSurface(RoundedCornerShape(28.dp), Color.Black, .82f), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FaceGlyph(phase, reduced, Modifier.size(48.dp))
-            Text("Face ID", color = Color.White, fontSize = 15.sp, customizable = false)
+            Text("面容识别", color = Color.White, fontSize = 15.sp, customizable = false)
         }
     }
 }

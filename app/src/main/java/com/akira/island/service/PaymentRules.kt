@@ -7,8 +7,8 @@ internal object PaymentRules {
     fun amountKey(amount: String): String {
         val raw = normalizeRecognitionText(amount).lowercase(Locale.ROOT)
         val currency = when {
-            Regex("byn|бел.*руб").containsMatchIn(raw) -> "BYN"
-            Regex("rub|rur|руб|₽|(?:^|\\s)р\\.?(?:$|\\s)").containsMatchIn(raw) -> "RUB"
+            Regex("byn").containsMatchIn(raw) -> "BYN"
+            Regex("rub|rur|₽").containsMatchIn(raw) -> "RUB"
             listOf("hkd", "hk$", "港元", "港币", "港幣").any { it in raw } -> "HKD"
             listOf("twd", "nt$", "新台币", "新台幣", "新臺幣").any { it in raw } -> "TWD"
             listOf("jpy", "日元", "日圆", "日圓").any { it in raw } -> "JPY"

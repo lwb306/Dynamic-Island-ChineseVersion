@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.akira.island.R
-import com.akira.island.core.tr
 import com.akira.island.data.LauncherVisibility
 import com.akira.island.service.IslandTile
 import com.akira.island.ui.Page
@@ -31,20 +30,14 @@ fun LauncherScreen(onBack: () -> Unit) {
     var requestingTile by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
 
-    Page(tr("Значок приложения", "App icon"), onBack) {
-        InfoText(tr(
-            "Можно убрать значок с рабочего стола и из списка приложений. Сам остров продолжит работать, а настройки и обновления сохранятся.",
-            "You can hide the icon from the home screen and app drawer. The island keeps working, and your settings and updates are preserved.",
-        ))
-        SectionHeader(tr("Сначала проверьте вход в настройки", "First test how to reopen settings"))
-        InfoText(tr(
-            "Добавьте плитку «Остров» в быстрые настройки Android. Затем зажмите её: должен открыться этот экран. Перед каждым новым скрытием нужно проверить вход через плитку.",
-            "Add the Island tile to Android Quick Settings. Then long-press it: this screen should open. Test the tile again before hiding the icon each time.",
-        ))
+    Page("应用图标", onBack) {
+        InfoText("可在主屏幕和应用列表中隐藏应用图标。灵动岛会继续运行，设置和更新状态会保留。")
+        SectionHeader("请先测试能否重新打开设置")
+        InfoText("将灵动岛磁贴添加到 Android 快捷设置。长按磁贴，确认能打开此页面。每次隐藏应用图标之前，请重新测试磁贴。")
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (!requestingTile) {
-                PillAction(tr("Добавить или проверить плитку", "Add or check tile")) {
+                PillAction("添加或测试磁贴") {
                     requestingTile = true
                     error = false
                     val manager = context.getSystemService(StatusBarManager::class.java)
@@ -67,42 +60,30 @@ fun LauncherScreen(onBack: () -> Unit) {
                     }
                 }
             } else {
-                Text(tr("Ожидание ответа Android…", "Waiting for Android…"), color = Ui.Sub)
+                Text("正在等待 Android 响应…", color = Ui.Sub)
             }
         } else {
-            InfoText(tr(
-                "Откройте шторку полностью, нажмите «Изменить» и перенесите плитку «Остров» к активным плиткам. Если она уже была добавлена до обновления, удалите и добавьте её снова.",
-                "Fully expand Quick Settings, tap Edit, and drag the Island tile into the active tiles. If it was already added before updating, remove it and add it again.",
-            ))
+            InfoText("完全展开快捷设置，点按“编辑”，将灵动岛磁贴拖到当前磁贴区域。若已在更新前添加，请移除后重新添加。")
         }
         Text(
             when {
-                state.recoveryTested -> tr("Вход через плитку проверен", "Tile recovery tested")
-                state.tileAdded -> tr("Плитка добавлена. Теперь зажмите её в шторке", "Tile added. Now long-press it in Quick Settings")
-                else -> tr("Плитка ещё не подтверждена Android", "Android has not confirmed the tile yet")
+                state.recoveryTested -> "已通过磁贴打开应用"
+                state.tileAdded -> "磁贴已添加。请在快捷设置中长按该磁贴。"
+                else -> "Android 尚未确认磁贴已添加"
             },
             color = Ui.Sub,
         )
         if (error) {
-            Text(tr(
-                "Не удалось выполнить действие. Значок остаётся доступен; попробуйте снова.",
-                "The action could not be completed. The icon remains available; try again.",
-            ), color = Ui.Sub)
+            Text("未能完成操作。应用图标仍可使用，请重试。", color = Ui.Sub)
         }
 
         TextButton(
             enabled = state.hidden || state.canHide,
             onClick = { error = !LauncherVisibility.setHidden(context, !state.hidden) },
         ) {
-            Text(if (state.hidden) tr("Вернуть значок", "Show icon") else tr("Скрыть значок", "Hide icon"))
+            Text(if (state.hidden) "显示图标" else "隐藏图标")
         }
-        InfoText(tr(
-            "Чтобы вернуть значок, зажмите плитку «Остров» и нажмите «Вернуть значок». Удаление плитки тоже вернёт значок. Ещё один вход: настройки Android → Спец. возможности → Динамический остров → настройки службы (значок шестерёнки).",
-            "To restore the icon, long-press the Island tile and tap Show icon. Removing the tile also restores the icon. You can also use Android Settings → Accessibility → Dynamic Island → service settings (the gear icon).",
-        ))
-        InfoText(tr(
-            "Некоторые рабочие столы обновляют значки с задержкой. Старый закреплённый ярлык после обновления может остаться — удалите его вручную. Android также может оставить системный значок «О приложении». Названия пунктов и видимость шестерёнки зависят от прошивки; если плитка не открывает этот экран, скрытие недоступно.",
-            "Some launchers refresh icons with a delay. An old pinned shortcut may remain after updating; remove it manually. Android may also show a system App info entry. Menu names and the settings gear depend on your phone. Hiding stays unavailable if the tile does not open this screen.",
-        ))
+        InfoText("要恢复图标，长按灵动岛磁贴并点按“显示图标”。移除磁贴也会恢复图标。你还可以打开“Android 设置 → 无障碍 → 灵动岛 → 服务设置（齿轮图标）”。")
+        InfoText("部分桌面启动器会延迟刷新图标。更新后如果仍有旧的固定快捷方式，可手动移除。Android 可能仍会显示系统“应用信息”入口。菜单名称和设置图标因设备而异。快捷设置磁贴能打开此页面后，才可隐藏应用图标。")
     }
 }

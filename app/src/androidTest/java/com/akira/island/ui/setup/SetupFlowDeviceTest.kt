@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.akira.island.core.tr
 import com.akira.island.data.SettingsRepo
 import com.akira.island.ui.IslandTheme
 import com.akira.island.ui.MainActivity
@@ -41,17 +40,17 @@ class SetupFlowDeviceTest {
             compose.runOnIdle { access.value = SetupAccess(true, false, true) }
             next.assertIsNotEnabled()
             compose.runOnIdle { access.value = SetupAccess(true, true, false) }
-            compose.onAllNodesWithContentDescription(tr("Разрешено", "Granted")).assertCountEquals(2)
+            compose.onAllNodesWithContentDescription("已授权").assertCountEquals(2)
             next.assertIsEnabled().performClick()
-            compose.onNodeWithText(tr("Ваш остров", "Your island")).assertExists()
-            compose.onNodeWithText(tr("Стекло", "Glass")).performScrollTo().performClick()
+            compose.onNodeWithText("你的灵动岛").assertExists()
+            compose.onNodeWithText("玻璃效果").performScrollTo().performClick()
             compose.runOnIdle { assertTrue(SettingsRepo.current.liquidGlass) }
             next.performClick()
-            compose.onNodeWithText(tr("Ваши активности", "Your activities")).assertExists()
-            compose.onNodeWithText(tr("Точка доступа", "Hotspot")).performScrollTo().performClick()
+            compose.onNodeWithText("你的活动").assertExists()
+            compose.onNodeWithText("热点").performScrollTo().performClick()
             compose.runOnIdle { assertTrue(SettingsRepo.current.evHotspot) }
             next.performClick()
-            compose.onNodeWithText(tr("Остров готов!", "Your island is ready!")).assertExists()
+            compose.onNodeWithText("灵动岛已就绪！").assertExists()
             next.performClick()
             compose.runOnIdle { assertTrue(finished) }
         } finally {

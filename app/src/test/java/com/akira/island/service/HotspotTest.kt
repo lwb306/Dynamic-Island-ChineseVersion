@@ -93,21 +93,19 @@ class HotspotTest {
         assertEquals(1, parse("Hotspot", "1 connected device")?.clients)
         assertEquals(2, parse("Hotspot", "Connected devices: 2")?.clients)
     }
-    @Test fun russianNotificationVariantsAreParsed() {
-        for (text in listOf("Подключено устройств: 2", "Подключено 2 устройства", "2 подключённых устройства", "2 устройства подключено")) {
-            assertEquals(text, HotspotEvidence(true, 2), parse("Точка доступа включена", text))
-        }
-        assertEquals(0, parse("Точка доступа", "Устройства не подключены")?.clients)
+    @Test fun unsupportedHotspotPhrasesDoNotTriggerTheCard() {
+        assertNull(parse("Точка доступа включена", "Подключено устройств: 2"))
+        assertNull(parse("Punto de acceso", "2 dispositivos conectados"))
     }
-    @Test fun supportedTranslatedClientPhrasesAreParsed() {
-        for ((title, text) in listOf("Hotspot" to "2 perangkat terhubung", "Ponto de acesso" to "2 dispositivos conectados",
-            "Punto de acceso" to "2 dispositivos conectados", "Point d’accès" to "2 appareils connectés", "Кіру нүктесі" to "2 құрылғы қосылған")) {
-            assertEquals(text, 2, parse(title, text)?.clients)
+    @Test fun chineseClientPhrasesAreParsed() {
+        for (text in listOf("已连接 2 台设备", "2 个设备已连接", "已连接设备：2")) {
+            assertEquals(text, HotspotEvidence(true, 2), parse("个人热点已开启", text))
         }
+        assertEquals(0, parse("热点", "没有设备连接")?.clients)
     }
     @Test fun unknownClientCountIsNotZeroOrTheSsidNumber() {
         assertEquals(HotspotEvidence(true), parse("Mobile hotspot", "Pixel 8 Pro · 2.4 GHz · 12 MB"))
-        assertEquals(HotspotEvidence(true), parse("Точка доступа", "AndroidAP123"))
+        assertEquals(HotspotEvidence(true), parse("个人热点", "AndroidAP123"))
     }
     @Test fun contradictoryCountsAreUnknown() {
         assertNull(parse("Hotspot", "1 device connected", "2 devices connected")?.clients)
@@ -117,10 +115,10 @@ class HotspotTest {
         assertEquals(0, parse("Hotspot", "No devices connected")?.clients)
     }
     @Test fun disabledHotspotIsNotConfusedWithADisconnectedClient() {
-        assertEquals(HotspotEvidence(false), parse("Точка доступа выключена"))
+        assertEquals(HotspotEvidence(false), parse("移动热点已关闭"))
         assertEquals(HotspotEvidence(false), parse("Mobile hotspot disabled"))
         assertEquals(HotspotEvidence(false), parse("Hotspot", "Disabled"))
-        assertEquals(HotspotEvidence(true), parse("Точка доступа", "Устройство отключено"))
+        assertEquals(HotspotEvidence(true), parse("个人热点", "设备已断开"))
     }
     @Test fun longOrUnsupportedCountsStayUnknown() {
         assertNull(parse("Hotspot", "10000 devices connected")?.clients)

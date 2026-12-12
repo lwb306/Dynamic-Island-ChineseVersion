@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.akira.island.core.IslandBus
 import com.akira.island.core.MediaInfo
-import com.akira.island.core.tr
 import com.akira.island.data.IslandSettings
 import com.akira.island.service.TrackRhythm
 
@@ -31,9 +30,9 @@ internal fun PlayerIndicator(
 ) {
     val egg by IslandBus.egg.collectAsState()
     val label = when {
-        media.loading -> tr("Буферизация", "Buffering")
-        media.playing -> tr("Воспроизведение", "Playing")
-        else -> tr("Пауза", "Paused")
+        media.loading -> "缓冲中"
+        media.playing -> "播放中"
+        else -> "已暂停"
     }
     val tint = remember(accent) { equalizerTint(accent) }
     val followTrack = !LocalIslandPreview.current && !egg && s.liveEqualizer && media.playing && !media.loading && media.hasPlaybackPosition

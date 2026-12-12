@@ -48,7 +48,6 @@ import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Notice
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
 import com.akira.island.data.IslandSettings
 import com.akira.island.update.DownloadState
 import com.akira.island.update.UpdateChecker
@@ -119,7 +118,7 @@ fun UpdateCard(n: Notice, s: IslandSettings, wideWidth: Dp) {
                 Text(n.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold.island, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 // Пока качается, справа кольцо — вместо длинной подписи коротко, что происходит
-                val caption = if (loading) tr("Скачивается…", "Downloading…") else n.caption
+                val caption = if (loading) "正在下载…" else n.caption
                 if (failed != null) {
                     // Ошибку — целиком, в две строки: по ней понятно, что делать
                     Text(failed, color = Tints.Orange, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -141,7 +140,7 @@ fun UpdateCard(n: Notice, s: IslandSettings, wideWidth: Dp) {
         }
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CardButton(if (release == null) tr("Что нового", "What's new") else tr("Позже", "Later"),
+            CardButton(if (release == null) "更新内容" else "稍后",
                 Color.White.copy(alpha = 0.1f), Color.White.copy(alpha = 0.75f)) {
                 when {
                     release == null -> Controls.openApp(context, context.packageName)
@@ -152,10 +151,10 @@ fun UpdateCard(n: Notice, s: IslandSettings, wideWidth: Dp) {
             }
             CardButton(
                 when {
-                    release == null -> tr("Готово", "Done")
+                    release == null -> "完成"
                     progress != null -> "${(progress * 100).toInt()}%"
-                    ready != null -> tr("Установить", "Install")
-                    else -> tr("Обновить", "Update")
+                    ready != null -> "安装"
+                    else -> "更新"
                 },
                 Tints.Lavender, Ink, bold = true,
                 icon = if (release != null && progress == null) Ios.download else null,

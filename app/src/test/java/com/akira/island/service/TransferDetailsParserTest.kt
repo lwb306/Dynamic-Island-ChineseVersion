@@ -11,8 +11,8 @@ class TransferDetailsParserTest {
         assertEquals(120L, d.etaSeconds)
         assertEquals(TransferDirection.DOWN, d.direction)
     }
-    @Test fun russianCommaAndUpload() {
-        val d = TransferDetailsParser.parse("Отправка: 2,5 МБ/с\nОсталось 3 минуты")!!
+    @Test fun decimalCommaAndUpload() {
+        val d = TransferDetailsParser.parse("Upload: 2,5 MB/s\nRemaining 3 minutes")!!
         assertEquals(2_500_000.0, d.bytesPerSecond!!, 0.0)
         assertEquals(180L, d.etaSeconds)
         assertEquals(TransferDirection.UP, d.direction)

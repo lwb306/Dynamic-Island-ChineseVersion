@@ -68,9 +68,24 @@ class ChineseRecognitionTest {
 
     @Test fun selectsChineseUpdateNotesWhenAvailable() {
         val notes = "## 简体中文\n- 中文更新\n## English\n- English update\n## Русский\n- Обновление"
-        assertEquals(listOf("- 中文更新"), localNotes(notes, "zh"))
-        assertEquals(listOf("- English update"), localNotes(notes, "en"))
-        assertEquals(listOf("- Обновление"), localNotes(notes, "ru"))
-        assertEquals(listOf("- English update"), localNotes("## English\n- English update", "zh"))
+        assertEquals(listOf("- 中文更新"), localNotes(notes))
+        assertTrue(localNotes("## English\n- English update").isEmpty())
+        assertEquals(listOf("### 新版本", "- 修复问题"), localNotes("### 新版本\n- 修复问题"))
+    }
+
+    @Test fun unsupportedLabelsDoNotTriggerActions() {
+        assertNull(ClockWords.action("Пауза"))
+        assertNull(ClockWords.kind("Секундомер"))
+        assertFalse(isPauseRecordingAction("Приостановить запись"))
+        assertNull(spotifySavedState("", "Сохранить"))
+        assertFalse(PayScreenParser.paid("Оплата прошла"))
+        assertNull(TransferDetailsParser.parse("Отправка: 2,5 МБ/с"))
+    }
+
+    @Test fun englishInputKeepsChineseDisplayUnits() {
+        assertEquals("120米", LiveParser.findDistance(listOf("Turn left in 120 m")))
+        assertEquals("预计 14:20 到达 · 5分钟", LiveParser.findEta(listOf("14:20 · 5 min")))
+        assertEquals(ClockAction.PAUSE, ClockWords.action("Pause"))
+        assertEquals(ClockAction.START, ClockWords.action("Resume"))
     }
 }

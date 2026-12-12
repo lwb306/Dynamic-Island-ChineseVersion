@@ -8,7 +8,7 @@ class PaymentRulesTest {
         assertNotEquals(PaymentRules.amountKey("5 ₽"), PaymentRules.amountKey("50 ₽"))
         assertNotEquals(PaymentRules.amountKey("50 ₽"), PaymentRules.amountKey("500 ₽"))
         assertEquals(PaymentRules.amountKey("500 ₽"), PaymentRules.amountKey("500,00 RUB"))
-        assertEquals(PaymentRules.amountKey("1 250,50 руб."), PaymentRules.amountKey("RUB 1250.50"))
+        assertEquals(PaymentRules.amountKey("1 250,50 RUB"), PaymentRules.amountKey("RUB 1250.50"))
     }
 
     @Test fun `currencies remain distinct`() {
@@ -41,18 +41,18 @@ class PaymentRulesTest {
     }
 
     @Test fun `success requires confirmation and failure overrides positive substring`() {
-        assertTrue(PayScreenParser.paid("Оплата прошла"))
-        assertTrue(PayScreenParser.paid("Аплата выканана"))
-        assertFalse(PayScreenParser.paid("Оплата не прошла"))
+        assertTrue(PayScreenParser.paid("支付成功"))
+        assertTrue(PayScreenParser.paid("Payment successful"))
+        assertFalse(PayScreenParser.paid("支付失败"))
         assertFalse(PayScreenParser.paid("Payment unsuccessful"))
-        assertFalse(PayScreenParser.paid("Поднесите телефон к терминалу"))
-        assertFalse(PayScreenParser.paid("Баланс 500 BYN"))
+        assertFalse(PayScreenParser.paid("Hold near reader"))
+        assertFalse(PayScreenParser.paid("余额 500 BYN"))
     }
 
     @Test fun `amount extraction does not use card suffix as purchase amount`() {
-        assertEquals("500 ₽", PayScreenParser.amount("Перевод на 500 ₽, счет карты *2067. Доступно 503,35 ₽"))
-        assertEquals("12.50 USD", PayScreenParser.amount("Карта *1234. Покупка 12.50 USD"))
-        assertTrue(PayScreenParser.ready("Для оплаты поднесите телефон к терминалу"))
+        assertEquals("500 ₽", PayScreenParser.amount("转账 500 ₽，卡号 *2067。余额 503,35 ₽"))
+        assertEquals("12.50 USD", PayScreenParser.amount("卡号 *1234. Purchase 12.50 USD"))
+        assertTrue(PayScreenParser.ready("请靠近读卡器"))
     }
 
     @Test

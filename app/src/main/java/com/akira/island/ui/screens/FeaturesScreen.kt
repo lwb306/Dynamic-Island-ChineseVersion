@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.FormatLineSpacing
 import androidx.compose.material.icons.rounded.Gesture
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -43,9 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.akira.island.core.Lang
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.AccentMode
 import androidx.compose.material.icons.rounded.AlignHorizontalLeft
 import androidx.compose.material.icons.rounded.AlignHorizontalRight
@@ -61,7 +58,6 @@ import com.akira.island.data.LandscapeMode
 import com.akira.island.data.LockScreenMode
 import com.akira.island.data.MessageIconMode
 import com.akira.island.data.MessageStyle
-import com.akira.island.data.AppLanguage
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
 import com.akira.island.ui.ChoiceDialog
@@ -94,81 +90,68 @@ import com.akira.island.data.QuickAction
  */
 @Composable
 fun FeaturesScreen(open: (Screen) -> Unit) {
-    val s by SettingsRepo.state.collectAsState()
     var confirmReset by remember { mutableStateOf(false) }
-    var languageDialog by remember { mutableStateOf(false) }
 
-    Page(tr("Функции", "Features"), action = { SettingsSearchAction(open) }) {
-        SectionHeader(tr("Что показывает остров", "What the island shows"))
+    Page("功能", action = { SettingsSearchAction(open) }) {
+        SectionHeader("灵动岛显示内容")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.Dashboard, tr("Динамические карточки", "Dynamic cards"),
-                tr("Музыка, звонки, таймеры, фонарик, навигация", "Music, calls, timers, flashlight, navigation"),
+            GroupItem(Pos.First, Icons.Rounded.Dashboard, "动态卡片",
+                "音乐、来电、计时器、手电筒和导航",
                 color = Tile.Purple, newFeatures = NewFeature.cards, onClick = { open(Screen.CARDS) }) { Arrow() }
             if (com.akira.island.service.GalaxyDevice.samsung) {
-                GroupItem(Pos.Middle, Icons.Rounded.Tune, tr("Samsung One UI", "Samsung One UI"),
-                    tr("Устройство, сеть, S Pen и Shizuku", "Device, network, S Pen and Shizuku"),
+                GroupItem(Pos.Middle, Icons.Rounded.Tune, "三星 One UI",
+                    "设备状态、网络、S Pen 与 Shizuku",
                     color = Tile.Blue, onClick = { open(Screen.GALAXY) }) { Arrow() }
             }
-            GroupItem(Pos.Middle, Icons.Rounded.ChatBubble, tr("Уведомления", "Notifications"),
-                tr("Сообщения приложений с ответом прямо в острове", "App messages with replies right in the island"),
+            GroupItem(Pos.Middle, Icons.Rounded.ChatBubble, "通知",
+                "在灵动岛显示应用消息，并支持直接回复",
                 color = Tile.Blue, onClick = { open(Screen.NOTIFICATIONS) }) { Arrow() }
-            GroupItem(Pos.Middle, Icons.Rounded.NotificationsActive, tr("События", "Events"),
-                tr("Зарядка, Wi-Fi, наушники, оплата, будильник", "Charging, Wi-Fi, headphones, payments, alarm"),
+            GroupItem(Pos.Middle, Icons.Rounded.NotificationsActive, "系统事件",
+                "充电、Wi-Fi、耳机、支付和闹钟",
                 color = Tile.Orange, newFeatures = NewFeature.events, onClick = { open(Screen.EVENTS) }) { Arrow() }
-            GroupItem(Pos.Last, Icons.Rounded.LibraryMusic, tr("Текст песен", "Lyrics"),
-                tr("Синхронный текст в раскрытом плеере", "Synced lyrics in the expanded player"),
+            GroupItem(Pos.Last, Icons.Rounded.LibraryMusic, "歌词",
+                "在展开的播放器中显示同步歌词",
                 color = Tile.Pink, onClick = { open(Screen.LYRICS) }) { Arrow() }
         }
 
-        SectionHeader(tr("Управление", "Controls"))
+        SectionHeader("控件")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.Gesture, tr("Жесты", "Gestures"), tr("Нажатия и свайпы по капсуле", "Taps and swipes on the capsule"),
+            GroupItem(Pos.First, Icons.Rounded.Gesture, "手势", "胶囊上的点按和滑动手势",
                 color = Tile.Teal, onClick = { open(Screen.GESTURES) }) { Arrow() }
-            GroupItem(Pos.Middle, Icons.Rounded.Tune, tr("Поведение", "Behavior"),
-                tr("Когда показывать и сворачивать остров, виброотклик", "When to show and collapse the island, haptics"),
+            GroupItem(Pos.Middle, Icons.Rounded.Tune, "行为",
+                "显示时机、收起方式和触觉反馈",
                 color = Tile.Indigo, onClick = { open(Screen.BEHAVIOR) }) { Arrow() }
-            GroupItem(Pos.Middle, Icons.Rounded.NotificationsOff, tr("Системные плашки", "System banners"),
-                tr("Чтобы звонок, таймер и батарею показывал только остров", "So only the island shows calls, timers and battery"),
+            GroupItem(Pos.Middle, Icons.Rounded.NotificationsOff, "系统横幅",
+                "仅通过灵动岛显示来电、计时器和电量",
                 color = Tile.Red, onClick = { open(Screen.BANNERS) }) { Arrow() }
-            GroupItem(Pos.Last, Icons.Rounded.Dashboard, tr("Дополнительная панель", "Extra controls"),
-                tr("Ярлыки, громкость, яркость и погода", "Shortcuts, volume, brightness and weather"),
+            GroupItem(Pos.Last, Icons.Rounded.Dashboard, "更多控件",
+                "快捷方式、音量、亮度和天气",
                 color = Tile.Teal, onClick = { open(Screen.EXTRAS) }) { Arrow() }
         }
 
-        SectionHeader(tr("Общие", "General"))
+        SectionHeader("通用")
         Group {
-            // Значок глобуса и «Language» рядом — язык найдётся, даже если сейчас он непонятен
-            GroupItem(Pos.First, Icons.Rounded.Language, languageTitle(), s.language.title,
-                color = Tile.Blue, newFeatures = setOf(NewFeature.TURKISH), onClick = { languageDialog = true }) { Arrow() }
-            GroupItem(Pos.Last, Icons.Rounded.Restore, tr("Сбросить все настройки", "Reset all settings"),
-                tr("Вернуть всё как было после установки", "Back to how it was after installing"),
+            GroupItem(Pos.Single, Icons.Rounded.Restore, "重置所有设置",
+                "恢复刚安装时的设置",
                 onClick = { confirmReset = true }, color = Tile.Gray)
         }
-    }
-
-    if (languageDialog) {
-        ChoiceDialog(languageTitle(), AppLanguage.entries, s.language, { it.title },
-            { v -> SettingsRepo.update { copy(language = v) } },
-            optionFeature = { language -> NewFeature.TURKISH.takeIf { language == AppLanguage.TR } },
-        ) { languageDialog = false }
     }
 
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             containerColor = Ui.Card,
-            title = { Text(tr("Сбросить настройки?", "Reset settings?")) },
+            title = { Text("要重置设置吗？") },
             text = {
-                Text(tr("Размер, цвета, анимации, карточки и события вернутся к значениям по умолчанию.",
-                    "Size, colors, animations, cards and events go back to their defaults."))
+                Text("尺寸、颜色、动画、卡片和事件将恢复为默认设置。")
             },
             confirmButton = {
                 TextButton(onClick = {
                     SettingsRepo.reset()
                     confirmReset = false
-                }) { Text(tr("Сбросить", "Reset"), color = Ui.Primary) }
+                }) { Text("重置", color = Ui.Primary) }
             },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(tr("Отмена", "Cancel"), color = Ui.Sub) } },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("取消", color = Ui.Sub) } },
         )
     }
 }
@@ -185,114 +168,110 @@ fun BehaviorScreen(onBack: () -> Unit) {
     var sourceDialog by remember { mutableStateOf(false) }
     var sideDialog by remember { mutableStateOf(false) }
 
-    if (sourceDialog) ChoiceDialog(tr("Когда открыто приложение", "When its app is open"), SourceVisibility.entries, s.sourceVisibility, ::sourceLabel,
+    if (sourceDialog) ChoiceDialog("来源应用处于前台时", SourceVisibility.entries, s.sourceVisibility, ::sourceLabel,
         { mode -> SettingsRepo.update { withSourceVisibility(mode) } }) { sourceDialog = false }
     var previewScene by remember { mutableStateOf(PreviewScene.IDLE) }
     var playerBatteryPreview by remember { mutableStateOf(false) }
-    if (emptyDialog) ChoiceDialog(tr("Когда нет активностей", "When no activities are active"), EmptyCapsule.entries, s.emptyCapsule, ::emptyLabel,
+    if (emptyDialog) ChoiceDialog("没有进行中的活动时", EmptyCapsule.entries, s.emptyCapsule, ::emptyLabel,
         { mode -> SettingsRepo.update { withEmptyCapsule(mode) } }) { emptyDialog = false }
-    Page(tr("Поведение", "Behavior"), onBack, preview = {
+    Page("行为", onBack, preview = {
         SettingsPreview(card = playerBatteryPreview && previewScene == PreviewScene.MUSIC, scene = previewScene, onScene = { previewScene = it }, twoActivities = true, respectVisibility = true)
     }) {
-        SectionHeader(tr("Когда показывать", "When to show"))
+        SectionHeader("显示时机")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.Schedule, tr("Когда нет активностей", "When no activities are active"),
+            GroupItem(Pos.First, Icons.Rounded.Schedule, "没有进行中的活动时",
                 emptyLabel(s.emptyCapsule), color = Tile.Blue, onClick = { previewScene = PreviewScene.IDLE; emptyDialog = true })
             SettingsDisclosure(!s.hideIdle, s.reduceEffects) {
-                GroupItem(Pos.Middle, Icons.Rounded.Timelapse, tr("Автоскрытие пустого острова", "Auto-hide the idle island"),
+                GroupItem(Pos.Middle, Icons.Rounded.Timelapse, "自动隐藏空闲胶囊",
                     idleHideLabel(s.idleHideSec), color = Tile.Indigo, onClick = { idleHideDialog = true })
             }
             // В играх и видео: спрятать, оставить над камерой (как на iPhone) или посередине сверху
-            GroupItem(Pos.Middle, Icons.Rounded.ScreenRotation, tr("В альбомной ориентации", "In landscape"),
+            GroupItem(Pos.Middle, Icons.Rounded.ScreenRotation, "横屏时",
                 "${s.landscape.title} — ${s.landscape.hint}", color = Tile.Gray, onClick = { landscapeDialog = true })
-            GroupItem(Pos.Middle, Icons.Rounded.ScreenLockPortrait, tr("На экране блокировки", "On the lock screen"),
+            GroupItem(Pos.Middle, Icons.Rounded.ScreenLockPortrait, "锁屏时",
                 s.lockScreen.title, color = Tile.Indigo, onClick = { lockDialog = true })
-            GroupItem(Pos.Last, Icons.Rounded.Apps, tr("Когда открыто приложение", "When its app is open"),
+            GroupItem(Pos.Last, Icons.Rounded.Apps, "来源应用处于前台时",
                 sourceLabel(s.sourceVisibility), color = Tile.Blue, onClick = { sourceDialog = true })
         }
 
-        SectionHeader(tr("Дополнительные возможности", "Additional features"))
+        SectionHeader("其他功能")
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.AlarmAdd, tr("Создание будильника", "Create alarms"),
-                tr("Кнопка в раскрытом пустом острове; подтверждение в системных «Часах»", "A shortcut in the expanded idle island; confirm in Clock"),
+            GroupToggle(Pos.First, Icons.Rounded.AlarmAdd, "新建闹钟",
+                "在空闲灵动岛的展开面板中提供快捷入口，在时钟应用内确认",
                 s.showAlarmCreator, color = Tile.Orange) { value -> SettingsRepo.update { copy(showAlarmCreator = value) } }
-            GroupToggle(Pos.Middle, Icons.Rounded.TouchApp, tr("Не закрывать касанием снаружи", "Keep open on outside touch"),
-                tr("Сохранять раскрытую карточку; жесты и автосворачивание по времени сохраняются", "Keep the card expanded; gestures and timed collapse still apply"),
+            GroupToggle(Pos.Middle, Icons.Rounded.TouchApp, "触碰胶囊外部时保持展开",
+                "保持卡片展开，手势和定时收起仍然有效",
                 s.keepExpandedOnOutsideTouch, color = Tile.Indigo) { value -> SettingsRepo.update { copy(keepExpandedOnOutsideTouch = value) } }
-            GroupToggle(Pos.Last, Icons.Rounded.BatteryChargingFull, tr("Оценивать время зарядки", "Estimate charging time"),
-                tr("Если Android не дал оценку — приблизительно, после двух измеренных изменений заряда", "When Android provides no estimate, approximate after two measured increases"),
+            GroupToggle(Pos.Last, Icons.Rounded.BatteryChargingFull, "预计充满时间",
+                "如果 Android 未提供预计充满时间，则在测得两次电量上升后估算。",
                 s.adaptiveChargeEta, color = Tile.Green) { value -> SettingsRepo.update { copy(adaptiveChargeEta = value) } }
         }
 
-        SectionHeader(tr("Карточки и экран", "Cards and screen"))
+        SectionHeader("卡片和屏幕")
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.LibraryMusic, tr("Приоритет музыки", "Prefer music"),
-                tr("Играющая музыка выше фоновых таймеров и событий; звонки и сигналы важнее", "Playing music takes priority over background timers and events; calls and alarms still come first"),
+            GroupToggle(Pos.First, Icons.Rounded.LibraryMusic, "优先显示音乐",
+                "播放中的音乐优先于后台计时器和系统事件，来电和闹钟仍拥有最高优先级",
                 s.preferMusic, color = Tile.Pink) { v -> previewScene = PreviewScene.MUSIC; SettingsRepo.update { copy(preferMusic = v) } }
-            GroupToggle(Pos.Middle, Icons.Rounded.BatteryFull, tr("Заряд в плеере", "Battery in the player"),
-                tr("Процент заряда рядом с эквалайзером раскрытого плеера", "Battery percentage beside the expanded player's equalizer"),
+            GroupToggle(Pos.Middle, Icons.Rounded.BatteryFull, "在播放器中显示电量",
+                "在展开播放器的均衡器旁显示电量百分比",
                 s.showPlayerBattery, color = Tile.Green) { value ->
                 previewScene = PreviewScene.MUSIC
                 playerBatteryPreview = true
                 SettingsRepo.update { copy(showPlayerBattery = value) }
             }
-            GroupToggle(Pos.Middle, Icons.Rounded.VisibilityOff, tr("Скрывать на AOD", "Hide on AOD"),
-                tr("Не показывать остров, пока экран в режиме ожидания", "Hide the island while the display is in ambient mode"),
+            GroupToggle(Pos.Middle, Icons.Rounded.VisibilityOff, "息屏显示时隐藏",
+                "屏幕处于息屏显示模式时隐藏灵动岛",
                 s.hideOnAod, color = Tile.Gray) { v -> SettingsRepo.update { copy(hideOnAod = v) } }
-            GroupToggle(Pos.Middle, Icons.Rounded.NotificationsOff, tr("Сворачивать под шторкой", "Collapse under the notification shade"),
-                tr("Оставлять пустую капсулу при открытой шторке уведомлений или быстрых настройках", "Keep the capsule empty while the notification shade or quick settings are open"),
+            GroupToggle(Pos.Middle, Icons.Rounded.NotificationsOff, "打开通知面板时收起",
+                "打开通知面板或快捷设置时，保持胶囊为空",
                 s.collapseOnShade, color = Tile.Indigo) { v -> SettingsRepo.update { copy(collapseOnShade = v) } }
             if (android.os.Build.VERSION.SDK_INT >= 31) {
-                GroupToggle(Pos.Middle, Icons.Rounded.Screenshot, tr("Скрывать на снимках и записях экрана", "Hide in screenshots and recordings"),
-                    tr("На поддерживаемых устройствах остров остаётся видимым только на самом экране", "On supported devices, keep the island visible on the phone but leave it out of screenshots and videos"),
+                GroupToggle(Pos.Middle, Icons.Rounded.Screenshot, "截图和录屏中隐藏",
+                    "在支持的设备上，手机仍显示灵动岛，截图和录屏中隐藏。",
                     s.hideInCaptures, color = Tile.Indigo) { value -> SettingsRepo.update { copy(hideInCaptures = value) } }
             }
-            GroupToggle(Pos.Last, Icons.Rounded.VideocamOff, tr("Скрывать при записи экрана", "Hide while recording the screen"),
-                tr("Скрывать остров целиком, пока Android сообщает об активной записи", "Hide the entire island while Android reports an active screen recording"),
+            GroupToggle(Pos.Last, Icons.Rounded.VideocamOff, "录屏时隐藏",
+                "检测到录屏通知时，手机屏幕上也隐藏灵动岛，录屏结束后恢复。",
                 s.hideWhileRecording, color = Tile.Red) { value -> SettingsRepo.update { copy(hideWhileRecording = value) } }
 
         }
 
         // Например, только днём: с 10:00 до 23:00; можно и через полночь — с 22:00 до 7:00
-        SectionHeader(tr("Расписание", "Schedule"))
+        SectionHeader("计划")
         Group {
-            GroupToggle(if (s.scheduleOn) Pos.First else Pos.Single, Icons.Rounded.Schedule, tr("По расписанию", "On a schedule"),
-                trf(
-                    "Остров виден только с {0} до {1}",
-                    "The island shows only from {0} to {1}", hourLabel(s.scheduleFrom), hourLabel(s.scheduleTo),
+            GroupToggle(if (s.scheduleOn) Pos.First else Pos.Single, Icons.Rounded.Schedule, "按计划显示",
+                formatText("灵动岛仅在 {0} 至 {1} 时显示", hourLabel(s.scheduleFrom), hourLabel(s.scheduleTo),
                 ),
                 s.scheduleOn, color = Tile.Indigo) { v -> SettingsRepo.update { copy(scheduleOn = v) } }
             SettingsDisclosure(s.scheduleOn, s.reduceEffects) {
-                GroupSlider(Pos.Middle, Icons.Rounded.WbSunny, tr("С", "From"), s.scheduleFrom.toFloat(), 0f..23f,
+                GroupSlider(Pos.Middle, Icons.Rounded.WbSunny, "从", s.scheduleFrom.toFloat(), 0f..23f,
                     hourLabel(s.scheduleFrom), steps = 22, color = Tile.Orange) { v -> SettingsRepo.update { copy(scheduleFrom = v.toInt()) } }
-                GroupSlider(Pos.Last, Icons.Rounded.Bedtime, tr("До", "To"), s.scheduleTo.toFloat(), 0f..23f,
+                GroupSlider(Pos.Last, Icons.Rounded.Bedtime, "到", s.scheduleTo.toFloat(), 0f..23f,
                     hourLabel(s.scheduleTo), steps = 22, color = Tile.Purple) { v -> SettingsRepo.update { copy(scheduleTo = v.toInt()) } }
             }
         }
 
-        SectionHeader(tr("Раскрытый остров", "Expanded island"))
+        SectionHeader("展开后的灵动岛")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.UnfoldLess, tr("Сворачивать раскрытый остров", "Collapse the expanded island"), collapseLabel(s.autoCollapseSec),
+            GroupItem(Pos.First, Icons.Rounded.UnfoldLess, "收起已展开的灵动岛", collapseLabel(s.autoCollapseSec),
                 color = Tile.Indigo, onClick = { collapseDialog = true })
-            GroupToggle(if (s.bubble) Pos.Middle else Pos.Last, Icons.Rounded.Circle, tr("Вторая активность рядом", "Second activity alongside"),
-                tr("Когда активностей две, вторая — кружком рядом с капсулой, как на iPhone",
-                    "With two activities, the second one is a small circle next to the capsule, like on iPhone"),
+            GroupToggle(if (s.bubble) Pos.Middle else Pos.Last, Icons.Rounded.Circle, "在旁边显示第二项活动",
+                "同时有两项活动时，第二项活动显示在胶囊旁的小气泡中",
                 s.bubble, color = Tile.Purple) { v ->
                 previewScene = PreviewScene.MUSIC
                 SettingsRepo.update { copy(bubble = v) }
             }
             SettingsDisclosure(s.bubble, s.reduceEffects) {
                 GroupItem(Pos.Last, if (s.bubbleSide == BubbleSide.LEFT) Icons.Rounded.AlignHorizontalLeft else Icons.Rounded.AlignHorizontalRight,
-                    tr("Сторона кружка", "Circle side"), s.bubbleSide.title, color = Tile.Purple, onClick = { previewScene = PreviewScene.MUSIC; sideDialog = true })
+                    "气泡所在侧", s.bubbleSide.title, color = Tile.Purple, onClick = { previewScene = PreviewScene.MUSIC; sideDialog = true })
             }
         }
 
         // Нажатие на пустой остров: лишние кнопки убираются, а можно не раскрывать его вовсе
-        SectionHeader(tr("Пустой остров по нажатию", "Tapping the empty island"))
+        SectionHeader("点按空闲灵动岛")
         Group {
-            GroupToggle(if (s.idleExpand) Pos.First else Pos.Single, Icons.Rounded.UnfoldMore, tr("Раскрывать", "Expand"),
-                tr("Часы, заряд и кнопки ниже. Выключено — нажатие ничего не делает",
-                    "Clock, battery and the buttons below. Off — tapping does nothing"),
+            GroupToggle(if (s.idleExpand) Pos.First else Pos.Single, Icons.Rounded.UnfoldMore, "展开",
+                "显示时钟、电量和下方按钮。关闭后，点按空闲胶囊不会执行操作。",
                 s.idleExpand, color = Tile.Blue) { v -> SettingsRepo.update { copy(idleExpand = v) } }
             SettingsDisclosure(s.idleExpand, s.reduceEffects) {
                 QuickAction.entries.forEachIndexed { i, a ->
@@ -305,61 +284,48 @@ fun BehaviorScreen(onBack: () -> Unit) {
             }
         }
 
-        SectionHeader(tr("Отклик", "Feedback"))
+        SectionHeader("反馈")
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.Vibration, tr("Виброотклик", "Haptics"),
-                tr("При открытии, закрытии и нажатиях на капсулу", "When opening, closing and tapping the capsule"),
+            GroupToggle(Pos.First, Icons.Rounded.Vibration, "触觉反馈",
+                "展开、收起或点按胶囊时",
                 s.haptics, color = Tile.Pink) { v -> SettingsRepo.update { copy(haptics = v) } }
-            GroupToggle(Pos.Last, Icons.Rounded.LightMode, tr("Включать экран", "Turn on the screen"),
-                tr("Когда звонит таймер, будильник или входящий вызов — экран включается и не гаснет, пока звонит",
-                    "When a timer, alarm or incoming call rings, the screen turns on and stays on while it rings"),
+            GroupToggle(Pos.Last, Icons.Rounded.LightMode, "点亮屏幕",
+                "计时器、闹钟或来电响铃时点亮屏幕，并在响铃期间保持亮屏",
                 s.wakeForAlerts, color = Tile.Yellow) { v -> SettingsRepo.update { copy(wakeForAlerts = v) } }
         }
     }
 
     if (collapseDialog) {
-        ChoiceDialog(tr("Сворачивать раскрытый остров", "Collapse the expanded island"), listOf(0, 5, 10, 20, 30), s.autoCollapseSec, ::collapseLabel,
+        ChoiceDialog("收起已展开的灵动岛", listOf(0, 5, 10, 20, 30), s.autoCollapseSec, ::collapseLabel,
             { v -> SettingsRepo.update { copy(autoCollapseSec = v) } }) { collapseDialog = false }
     }
     if (idleHideDialog) {
-        ChoiceDialog(tr("Автоскрытие пустого острова", "Auto-hide the idle island"), listOf(0, 5, 10, 20, 30, 60), s.idleHideSec, ::idleHideLabel,
+        ChoiceDialog("自动隐藏空闲胶囊", listOf(0, 5, 10, 20, 30, 60), s.idleHideSec, ::idleHideLabel,
             { v -> SettingsRepo.update { copy(idleHideSec = v) } }) { idleHideDialog = false }
     }
     if (landscapeDialog) {
-        ChoiceDialog(tr("В альбомной ориентации", "In landscape"), LandscapeMode.entries, s.landscape, { "${it.title} — ${it.hint}" },
+        ChoiceDialog("横屏时", LandscapeMode.entries, s.landscape, { "${it.title} — ${it.hint}" },
             { v -> SettingsRepo.update { copy(landscape = v) } }) { landscapeDialog = false }
     }
     if (lockDialog) {
-        ChoiceDialog(tr("На экране блокировки", "On the lock screen"), LockScreenMode.entries, s.lockScreen, { it.title },
+        ChoiceDialog("锁屏时", LockScreenMode.entries, s.lockScreen, { it.title },
             { v -> SettingsRepo.update { copy(lockScreen = v) } }) { lockDialog = false }
     }
     if (sideDialog) {
-        ChoiceDialog(tr("Сторона кружка", "Circle side"), BubbleSide.entries, s.bubbleSide, { it.title },
+        ChoiceDialog("气泡所在侧", BubbleSide.entries, s.bubbleSide, { it.title },
             { v -> SettingsRepo.update { copy(bubbleSide = v) } }) { sideDialog = false }
     }
 }
 
-private fun idleHideLabel(seconds: Int): String = if (seconds <= 0) tr("Не скрывать по таймеру", "No timed hiding")
-else trf("Через {0} с; нажатие у камеры возвращает остров", "After {0} s; tap at the camera to restore", seconds)
-
-/** «Язык» на текущем языке и рядом по-английски — язык найдётся, даже если сейчас он непонятен. */
-private fun languageTitle(): String = when (Lang.code) {
-    "en" -> "Language"
-    "ru" -> "Язык · Language"
-    "id" -> "Bahasa · Language"
-    "pt" -> "Idioma · Language"
-    "kk" -> "Тіл · Language"
-    "uk" -> "Мова · Language"
-    "zh" -> "语言"
-    else -> "Language"
-}
+private fun idleHideLabel(seconds: Int): String = if (seconds <= 0) "保持显示"
+else formatText("{0} 秒后隐藏，轻点摄像头区域可恢复", seconds)
 
 /** Час расписания: «10:00». */
 private fun hourLabel(h: Int) = "%d:00".format(h)
 
 /** Подпись для «Сворачивать раскрытый остров». */
-private fun collapseLabel(sec: Int) = if (sec <= 0) tr("Только касанием мимо или свайпом вверх", "Only by tapping outside or swiping up")
-    else trf("Через {0} секунд без касаний", "After {0} seconds without a touch", sec)
+private fun collapseLabel(sec: Int) = if (sec <= 0) "仅在点按外部或向上滑动时收起"
+    else formatText("{0} 秒内无操作时收起", sec)
 
 private val accentColors = listOf(
     0xFF0A84FF, 0xFFC6C3F7, 0xFF64D2FF, 0xFF34C759, 0xFFFFD60A, 0xFFFF9F0A,
@@ -377,67 +343,64 @@ fun NotificationsScreen(onBack: () -> Unit, open: (Screen) -> Unit) {
     var iconDialog by remember { mutableStateOf(false) }
     var iconPositionDialog by remember { mutableStateOf(false) }
 
-    Page(tr("Уведомления", "Notifications"), onBack, preview = {
+    Page("通知", onBack, preview = {
         SettingsPreview(card = s.messageStyle == MessageStyle.CARD, scene = PreviewScene.MESSAGE, notificationStyle = true)
     }) {
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.ChatBubble, tr("Уведомления приложений", "App notifications"),
-                tr("Сообщения из Telegram, WhatsApp, почты и других приложений — карточкой в острове, как на iPhone",
-                    "Messages from Telegram, WhatsApp, email and other apps as a card in the island, like on iPhone"),
+            GroupToggle(Pos.First, Icons.Rounded.ChatBubble, "应用通知",
+                "以灵动岛卡片显示 Telegram、WhatsApp、电子邮件等应用的消息",
                 s.cardMessages, color = Tile.Blue) { v -> SettingsRepo.update { copy(cardMessages = v) } }
-            GroupToggle(Pos.Middle, Icons.AutoMirrored.Rounded.Reply, tr("Кнопки в уведомлениях", "Notification buttons"),
-                tr("«Ответить» с вводом текста прямо в острове и «Пометить прочитанным»", "Reply with typing right in the island, and Mark as read"),
+            GroupToggle(Pos.Middle, Icons.AutoMirrored.Rounded.Reply, "通知按钮",
+                "在灵动岛输入回复，或将消息标为已读",
                 s.msgActions, color = Tile.Indigo) { v -> SettingsRepo.update { copy(msgActions = v) } }
-            GroupToggle(Pos.Middle, Icons.Rounded.Smartphone, tr("Из открытого приложения", "From the open app"),
-                tr("Показывать и уведомления приложения, которое сейчас на экране", "Also show notifications from the app that's on screen"),
+            GroupToggle(Pos.Middle, Icons.Rounded.Smartphone, "来自前台应用",
+                "同时显示前台应用的通知",
                 s.msgInApp, color = Tile.Teal) { v ->
                 SettingsRepo.update { copy(msgInApp = v) }
             }
             GroupSlider(
-                Pos.Last, Icons.Rounded.FormatLineSpacing, tr("Строк текста", "Text lines"),
+                Pos.Last, Icons.Rounded.FormatLineSpacing, "文本行数",
                 value = s.msgLines.toFloat(), range = 1f..6f, steps = 4, label = "${s.msgLines}", color = Tile.Green,
             ) { v -> SettingsRepo.update { copy(msgLines = Math.round(v)) } }
         }
 
-        SectionHeader(tr("Как показывать", "How to show"))
+        SectionHeader("显示方式")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.ViewAgenda, tr("Вид уведомлений", "Notification style"),
+            GroupItem(Pos.First, Icons.Rounded.ViewAgenda, "通知样式",
                 "${s.messageStyle.title} — ${s.messageStyle.hint}", color = Tile.Blue, onClick = { styleDialog = true })
-            GroupItem(Pos.Middle, Icons.Rounded.Timelapse, tr("Сколько показывать", "How long to show"),
+            GroupItem(Pos.Middle, Icons.Rounded.Timelapse, "显示时长",
                 messageTimeLabel(s.messageSeconds), color = Tile.Orange, onClick = { timeDialog = true })
-            GroupItem(Pos.Middle, Icons.Rounded.History, tr("История уведомлений", "Notification history"),
+            GroupItem(Pos.Middle, Icons.Rounded.History, "通知历史",
                 historyLabel(s.historyMinutes), color = Tile.Indigo, onClick = { historyDialog = true })
-            GroupToggle(Pos.Last, Icons.Rounded.Repeat, tr("Убирать повторы", "Skip repeats"),
-                tr("То же сообщение ещё раз — от второго аккаунта, пересланное, из двух приложений — не показывается",
-                    "The same message again — from a second account, forwarded, or from two apps — isn't shown"),
+            GroupToggle(Pos.Last, Icons.Rounded.Repeat, "跳过重复事件",
+                "同一条消息重复到达时只显示一次，例如来自第二个账号、转发或两个应用的消息",
                 s.msgDedupe, color = Tile.Teal) { v -> SettingsRepo.update { copy(msgDedupe = v) } }
         }
 
-        SectionHeader(tr("Значок уведомления", "Notification icon"))
+        SectionHeader("通知图标")
         Group {
-            GroupItem(Pos.First, Icons.Rounded.ChatBubble, tr("Вид значка", "Icon style"), s.messageIconMode.title,
+            GroupItem(Pos.First, Icons.Rounded.ChatBubble, "图标样式", s.messageIconMode.title,
                 color = Tile.Blue, onClick = { iconDialog = true })
-            GroupItem(Pos.Last, Icons.Rounded.AlignHorizontalRight, tr("Положение значка", "Icon position"),
-                "${s.notificationIconPosition.title} · ${tr("В карточке и пилюле", "In cards and pills")}",
+            GroupItem(Pos.Last, Icons.Rounded.AlignHorizontalRight, "图标位置",
+                "${s.notificationIconPosition.title} · 在卡片和胶囊中",
                 color = Tile.Purple, onClick = { iconPositionDialog = true })
         }
 
-        SectionHeader(tr("Какие приложения", "Which apps"))
+        SectionHeader("适用应用")
         Group {
-            GroupToggle(Pos.First, Icons.Rounded.NotificationImportant, tr("Тихие уведомления", "Silent notifications"),
-                tr("Показывать и те, что Android не показывает всплывающими, — так бывает у Snapchat, Instagram и многих приложений",
-                    "Also show ones Android doesn't pop up — this happens with Snapchat, Instagram and many apps"),
+            GroupToggle(Pos.First, Icons.Rounded.NotificationImportant, "静默通知",
+                "同时显示 Android 没有弹出的通知，例如 Snapchat、Instagram 等应用的静默通知",
                 s.msgQuiet, color = Tile.Purple) { v -> SettingsRepo.update { copy(msgQuiet = v) } }
-            GroupItem(Pos.Middle, Icons.Rounded.Apps, tr("Приложения", "Apps"),
-                tr("Всегда или никогда — для каждого приложения", "Always or never — for each app"),
+            GroupItem(Pos.Middle, Icons.Rounded.Apps, "应用",
+                "按应用设置始终显示或从不显示",
                 color = Tile.Blue, onClick = { open(Screen.NOTIF_APPS) }) { Arrow() }
-            GroupItem(Pos.Last, Icons.Rounded.ManageSearch, tr("Почему не показано", "Why it didn't show"),
-                tr("Что остров решил о последних уведомлениях", "What the island decided about recent notifications"),
+            GroupItem(Pos.Last, Icons.Rounded.ManageSearch, "未显示的原因",
+                "灵动岛对近期通知的处理结果",
                 color = Tile.Gray, onClick = { open(Screen.NOTIF_DIAG) }) { Arrow() }
         }
 
-        SectionHeader(tr("Цвет кнопок", "Button color"))
-        GroupItem(Pos.Single, Icons.Rounded.Palette, tr("Цвет кнопок", "Button color"), "${s.accentMode.title} — ${s.accentMode.hint}",
+        SectionHeader("按钮颜色")
+        GroupItem(Pos.Single, Icons.Rounded.Palette, "按钮颜色", "${s.accentMode.title} — ${s.accentMode.hint}",
             onClick = { accentDialog = true }, color = Tile.Orange)
         if (s.accentMode == AccentMode.CUSTOM) {
             Swatches(accentColors, s.accentColor) { c -> SettingsRepo.update { copy(accentColor = c) } }
@@ -445,44 +408,44 @@ fun NotificationsScreen(onBack: () -> Unit, open: (Screen) -> Unit) {
     }
 
     if (iconDialog) {
-        ChoiceDialog(tr("Вид значка", "Icon style"), MessageIconMode.entries, s.messageIconMode, { it.title },
+        ChoiceDialog("图标样式", MessageIconMode.entries, s.messageIconMode, { it.title },
             { v -> SettingsRepo.update { copy(messageIconMode = v) } }) { iconDialog = false }
     }
     if (iconPositionDialog) {
-        ChoiceDialog(tr("Положение значка", "Icon position"), MessageIconPosition.entries, s.notificationIconPosition, { it.title },
+        ChoiceDialog("图标位置", MessageIconPosition.entries, s.notificationIconPosition, { it.title },
             { v -> SettingsRepo.update { withMessageIconPosition(v) } }) { iconPositionDialog = false }
     }
     if (accentDialog) {
-        ChoiceDialog(tr("Цвет кнопок", "Button color"), AccentMode.entries, s.accentMode, { "${it.title} — ${it.hint}" },
+        ChoiceDialog("按钮颜色", AccentMode.entries, s.accentMode, { "${it.title} — ${it.hint}" },
             { v -> SettingsRepo.update { copy(accentMode = v) } }) { accentDialog = false }
     }
     if (styleDialog) {
-        ChoiceDialog(tr("Вид уведомлений", "Notification style"), MessageStyle.entries, s.messageStyle, { "${it.title} — ${it.hint}" },
+        ChoiceDialog("通知样式", MessageStyle.entries, s.messageStyle, { "${it.title} — ${it.hint}" },
             { v -> SettingsRepo.update { copy(messageStyle = v) } }) { styleDialog = false }
     }
     if (timeDialog) {
-        ChoiceDialog(tr("Сколько показывать", "How long to show"), listOf(0, 5, 8, 10, 15, 30, -1), s.messageSeconds, ::messageTimeLabel,
+        ChoiceDialog("显示时长", listOf(0, 5, 8, 10, 15, 30, -1), s.messageSeconds, ::messageTimeLabel,
             { v -> SettingsRepo.update { copy(messageSeconds = v) } }) { timeDialog = false }
     }
     if (historyDialog) {
-        ChoiceDialog(tr("История уведомлений", "Notification history"), listOf(0, 5, 15, 60, -1), s.historyMinutes, ::historyLabel,
+        ChoiceDialog("通知历史", listOf(0, 5, 15, 60, -1), s.historyMinutes, ::historyLabel,
             { v -> SettingsRepo.update { copy(historyMinutes = v) } }) { historyDialog = false }
     }
 }
 
 /** «Сколько показывать» уведомление: как события, секунды или пока не смахнёте. */
 private fun messageTimeLabel(sec: Int) = when {
-    sec == 0 -> tr("Как события, с запасом на чтение", "Like events, with extra time to read")
-    sec < 0 -> tr("Пока не смахнёте", "Until you swipe it away")
-    else -> trf("{0} секунд", "{0} seconds", sec)
+    sec == 0 -> "与事件提示类似，并留出额外阅读时间"
+    sec < 0 -> "保留至手动滑动清除"
+    else -> formatText("{0} 秒", sec)
 }
 
 /** «История уведомлений»: выключена, минуты или пока не прочитаете. */
 private fun historyLabel(min: Int) = when {
-    min == 0 -> tr("Выключена — уведомление уходит вместе с плашкой", "Off — a notification leaves with its banner")
-    min < 0 -> tr("Ждут в острове, пока не прочитаете", "They wait in the island until you read them")
-    min >= 60 -> trf("Ждут в острове {0} ч", "They wait in the island for {0} h", min / 60)
-    else -> trf("Ждут в острове {0} минут", "They wait in the island for {0} minutes", min)
+    min == 0 -> "关闭后，横幅消失时不会在灵动岛中保留该通知"
+    min < 0 -> "在灵动岛中保留至阅读后"
+    min >= 60 -> formatText("在灵动岛中保留 {0} 小时", min / 60)
+    else -> formatText("在灵动岛中保留 {0} 分钟", min)
 }
 
 /** Как выглядят «Ответить», «Пометить прочитанным» и кнопка отправки с выбранным цветом. */
@@ -501,24 +464,21 @@ private val QuickAction.settingsIcon: ImageVector
 /** Подпись к кнопке — только там, где непонятно по названию */
 private val QuickAction.hint: String?
     get() = when (this) {
-        QuickAction.SCREENSHOT -> tr("Остров на миг прячется — на снимке его нет (Android 9+)",
-            "The island hides for a moment, so it's not in the shot (Android 9+)")
-        QuickAction.LOCK -> tr("Гасит экран, как кнопка питания (Android 9+)", "Turns the screen off like the power button (Android 9+)")
-        QuickAction.RINGER -> tr("Звонок → вибрация → без звука. Для «Без звука» Android попросит доступ к «Не беспокоить»",
-            "Ring → vibrate → silent. For Silent, Android asks for Do Not Disturb access")
-        QuickAction.DND -> tr("Включает и выключает «Не беспокоить». В первый раз Android попросит доступ",
-            "Turns Do Not Disturb on and off. The first time, Android asks for access")
+        QuickAction.SCREENSHOT -> "截屏时暂时隐藏灵动岛（Android 9 及以上版本）"
+        QuickAction.LOCK -> "像按电源键一样熄屏（Android 9 及以上版本）"
+        QuickAction.RINGER -> "按“响铃 → 振动 → 静音”切换。静音需要 Android 的勿扰模式访问权限。"
+        QuickAction.DND -> "开启或关闭勿扰模式。首次使用时，Android 会请求访问权限。"
         else -> null
     }
 
 private fun sourceLabel(mode: SourceVisibility): String = when (mode) {
-    SourceVisibility.SHOW -> tr("Показывать карточки", "Show cards")
-    SourceVisibility.HIDE_MUSIC -> tr("Прятать только плеер", "Hide only the player")
-    SourceVisibility.HIDE_ALL -> tr("Прятать карточку открытого приложения", "Hide the open app's card")
+    SourceVisibility.SHOW -> "显示卡片"
+    SourceVisibility.HIDE_MUSIC -> "仅隐藏播放器"
+    SourceVisibility.HIDE_ALL -> "隐藏当前前台应用的卡片"
 }
 
 private fun emptyLabel(mode: EmptyCapsule): String = when (mode) {
-    EmptyCapsule.HIDDEN -> tr("Скрывать", "Hide")
-    EmptyCapsule.PLAIN -> tr("Пустая капсула", "Empty capsule")
-    EmptyCapsule.CLOCK -> tr("Часы и заряд", "Clock and battery")
+    EmptyCapsule.HIDDEN -> "隐藏"
+    EmptyCapsule.PLAIN -> "空闲胶囊"
+    EmptyCapsule.CLOCK -> "时钟和电量"
 }

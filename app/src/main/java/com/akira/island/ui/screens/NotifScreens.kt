@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.akira.island.core.tr
 import com.akira.island.data.AppRule
 import com.akira.island.data.SettingsRepo
 import com.akira.island.service.NotifApps
@@ -55,28 +54,27 @@ fun NotifAppsScreen(onBack: () -> Unit) {
     var selected by remember { mutableStateOf(setOf<String>()) }
     var bulkRule by remember { mutableStateOf(false) }
 
-    Page(tr("Приложения", "Apps"), onBack) {
+    Page("应用", onBack) {
         Text(
-            tr("Здесь появляются приложения, от которых приходили уведомления. «Всегда» — показывать и тихие, «Никогда» — не показывать в острове.",
-                "Apps that have sent notifications show up here. Always — also show silent ones, Never — don't show them in the island."),
+            "这里列出发过通知的应用。“始终显示”也会显示静默通知，“从不显示”会在灵动岛中隐藏该应用的通知。",
             color = Ui.Sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp),
         )
         if (apps.isNotEmpty()) {
-            OutlinedTextField(query, { query = it }, label = { Text(tr("Поиск приложений", "Search apps")) },
+            OutlinedTextField(query, { query = it }, label = { Text("搜索应用") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             TextButton(onClick = { selecting = !selecting; selected = emptySet() }) {
-                Text(if (selecting) tr("Отменить выбор", "Cancel selection") else tr("Выбрать несколько", "Select multiple"))
+                Text(if (selecting) "取消选择" else "多选")
             }
             if (selecting) TextButton(enabled = selected.isNotEmpty(), onClick = { bulkRule = true }) {
-                Text(tr("Правило для выбранных", "Set rule for selected") + " (${selected.size})")
+                Text("为选中项设置规则" + " (${selected.size})")
             }
         }
         val list = apps.entries.filter { (pkg, label) ->
             label.contains(query.trim(), ignoreCase = true) || pkg.contains(query.trim(), ignoreCase = true)
         }.sortedBy { it.value.lowercase() }
         if (list.isEmpty()) {
-            Text(if (apps.isEmpty()) tr("Пока пусто: уведомлений приложений ещё не приходило.", "No app notifications have arrived yet.")
-                else tr("Приложения не найдены", "No matching apps"),
+            Text(if (apps.isEmpty()) "尚未收到应用通知。"
+                else "没有匹配的应用",
                 color = Ui.Sub, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 8.dp))
         }
         Group {
@@ -101,7 +99,7 @@ fun NotifAppsScreen(onBack: () -> Unit) {
     }
 
     if (bulkRule) {
-        ChoiceDialog(tr("Правило для выбранных", "Set rule for selected"), listOf<AppRule?>(null, AppRule.ALWAYS, AppRule.NEVER),
+        ChoiceDialog("为选中项设置规则", listOf<AppRule?>(null, AppRule.ALWAYS, AppRule.NEVER),
             selected.map { s.msgAppRules[it] }.distinct().singleOrNull(), ::ruleLabel, { rule ->
                 SettingsRepo.update { copy(msgAppRules = if (rule == null) msgAppRules - selected
                     else msgAppRules + selected.associateWith { rule }) }
@@ -118,7 +116,7 @@ fun NotifAppsScreen(onBack: () -> Unit) {
 }
 
 private fun ruleLabel(rule: AppRule?) = when (rule) {
-    null -> tr("Как в системе — то, что всплывает", "Like the system — what pops up")
-    AppRule.ALWAYS -> tr("Всегда, и тихие", "Always, silent ones too")
-    AppRule.NEVER -> tr("Никогда", "Never")
+    null -> "跟随系统弹出通知的设置"
+    AppRule.ALWAYS -> "始终显示，包括静默通知"
+    AppRule.NEVER -> "从不"
 }

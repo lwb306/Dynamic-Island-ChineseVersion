@@ -87,7 +87,7 @@ class RecordingRoutingDeviceTest {
                 NotificationParser.onPosted(context, paused, initial = true)
                 assertEquals(9_000L, IslandBus.chrono.value.getValue(running.key).pausedMs)
 
-                NotificationParser.onPosted(context, notification("Запись сохранена", "", "Currently recording", "00:09"), initial = true)
+                NotificationParser.onPosted(context, notification("录音已保存", "", "Currently recording", "00:09"), initial = true)
                 assertFalse(IslandBus.chrono.value.containsKey(running.key))
             }
         } finally {
@@ -238,7 +238,7 @@ class RecordingRoutingDeviceTest {
         val pkg = "com.google.android.apps.recorder"
         val n = Notification.Builder(context, "pixel-titleless-test").setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("").setWhen(0).addAction(Notification.Action.Builder(null, "Приостановить запись", pause).build()).build()
-        n.extras.putCharSequence(Notification.EXTRA_INFO_TEXT, "Идёт запись")
+        n.extras.putCharSequence(Notification.EXTRA_INFO_TEXT, "正在录音")
         n.extras.putCharSequenceArray(Notification.EXTRA_TEXT_LINES, arrayOf("00:12"))
         val sbn = StatusBarNotification(pkg, pkg, 166, "pixel-titleless", Process.myUid(), 0, 0, n, Process.myUserHandle(), System.currentTimeMillis())
         try {
@@ -301,16 +301,16 @@ class RecordingRoutingDeviceTest {
                 n, Process.myUserHandle(), System.currentTimeMillis())
         }
         try {
-            val running = notification("Диктофон", "Пауза")
+            val running = notification("录音机", "暂停")
             instrumentation.runOnMainSync { NotificationParser.onPosted(context, running, initial = true) }
             val first = IslandBus.chrono.value[running.key]!!
             assertEquals(com.akira.island.core.RecordingKind.VOICE, first.recordingKind)
             assertNull(first.stop)
             assertFalse(first.screenRecording)
-            val paused = notification("Запись приостановлена", "Продолжить")
+            val paused = notification("录音已暂停", "继续")
             instrumentation.runOnMainSync { NotificationParser.onPosted(context, paused, initial = true) }
             assertEquals(12_000L, IslandBus.chrono.value[paused.key]!!.pausedMs)
-            val ended = notification("Запись сохранена", "Открыть")
+            val ended = notification("录音已保存", "打开")
             instrumentation.runOnMainSync { NotificationParser.onPosted(context, ended, initial = true) }
             assertFalse(IslandBus.chrono.value.containsKey(ended.key))
         } finally {

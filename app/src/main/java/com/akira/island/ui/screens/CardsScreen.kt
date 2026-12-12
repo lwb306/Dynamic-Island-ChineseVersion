@@ -42,7 +42,6 @@ import com.akira.island.ui.SettingsDisclosure
 import com.akira.island.ui.SectionHeader
 import com.akira.island.ui.Tile
 import com.akira.island.ui.settingsStrings
-import com.akira.island.core.tr
 
 /** «Динамические карточки»: что остров показывает, пока это идёт, — по разделам. */
 @Composable
@@ -62,9 +61,8 @@ fun CardsScreen(onBack: () -> Unit, onInstruction: () -> Unit) {
             ) { set { copy(cardMedia = it) } }
             SettingsDisclosure(s.cardMedia, s.reduceEffects) {
                 GroupToggle(Pos.Middle, Icons.Outlined.MusicNote,
-                    tr("Плеер только в развёрнутом виде", "Show music only when expanded"),
-                    tr("Скрыть повтор в строке состояния. Потяните остров вниз для управления музыкой.",
-                        "Avoid duplicate status bar players. Swipe down on the island for music controls."),
+                    "仅展开时显示音乐",
+                    "避免与系统状态栏的播放器重复。下拉灵动岛可控制音乐，轻点其他卡片仍可查看详情。",
                     s.mediaExpandedOnly, color = Tile.Music) { set { copy(mediaExpandedOnly = it) } }
                 GroupToggle(Pos.Middle, Icons.Outlined.Widgets, strings.getString(R.string.cards_filter),
                     null, s.mediaOnlySelectedApps, color = Tile.Music, newFeature = NewFeature.MEDIA_FILTER) {

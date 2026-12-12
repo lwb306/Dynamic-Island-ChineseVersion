@@ -9,7 +9,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.akira.island.core.IslandBus
-import com.akira.island.data.AppLanguage
 import com.akira.island.data.SettingsRepo
 import org.junit.Assert.*
 import org.junit.Test
@@ -58,7 +57,7 @@ class SystemEventsDeviceTest {
         try {
             write("0")
             instrumentation.runOnMainSync {
-                SettingsRepo.update { copy(language = AppLanguage.RU, evDebugging = true, noticeDelayMs = 0) }
+                SettingsRepo.update { copy(evDebugging = true, noticeDelayMs = 0) }
                 IslandBus.notice.value = null
                 events.start()
             }
@@ -70,7 +69,7 @@ class SystemEventsDeviceTest {
                 Settings.Global.getInt(resolver, key, 0) == 1 && SystemEventObservation.state.value.wirelessDebug == true
             }
             await("A real debugging change must reach the island event queue") {
-                IslandBus.notice.value?.let { it.title == "Отладка Wi-Fi" && it.state == "Вкл" } == true
+                IslandBus.notice.value?.let { it.title == "无线调试" && it.state == "开启" } == true
             }
         } finally {
             instrumentation.runOnMainSync { events.stop(); SettingsRepo.update { saved }; IslandBus.notice.value = null }

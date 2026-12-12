@@ -38,7 +38,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import com.akira.island.core.IslandBus
-import com.akira.island.core.tr
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.GalaxyUltra
 import com.akira.island.ui.GroupItem
@@ -95,48 +94,47 @@ fun SizeScreen(onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         Page(
-            tr("Положение и размер", "Position and size"),
+            "位置和大小",
             onBack = cancel,
             action = {
-                IconAction(Icons.Rounded.Restore, tr("Сбросить", "Reset")) { set { withPlacement(IslandSettings()) } }
+                IconAction(Icons.Rounded.Restore, "重置") { set { withPlacement(IslandSettings()) } }
             },
             bottomSpace = 84.dp,
         ) {
-            SectionHeader(tr("Положение", "Position"))
+            SectionHeader("位置")
             if (GalaxyUltra.current) {
                 Group {
                     GroupItem(Pos.Single, Icons.Rounded.SwapVert,
-                        tr("По камере Galaxy S26 Ultra", "Align to Galaxy S26 Ultra camera"),
-                        tr("Сохранить размеры и выровнять по центру камеры", "Keep the size and center the island over the camera"),
+                        "对齐 Galaxy S26 Ultra 前置摄像头",
+                        "保留胶囊尺寸，居中对齐挖孔并预留摄像头间距",
                         color = Tile.Indigo, onClick = { set { GalaxyUltra.align(this) } })
                 }
             }
             Group {
                 // Камера слева или справа — сдвиньте капсулу к ней; широкие плашки всё равно остаются на экране
                 GroupStepSlider(
-                    Pos.First, Icons.Rounded.SwapHoriz, tr("По горизонтали", "Horizontal"), s.fineOffsetX ?: s.offsetX * 10, -2000..2000,
-                    action = tr("Центр", "Center") to { set { copy(offsetX = 0, fineOffsetX = null) } },
+                    Pos.First, Icons.Rounded.SwapHoriz, "水平", s.fineOffsetX ?: s.offsetX * 10, -2000..2000,
+                    action = "居中" to { set { copy(offsetX = 0, fineOffsetX = null) } },
                     color = Tile.Blue, newFeature = NewFeature.FINE_POSITION,
                 ) { v -> set { copy(offsetX = v / 10, fineOffsetX = v) } }
-                GroupStepSlider(Pos.Middle, Icons.Rounded.SwapVert, tr("Отступ сверху", "Top offset"),
+                GroupStepSlider(Pos.Middle, Icons.Rounded.SwapVert, "顶部偏移",
                     if (s.notch) s.fineNotchOffsetY ?: s.notchOffsetY * 10 else s.fineOffsetY ?: s.offsetY * 10,
                     if (s.notch) -100..300 else -100..1200, color = Tile.Indigo, newFeature = NewFeature.FINE_POSITION) { v ->
                     set { if (notch) copy(notchOffsetY = v / 10, fineNotchOffsetY = v) else copy(offsetY = v / 10, fineOffsetY = v, sizeCenterRemainder = 0) }
                 }
                 GroupToggle(
-                    Pos.Last, Icons.Rounded.WaterDrop, tr("Как вырез", "Like a notch"),
-                    tr("Для камеры-капли: остров прилегает к верху экрана и закрывает вырез",
-                        "For a waterdrop camera: the island sits against the top of the screen and covers the notch"),
+                    Pos.Last, Icons.Rounded.WaterDrop, "贴合刘海或水滴屏",
+                    "适用于水滴屏，灵动岛贴合屏幕顶部并覆盖摄像头缺口",
                     s.notch, color = Tile.Teal,
                 ) { v -> set { copy(notch = v) } }
             }
-            SectionHeader(tr("Размер", "Size"))
+            SectionHeader("大小")
             Group {
-                GroupStepSlider(Pos.First, Icons.Rounded.Straighten, tr("Ширина", "Width"), s.fineWidth ?: s.width * 10, 500..4000,
+                GroupStepSlider(Pos.First, Icons.Rounded.Straighten, "宽度", s.fineWidth ?: s.width * 10, 500..4000,
                     color = Tile.Purple, newFeature = NewFeature.FINE_SIZE) { v ->
                     set { copy(width = v / 10, fineWidth = v) }
                 }
-                GroupStepSlider(Pos.Last, Icons.Rounded.Height, tr("Высота", "Height"), s.fineHeight ?: s.height * 10, 180..900, color = Tile.Pink, newFeature = NewFeature.FINE_SIZE) { v ->
+                GroupStepSlider(Pos.Last, Icons.Rounded.Height, "高度", s.fineHeight ?: s.height * 10, 180..900, color = Tile.Pink, newFeature = NewFeature.FINE_SIZE) { v ->
                     set { withCalibrationHeight(v) }
                 }
             }
@@ -156,7 +154,7 @@ fun SizeScreen(onBack: () -> Unit) {
         ) {
             Icon(Icons.Rounded.Check, null, tint = Ui.OnPrimary, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(8.dp))
-            Text(tr("Сохранить", "Save"), color = Ui.OnPrimary, style = MaterialTheme.typography.titleMedium)
+            Text("保存", color = Ui.OnPrimary, style = MaterialTheme.typography.titleMedium)
         }
     }
 }

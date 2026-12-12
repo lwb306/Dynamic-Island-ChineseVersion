@@ -23,7 +23,7 @@ class BlurStrengthDeviceTest {
         compose.runOnUiThread {
             SettingsRepo.init(context)
             saved = SettingsRepo.current
-            SettingsRepo.update { copy(language = AppLanguage.EN, liquidGlass = true,
+            SettingsRepo.update { copy(liquidGlass = true,
                 glassBlurStrength = 50, glassOpacity = 73, autoUpdateCheck = false) }
             compose.activity.setContent { IslandTheme { ColorsScreen {} } }
         }
@@ -41,7 +41,7 @@ class BlurStrengthDeviceTest {
                 }
             }
             compose.onNodeWithTag("glass-blur-preview").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Sharp text").assertIsDisplayed()
+            compose.onNodeWithText("清晰文本").assertIsDisplayed()
             compose.onNodeWithTag("appearance-preview").assertIsDisplayed()
         } finally {
             compose.runOnUiThread { SettingsRepo.update { saved } }

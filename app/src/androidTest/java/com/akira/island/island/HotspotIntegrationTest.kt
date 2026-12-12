@@ -42,7 +42,7 @@ class HotspotIntegrationTest {
                 val context = instrumentation.targetContext
                 SettingsRepo.init(context); ExtrasRepo.init(context)
                 previousSettings = SettingsRepo.current; previousExtras = ExtrasRepo.state.value
-                SettingsRepo.update { IslandSettings(language = AppLanguage.EN, reduceEffects = true, evHotspot = true,
+                SettingsRepo.update { IslandSettings(reduceEffects = true, evHotspot = true,
                     autoUpdateCheck = false, lastSeenVersion = UpdateChecker.currentVersion(context)) }
                 ExtrasRepo.update { ExtraSettings() }
                 IslandBus.media.value = null; IslandBus.calls.value = emptyMap(); IslandBus.notice.value = null
@@ -75,7 +75,7 @@ class HotspotIntegrationTest {
     }
     private fun notification(count: Int, pkg: String = "android"): StatusBarNotification {
         val n = Notification.Builder(compose.activity, "hotspot-fixture").setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Точка доступа включена").setContentText("Подключено устройств: $count").setOngoing(true).build()
+            .setContentTitle("个人热点已开启").setContentText("已连接 $count 台设备").setOngoing(true).build()
         return StatusBarNotification(pkg, pkg, 706, "hotspot-fixture", Process.myUid(), 0, 0, n,
             Process.myUserHandle(), System.currentTimeMillis() + 1)
     }
@@ -83,14 +83,14 @@ class HotspotIntegrationTest {
     @Test fun unknownCountIsNotZeroAndNotificationUpdatesReachTheCard() {
         compose.runOnUiThread { HotspotMonitor.onBroadcast(true) }
         render()
-        compose.onNodeWithContentDescription("Hotspot").performTouchInput { click() }
-        compose.onNodeWithText("Connected device count is unavailable").assertIsDisplayed()
+        compose.onNodeWithContentDescription("热点").performTouchInput { click() }
+        compose.onNodeWithText("系统暂未报告设备数，可在热点设置中查看").assertIsDisplayed()
         for (count in listOf(0, 1, 2, 1, 0)) {
             compose.runOnUiThread { HotspotMonitor.onPosted(compose.activity, notification(count)) }
-            compose.onNodeWithText("Connected devices: $count").assertIsDisplayed()
+            compose.onNodeWithText("已连接设备：$count").assertIsDisplayed()
         }
         compose.runOnUiThread { HotspotMonitor.onBroadcast(false) }
-        compose.onNodeWithContentDescription("hotspot-card").assertDoesNotExist()
+        compose.onNodeWithContentDescription("热点详情").assertDoesNotExist()
     }
 
     @Test fun thirdPartyPackageCannotSupplyAHotspotCounter() {
@@ -108,11 +108,11 @@ class HotspotIntegrationTest {
                 Tints.Lavender, 180_000, 10_000, 0, 1f, false, true)
         }
         render()
-        compose.onNodeWithContentDescription("Hotspot").assertIsDisplayed().performTouchInput { click() }
-        compose.onNodeWithContentDescription("hotspot-card").assertIsDisplayed()
+        compose.onNodeWithContentDescription("热点").assertIsDisplayed().performTouchInput { click() }
+        compose.onNodeWithContentDescription("热点详情").assertIsDisplayed()
         assertNotNull(IslandBus.media.value)
         compose.runOnUiThread { SettingsRepo.update { copy(evHotspot = false) } }
-        compose.onNodeWithContentDescription("hotspot-card").assertDoesNotExist()
+        compose.onNodeWithContentDescription("热点详情").assertDoesNotExist()
         assertNotNull(IslandBus.media.value)
     }
 
@@ -124,13 +124,13 @@ class HotspotIntegrationTest {
         }
         render()
         compose.onNodeWithText("Caller").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Hotspot").assertDoesNotExist()
+        compose.onNodeWithContentDescription("热点").assertDoesNotExist()
     }
 
     @Test fun lockedCardDoesNotOfferASettingsAction() {
         compose.runOnUiThread { IslandBus.locked.value = true }
         render { ExpandedContent(Act.HotspotA(com.akira.island.service.HotspotStatus(true, 2)), SettingsRepo.current, null, BatteryInfo(70), 216.dp) }
-        compose.onNodeWithText("Connected devices: 2").assertIsDisplayed()
-        compose.onNodeWithText("Hotspot settings").assertDoesNotExist()
+        compose.onNodeWithText("已连接设备：2").assertIsDisplayed()
+        compose.onNodeWithText("热点设置").assertDoesNotExist()
     }
 }

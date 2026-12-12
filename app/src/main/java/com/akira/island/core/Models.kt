@@ -87,9 +87,9 @@ enum class RecordingKind {
     VOICE, SCREEN, GENERIC;
 
     val title: String get() = when (this) {
-        VOICE -> tr("Запись звука", "Audio recording")
-        SCREEN -> tr("Запись экрана", "Screen recording")
-        GENERIC -> tr("Запись", "Recording")
+        VOICE -> "录音"
+        SCREEN -> "屏幕录制"
+        GENERIC -> "录制"
     }
 }
 

@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.akira.island.core.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -57,17 +56,17 @@ internal fun AppPicker(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(query, { query = it }, label = { Text(tr("Поиск приложений", "Search apps")) },
+                OutlinedTextField(query, { query = it }, label = { Text("搜索应用") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 val apps = labels
                 if (apps == null) {
-                    Text(tr("Загрузка…", "Loading…"))
+                    Text("正在加载…")
                 } else {
                     val search = query.trim()
                     val matches = apps.entries.filter { (pkg, label) ->
                         label.contains(search, ignoreCase = true) || pkg.contains(search, ignoreCase = true)
                     }
-                    if (matches.isEmpty()) Text(tr("Приложения не найдены", "No matching apps"))
+                    if (matches.isEmpty()) Text("没有匹配的应用")
                     LazyColumn(Modifier.heightIn(max = 300.dp)) {
                         items(matches, key = { it.key }) { (pkg, label) ->
                             val checked = pkg in selected
@@ -90,9 +89,9 @@ internal fun AppPicker(
         confirmButton = {
             TextButton(onClick = { onApply(selected) }) {
                 val count = if (limit == Int.MAX_VALUE) "${selected.size}" else "${selected.size}/$limit"
-                Text(tr("Готово", "Done") + " ($count)")
+                Text("完成" + " ($count)")
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Отмена", "Cancel")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }

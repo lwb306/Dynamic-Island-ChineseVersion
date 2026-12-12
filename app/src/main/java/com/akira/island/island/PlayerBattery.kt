@@ -12,14 +12,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akira.island.core.BatteryInfo
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 
 @Composable
 internal fun PlayerBattery(battery: BatteryInfo, percentOnly: Boolean) {
     if (battery.level !in 0..100) return
-    val description = trf("Заряд батареи: {0}%", "Battery: {0}%", battery.level) +
-        if (battery.charging) ", " + tr("Заряжается", "Charging") else ""
+    val description = formatText("电量：{0}%", battery.level) +
+        if (battery.charging) ", " + "充电" else ""
     Row(Modifier.testTag("player-battery").semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         if (!percentOnly) BatteryGlyph(battery.level, when {

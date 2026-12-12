@@ -41,7 +41,6 @@ import com.akira.island.R
 import com.akira.island.core.AlarmInfo
 import com.akira.island.core.Notice
 import com.akira.island.core.PayReady
-import com.akira.island.core.tr
 import com.akira.island.face.FaceAvailability
 import com.akira.island.face.FaceUnlockState
 import rikka.shizuku.Shizuku
@@ -164,8 +163,8 @@ fun EventsScreen(onBack: () -> Unit) {
             }
             Group {
                 GroupToggle(Pos.Single, Icons.Rounded.WifiTethering,
-                    tr("Устройства точки доступа · Shizuku", "Hotspot device count · Shizuku"),
-                    tr("Только число устройств на Samsung. Доступ Shizuku шире.", "Read only the Samsung hotspot count. Shizuku grants broader access."),
+                    "热点设备数 · Shizuku",
+                    "仅补读三星热点连接总数。Shizuku 授权范围较广，请按需开启。",
                     s.samsungHotspotCount, color = Tile.Connection) { on ->
                     set { copy(samsungHotspotCount = on) }
                     if (on && FaceUnlockState.access() == FaceAvailability.PERMISSION_NEEDED) requestCountPermission()
@@ -173,10 +172,10 @@ fun EventsScreen(onBack: () -> Unit) {
             }
             if (s.samsungHotspotCount) when (access) {
                 FaceAvailability.PERMISSION_NEEDED -> TextButton(onClick = { requestCountPermission() }) {
-                    Text(tr("Запросить доступ Shizuku", "Request Shizuku access"))
+                    Text("请求 Shizuku 授权")
                 }
                 FaceAvailability.CONNECTING -> Unit
-                else -> SettingsHint(tr("Нужен Shizuku 13+ в режиме ADB, без root", "Requires Shizuku 13+ with the ADB backend"))
+                else -> SettingsHint("需要 Shizuku 13 或更高版本，且通过 ADB 模式运行")
             }
         }
         HeadsetBatteryExamples(selectExample)

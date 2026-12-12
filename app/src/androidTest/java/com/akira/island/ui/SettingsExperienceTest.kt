@@ -25,7 +25,7 @@ class SettingsExperienceTest {
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             instrumentation.runOnMainSync {
                 SettingsRepo.init(instrumentation.targetContext)
-                SettingsRepo.update { IslandSettings(language = AppLanguage.RU, reduceEffects = true) }
+                SettingsRepo.update { IslandSettings(reduceEffects = true) }
                 SettingsRepo.finishSetup(com.akira.island.update.UpdateChecker.currentVersion(instrumentation.targetContext))
             }
         }
@@ -43,24 +43,24 @@ class SettingsExperienceTest {
             compose.onAllNodes(isRoot()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
         compose.runOnUiThread {
-            SettingsRepo.update { IslandSettings(language = AppLanguage.RU, reduceEffects = true, lastSeenVersion = com.akira.island.update.UpdateChecker.currentVersion(InstrumentationRegistry.getInstrumentation().targetContext)) }
+            SettingsRepo.update { IslandSettings(reduceEffects = true, lastSeenVersion = com.akira.island.update.UpdateChecker.currentVersion(InstrumentationRegistry.getInstrumentation().targetContext)) }
             IslandBus.noticeHold.value = false
         }
         compose.waitForIdle()
-        if (compose.onAllNodesWithText("Понятно").fetchSemanticsNodes().isNotEmpty()) {
-            compose.onNodeWithText("Понятно").performClick()
+        if (compose.onAllNodesWithText("知道了").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText("知道了").performClick()
             compose.waitForIdle()
         }
     }
     @After fun cleanup() { compose.runOnUiThread { IslandBus.noticeHold.value = false } }
 
     private fun openColors() {
-        compose.onAllNodesWithText("Оформление").onLast().performClick()
-        compose.onNodeWithText("Цвет и рамка").performScrollTo().performClick()
+        compose.onAllNodesWithText("外观").onLast().performClick()
+        compose.onNodeWithText("颜色和边框").performScrollTo().performClick()
     }
 
     private fun openFeature(label: String) {
-        compose.onNodeWithText("Функции").performClick()
+        compose.onNodeWithText("功能").performClick()
         compose.onNodeWithText(label).performScrollTo().performClick()
     }
 
@@ -80,61 +80,61 @@ class SettingsExperienceTest {
 
     @Test fun borderChoicesAreExclusiveAndPreviewStaysVisible() {
         openColors()
-        compose.onNodeWithText("Своя рамка").performScrollTo().performClick()
-        compose.onNodeWithText("По сторонам").performScrollTo().performClick()
+        compose.onNodeWithText("自定义边框").performScrollTo().performClick()
+        compose.onNodeWithText("分别设置各边").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(BorderWidths.EDGES, SettingsRepo.current.borderWidths(false)) }
         screenshot("capsule-border-edges")
         compose.onNodeWithTag("appearance-preview").assertIsDisplayed()
-        compose.onNodeWithText("Одинаковая толщина").performScrollTo().performClick()
+        compose.onNodeWithText("统一宽度").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(BorderWidths.UNIFORM, SettingsRepo.current.borderWidths(false)) }
-        compose.onNodeWithText("Без рамки").performScrollTo().performClick()
+        compose.onNodeWithText("无边框").performScrollTo().performClick()
         compose.runOnIdle { assertFalse(SettingsRepo.current.resolveOutline(false).visible) }
     }
 
     @Test fun previewDoesNotReleaseOrHoldRealNotifications() {
         openColors()
         compose.runOnIdle { IslandBus.noticeHold.value = true }
-        compose.onNodeWithText("Карточка").performClick()
-        compose.onNodeWithText("Сообщение").performClick()
+        compose.onNodeWithText("卡片").performClick()
+        compose.onNodeWithText("消息").performClick()
         compose.onNodeWithTag("appearance-preview").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Назад").assertIsDisplayed()
-        compose.onNodeWithText("Цвет и рамка").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").assertIsDisplayed()
+        compose.onNodeWithText("颜色和边框").assertIsDisplayed()
         compose.runOnIdle { assertTrue(IslandBus.noticeHold.value) }
         compose.onNodeWithTag("appearance-preview").assertHasNoClickAction()
         compose.onAllNodes(hasAnyAncestor(hasTestTag("appearance-preview")) and hasClickAction()).assertCountEquals(0)
         screenshot("expanded-message")
-        compose.onNodeWithText("Тень").performScrollTo()
+        compose.onNodeWithText("阴影").performScrollTo()
         compose.onNodeWithTag("appearance-preview").assertIsDisplayed()
         compose.runOnIdle { assertTrue(IslandBus.noticeHold.value) }
     }
 
     @Test fun systemEventsHaveOneHomeAndHardwareReadings() {
-        compose.onNodeWithText("Функции").performClick()
-        compose.onNodeWithText("Поведение").performScrollTo().performClick()
+        compose.onNodeWithText("功能").performClick()
+        compose.onNodeWithText("行为").performScrollTo().performClick()
         compose.onNodeWithText("VPN").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Назад").performClick()
-        compose.onNodeWithText("События").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("系统事件").performScrollTo().performClick()
         compose.onNode(hasText("VPN") and hasClickAction()).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Подключения").assertExists()
+        compose.onNodeWithText("连接").assertExists()
         screenshot("events-connections")
-        compose.onNodeWithText("Отладка USB и Wi-Fi").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Для разработчиков").assertExists()
+        compose.onNodeWithText("USB 和无线调试").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("开发者选项").assertExists()
         screenshot("events-debugging")
     }
 
     @Test fun eventPreviewAndTimingKeepRealEventsSeparate() {
         compose.runOnIdle { SettingsRepo.update { copy(messageSeconds = 7) } }
-        openFeature("События")
-        compose.onNodeWithContentDescription("VPN, Вкл").assertIsDisplayed()
+        openFeature("系统事件")
+        compose.onNodeWithContentDescription("VPN, 开启").assertIsDisplayed()
         screenshot("events")
-        val duration = compose.onNodeWithContentDescription("Время на экране").performScrollTo()
-        duration.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2,5 с"))
+        val duration = compose.onNodeWithContentDescription("显示时长").performScrollTo()
+        duration.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2.5 秒"))
         increaseSlider(duration)
         compose.runOnIdle { assertEquals(3_000, SettingsRepo.current.noticeDurationMs) }
         duration.performSemanticsAction(SemanticsActions.SetProgress) { it(1.5f) }
         compose.runOnIdle { assertEquals(1_500, SettingsRepo.current.noticeDurationMs) }
         duration.performSemanticsAction(SemanticsActions.SetProgress) { it(10f) }
-        val delay = compose.onNodeWithContentDescription("Задержка перед показом").performScrollTo()
+        val delay = compose.onNodeWithContentDescription("显示延迟").performScrollTo()
         delay.performSemanticsAction(SemanticsActions.SetProgress) { it(2.3f) }
         increaseSlider(delay)
         compose.runOnIdle { assertEquals(2_400, SettingsRepo.current.noticeDelayMs) }
@@ -145,48 +145,48 @@ class SettingsExperienceTest {
             assertEquals(7, SettingsRepo.current.messageSeconds)
         }
         val realNotice = compose.runOnIdle { IslandBus.notice.value }
-        val replay = compose.onNodeWithText("Повторить")
+        val replay = compose.onNodeWithText("重播")
         if (!replay.isDisplayed()) replay.performScrollTo()
         val replayId = replay.fetchSemanticsNode().id
         replay.performClick()
         assertEquals(replayId, replay.fetchSemanticsNode().id)
-        compose.onNodeWithContentDescription("VPN, Вкл").assertIsDisplayed()
+        compose.onNodeWithContentDescription("VPN, 开启").assertIsDisplayed()
         compose.onNodeWithText("75%").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Наушники, Подключено").assertIsDisplayed()
+        compose.onNodeWithContentDescription("耳机, 已连接").assertIsDisplayed()
         compose.runOnIdle { assertEquals(realNotice, IslandBus.notice.value) }
         delay.performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
         compose.runOnIdle { assertEquals(0, SettingsRepo.current.noticeDelayMs) }
     }
 
     @Test fun eventRowsEditExistingSettingsOnce() {
-        openFeature("События")
-        toggleSetting("Зарядка", IslandSettings::evCharging)
-        toggleSetting("Низкий заряд", IslandSettings::evLowBattery)
+        openFeature("系统事件")
+        toggleSetting("充电", IslandSettings::evCharging)
+        toggleSetting("电量低", IslandSettings::evLowBattery)
         toggleSetting("Wi-Fi", IslandSettings::evWifi)
-        toggleSetting("Наушники Bluetooth", IslandSettings::evHeadset)
-        toggleSetting("USB-устройства", IslandSettings::evUsb)
+        toggleSetting("蓝牙耳机", IslandSettings::evHeadset)
+        toggleSetting("USB 设备", IslandSettings::evUsb)
         toggleSetting("VPN", IslandSettings::evVpn)
-        toggleSetting("Точка доступа", IslandSettings::evHotspot)
-        toggleSetting("Режим полёта", IslandSettings::evAirplane)
-        toggleSetting("Не беспокоить", IslandSettings::evDnd)
-        toggleSetting("Режим громкости", IslandSettings::evRinger)
-        toggleSetting("Режим яркости", IslandSettings::evBrightness)
-        toggleSetting("Отладка USB и Wi-Fi", IslandSettings::evDebugging)
-        toggleSetting("Приложите к терминалу", IslandSettings::evPayReady)
-        toggleSetting("Подсказка при открытии банка", IslandSettings::payHintOnOpen)
-        toggleSetting("Оплачено", IslandSettings::evPaySuccess)
-        toggleSetting("Будильник поставлен", IslandSettings::evAlarmSet)
-        toggleSetting("Замок на экране блокировки", IslandSettings::evLock)
-        toggleSetting("Разблокировка устройства", IslandSettings::evUnlock)
+        toggleSetting("热点", IslandSettings::evHotspot)
+        toggleSetting("飞行模式", IslandSettings::evAirplane)
+        toggleSetting("勿扰模式", IslandSettings::evDnd)
+        toggleSetting("响铃模式", IslandSettings::evRinger)
+        toggleSetting("亮度模式", IslandSettings::evBrightness)
+        toggleSetting("USB 和无线调试", IslandSettings::evDebugging)
+        toggleSetting("请靠近读卡器", IslandSettings::evPayReady)
+        toggleSetting("打开银行应用时显示提示", IslandSettings::payHintOnOpen)
+        toggleSetting("支付成功", IslandSettings::evPaySuccess)
+        toggleSetting("闹钟已设置", IslandSettings::evAlarmSet)
+        toggleSetting("在锁屏时锁定", IslandSettings::evLock)
+        toggleSetting("设备解锁", IslandSettings::evUnlock)
         compose.runOnIdle {
             assertTrue(NewFeature.WIFI_EVENT.name in SettingsRepo.featureDiscovery.seen.value)
             assertTrue(NewFeature.HEADSET_EVENT.name in SettingsRepo.featureDiscovery.seen.value)
         }
         val wifi = compose.runOnIdle { SettingsRepo.current.evWifi }
-        val back = compose.onNodeWithContentDescription("Назад")
+        val back = compose.onNodeWithContentDescription("返回")
         if (!back.isDisplayed()) back.performScrollTo()
         back.performClick()
-        compose.onNodeWithText("События").performScrollTo().performClick()
+        compose.onNodeWithText("系统事件").performScrollTo().performClick()
         val row = compose.onNode(hasText("Wi-Fi") and hasClickAction()).performScrollTo()
         if (wifi) row.assertIsOn() else row.assertIsOff()
     }
@@ -197,85 +197,85 @@ class SettingsExperienceTest {
             SettingsRepo.update { copy(cardMedia = true, mediaOnlySelectedApps = false, mediaAllowedApps = selected,
                 cardCharging = true, cardProgress = true, cardLive = true) }
         }
-        openFeature("Динамические карточки")
+        openFeature("动态卡片")
         screenshot("cards")
-        toggleSetting("Только выбранные плееры", IslandSettings::mediaOnlySelectedApps)
-        compose.onNodeWithText("Приложения для плеера").performScrollTo().performClick()
-        compose.onNodeWithText("Готово (1)").performClick()
-        toggleSetting("Управление плеером", IslandSettings::cardMedia)
-        compose.onNodeWithText("Приложения для плеера").assertDoesNotExist()
-        toggleSetting("Управление плеером", IslandSettings::cardMedia)
-        compose.onNodeWithText("Выбрано: 1").assertExists()
+        toggleSetting("仅限选定的媒体应用", IslandSettings::mediaOnlySelectedApps)
+        compose.onNodeWithText("媒体应用").performScrollTo().performClick()
+        compose.onNodeWithText("完成 (1)").performClick()
+        toggleSetting("播放器控件", IslandSettings::cardMedia)
+        compose.onNodeWithText("媒体应用").assertDoesNotExist()
+        toggleSetting("播放器控件", IslandSettings::cardMedia)
+        compose.onNodeWithText("已选 1 个应用").assertExists()
         compose.runOnIdle { assertEquals(selected, SettingsRepo.current.mediaAllowedApps) }
-        toggleSetting("Звонки", IslandSettings::cardCall)
-        toggleSetting("Таймер и секундомер", IslandSettings::cardTimer)
-        toggleSetting("Кнопки для «Часов»", IslandSettings::clockAutoTap)
-        toggleSetting("Таймер от помощника", IslandSettings::timerFromAssistant)
-        toggleSetting("Будильник", IslandSettings::cardAlarm)
-        toggleSetting("Управление вспышкой", IslandSettings::cardTorch)
-        toggleSetting("Диктофон и запись экрана", IslandSettings::cardRecording)
-        toggleSetting("Только при подключении", IslandSettings::chargingBrief)
-        toggleSetting("Индикатор зарядки", IslandSettings::cardCharging)
-        toggleSetting("Только процент заряда", IslandSettings::batteryPercentOnly)
-        toggleSetting("Общая скорость сети", IslandSettings::showNetworkRate)
-        toggleSetting("Индикатор прогресса", IslandSettings::cardProgress)
-        toggleSetting("Скорость сети в пустой капсуле", IslandSettings::idleNetworkRate)
-        toggleSetting("Показывать плашку новой активности", IslandSettings::liveBanner)
-        toggleSetting("Навигация, такси и доставка", IslandSettings::cardLive)
-        toggleSetting("Пасхалки", IslandSettings::easterEggs)
-        compose.onNodeWithContentDescription("Инструкция").performScrollTo().performClick()
-        compose.onNodeWithText("Инструкция").assertIsDisplayed()
+        toggleSetting("来电", IslandSettings::cardCall)
+        toggleSetting("计时器和秒表", IslandSettings::cardTimer)
+        toggleSetting("时钟按钮", IslandSettings::clockAutoTap)
+        toggleSetting("语音助手设置的计时器", IslandSettings::timerFromAssistant)
+        toggleSetting("闹钟", IslandSettings::cardAlarm)
+        toggleSetting("手电筒控件", IslandSettings::cardTorch)
+        toggleSetting("录音和屏幕录制", IslandSettings::cardRecording)
+        toggleSetting("仅在接通电源时", IslandSettings::chargingBrief)
+        toggleSetting("充电指示", IslandSettings::cardCharging)
+        toggleSetting("只显示电量百分比", IslandSettings::batteryPercentOnly)
+        toggleSetting("总网速", IslandSettings::showNetworkRate)
+        toggleSetting("传输进度", IslandSettings::cardProgress)
+        toggleSetting("在空闲胶囊中显示网速", IslandSettings::idleNetworkRate)
+        toggleSetting("显示新活动横幅", IslandSettings::liveBanner)
+        toggleSetting("导航、打车和配送", IslandSettings::cardLive)
+        toggleSetting("彩蛋", IslandSettings::easterEggs)
+        compose.onNodeWithContentDescription("使用说明").performScrollTo().performClick()
+        compose.onNodeWithText("使用说明").assertIsDisplayed()
     }
 
     @Test fun playerAppearanceHasOneHomeAndUpdatesExistingSettings() {
-        compose.onNodeWithText("Функции").performClick()
-        compose.onNodeWithText("Динамические карточки").performScrollTo().performClick()
-        compose.onNodeWithText("Управление плеером").assertIsDisplayed()
-        compose.onNodeWithText("Стиль плеера").assertDoesNotExist()
-        compose.onNodeWithText("Виниловая обложка").assertDoesNotExist()
+        compose.onNodeWithText("功能").performClick()
+        compose.onNodeWithText("动态卡片").performScrollTo().performClick()
+        compose.onNodeWithText("播放器控件").assertIsDisplayed()
+        compose.onNodeWithText("播放器样式").assertDoesNotExist()
+        compose.onNodeWithText("黑胶封面").assertDoesNotExist()
         screenshot("dynamic-cards")
-        compose.onNodeWithContentDescription("Назад").performClick()
+        compose.onNodeWithContentDescription("返回").performClick()
 
-        compose.onAllNodesWithText("Оформление").onLast().performClick()
-        compose.onNodeWithText("Плеер").performScrollTo().performClick()
-        compose.onNodeWithText("Стиль плеера").performScrollTo().performClick()
-        compose.onNodeWithText("Волны").performClick()
-        compose.onNodeWithText("Обложка").performScrollTo().performClick()
-        compose.onNodeWithText("Виниловая пластинка").performClick()
+        compose.onAllNodesWithText("外观").onLast().performClick()
+        compose.onNodeWithText("音乐播放器").performScrollTo().performClick()
+        compose.onNodeWithText("播放器样式").performScrollTo().performClick()
+        compose.onNodeWithText("波浪").performClick()
+        compose.onNodeWithText("封面").performScrollTo().performClick()
+        compose.onNodeWithText("黑胶唱片").performClick()
         compose.runOnIdle {
             assertEquals(PlayerStyle.WAVES, SettingsRepo.current.playerStyle)
             assertTrue(SettingsRepo.current.vinylArt)
             assertEquals(VinylStyle.RECORD, SettingsRepo.current.vinylStyle)
         }
         screenshot("player-appearance")
-        compose.onNodeWithText("Капсула").performClick()
-        compose.onNodeWithText("Песня в капсуле").performScrollTo().performClick()
-        compose.onNodeWithText("Название и исполнитель").performClick()
+        compose.onNodeWithText("胶囊").performClick()
+        compose.onNodeWithText("在胶囊中显示歌曲").performScrollTo().performClick()
+        compose.onNodeWithText("歌名和歌手").performClick()
         compose.runOnIdle { assertEquals(CompactTrackInfo.TITLE_ARTIST, SettingsRepo.current.compactTrackInfo) }
     }
 
     @Test fun searchOpensTheCapsulePlayerSettings() {
-        compose.onAllNodesWithText("Оформление").onLast().performClick()
-        compose.onNodeWithContentDescription("Поиск по настройкам").performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("Песня в капсуле")
-        compose.onNode(hasText("Песня в капсуле") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
-        compose.onNodeWithText("Стиль плеера").assertDoesNotExist()
-        compose.onNodeWithText("Песня в капсуле").assertIsDisplayed()
+        compose.onAllNodesWithText("外观").onLast().performClick()
+        compose.onNodeWithContentDescription("搜索设置").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("在胶囊中显示歌曲")
+        compose.onNode(hasText("在胶囊中显示歌曲") and hasClickAction() and !hasSetTextAction()).performScrollTo().performClick()
+        compose.onNodeWithText("播放器样式").assertDoesNotExist()
+        compose.onNodeWithText("在胶囊中显示歌曲").assertIsDisplayed()
     }
 
     @Test fun cardPlacementIsInExpansionAndGlowDetailsStartCollapsed() {
         compose.runOnIdle { SettingsRepo.update { copy(fxGlow = true, expandBelowStatusBar = false) } }
-        compose.onAllNodesWithText("Оформление").onLast().performClick()
-        compose.onNodeWithText("Эффекты", substring = false).performScrollTo().performClick()
-        compose.onNodeWithText("Карточки под строкой состояния").assertDoesNotExist()
-        compose.onNodeWithText("Мягкость").assertDoesNotExist()
-        compose.onNodeWithText("Дополнительные параметры").performScrollTo().performClick()
-        compose.onNodeWithText("Мягкость").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("外观").onLast().performClick()
+        compose.onNodeWithText("效果", substring = false).performScrollTo().performClick()
+        compose.onNodeWithText("在状态栏下方显示卡片").assertDoesNotExist()
+        compose.onNodeWithText("柔和度").assertDoesNotExist()
+        compose.onNodeWithText("高级设置").performScrollTo().performClick()
+        compose.onNodeWithText("柔和度").performScrollTo().assertIsDisplayed()
         screenshot("glow-controls")
-        compose.onNodeWithContentDescription("Назад").performClick()
+        compose.onNodeWithContentDescription("返回").performClick()
 
-        compose.onNodeWithText("Раскрытие острова").performScrollTo().performClick()
-        compose.onNodeWithText("Карточки под строкой состояния").performScrollTo().performClick()
+        compose.onNodeWithText("灵动岛展开动画").performScrollTo().performClick()
+        compose.onNodeWithText("在状态栏下方显示卡片").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(SettingsRepo.current.expandBelowStatusBar) }
     }
 }

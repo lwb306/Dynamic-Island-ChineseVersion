@@ -76,7 +76,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akira.island.R
 import com.akira.island.core.LangScope
-import com.akira.island.core.tr
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
 import com.akira.island.data.LauncherVisibility
@@ -272,7 +271,7 @@ private fun AppRoot(launcherSettingsRequest: Int) {
 }
 
 /** Вкладки: главная, что показывает остров, как он выглядит, и о приложении — отдельно от настроек. */
-private fun tabTitles() = listOf(tr("Главная", "Home"), tr("Функции", "Features"), tr("Оформление", "Appearance"), tr("О приложении", "About"))
+private fun tabTitles() = listOf("首页", "功能", "外观", "关于")
 
 @Composable
 private fun BottomBar(selected: Int, onHeightChange: (Dp) -> Unit, onSelect: (Int) -> Unit) {

@@ -9,7 +9,6 @@ import androidx.compose.ui.platform.testTag
 
 import android.content.Context
 import android.media.AudioManager
-import android.text.format.DateFormat
 import android.os.SystemClock
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -135,8 +134,7 @@ import com.akira.island.core.Tints
 import com.akira.island.core.TimerState
 import com.akira.island.core.TorchState
 import com.akira.island.core.formatDuration
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.core.InboxItem
 import com.akira.island.data.IslandSettings
 import com.akira.island.service.Inbox
@@ -212,9 +210,9 @@ private fun InboxExpanded(items: List<InboxItem>) {
     val now = rememberWallNow(30_000)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Уведомления", "Notifications"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold.island,
+            Text("通知", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold.island,
                 modifier = Modifier.weight(1f))
-            PillButton(Ios.close, tr("Очистить историю", "Clear history")) {
+            PillButton(Ios.close, "清除历史记录") {
                 Inbox.clear()
                 Controls.collapse()
             }
@@ -251,7 +249,7 @@ private fun InboxExpanded(items: List<InboxItem>) {
                         Spacer(Modifier.width(6.dp))
                         Text(ago(now - item.time), color = Dim, fontSize = 12.sp, maxLines = 1)
                     }
-                    val text = if (hidden) tr("Содержимое скрыто", "Content hidden") else item.text
+                    val text = if (hidden) "内容已隐藏" else item.text
                     if (text.isNotEmpty()) {
                         Text(text, color = Dim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -262,7 +260,7 @@ private fun InboxExpanded(items: List<InboxItem>) {
             }
         }
         if (items.size > INBOX_SHOWN) {
-            Text(trf("И ещё {0}", "And {0} more", items.size - INBOX_SHOWN), color = Dim, fontSize = 13.sp,
+            Text(formatText("还有 {0} 条", items.size - INBOX_SHOWN), color = Dim, fontSize = 13.sp,
                 modifier = Modifier.padding(top = 4.dp))
         }
     }
@@ -275,9 +273,9 @@ private const val INBOX_SHOWN = 5
 private fun ago(ms: Long): String {
     val min = ms / 60_000
     return when {
-        min < 1 -> tr("сейчас", "now")
-        min < 60 -> trf("{0} мин", "{0} min", min)
-        else -> trf("{0} ч", "{0} h", min / 60)
+        min < 1 -> "刚刚"
+        min < 60 -> formatText("{0} 分钟", min)
+        else -> formatText("{0} 小时", min / 60)
     }
 }
 
@@ -300,7 +298,7 @@ private fun MediaExpanded(m: MediaInfo, s: IslandSettings, lyrics: Lyrics?, batt
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PlayerArt(m, s, Modifier.size(if (narrow) 44.dp else 60.dp)
-                        .clickable(onClickLabel = tr("Открыть плеер", "Open player")) { Controls.openApp(context, m.pkg) })
+                        .clickable(onClickLabel = "打开播放器") { Controls.openApp(context, m.pkg) })
                     Spacer(Modifier.width(if (narrow) 8.dp else 14.dp))
                     Column(Modifier.weight(1f)) {
                         val titleFit = rememberMarqueeOverflow(m.title)
@@ -344,7 +342,7 @@ private fun MediaLyrics(m: MediaInfo, s: IslandSettings, lyrics: Lyrics?, clock:
         KaraokeLine(lines, m.positionAt(clock.value), s, m.playing, m.durationMs)
     } else if (s.lyricsEnabled && status?.first == m.key) {
         Spacer(Modifier.height(12.dp))
-        Text(if (status?.second == LyricsStatus.LOADING) tr("Ищу текст песни…", "Looking for lyrics…") else tr("Текст песни не найден", "No lyrics found"),
+        Text(if (status?.second == LyricsStatus.LOADING) "正在查找歌词…" else "未找到歌词",
             color = Color.White.copy(alpha = 0.35f), fontSize = 13.sp)
     }
 }
@@ -391,37 +389,37 @@ private fun MediaControls(media: MediaInfo, gradient: Boolean) {
         media.like?.takeUnless { spotifyLocked }?.let { a ->
             RoundButton(if (a.on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, size = 30.dp, bg = Color.Transparent,
                 fg = if (a.on) Tints.Red else controlDim, iconScale = 0.66f,
-                label = if (a.on) tr("Убрать отметку «Нравится»", "Unlike") else tr("Нравится", "Like")) {
+                label = if (a.on) "取消喜欢" else "喜欢") {
                 Controls.playerAction(context, a, media)
             }
         }
         if (spotify && !spotifyLocked && media.like == null) {
             RoundButton(Icons.Rounded.FavoriteBorder, size = 30.dp, bg = Color.Transparent, fg = controlDim,
-                iconScale = 0.66f, label = tr("Открыть Spotify, чтобы сохранить трек", "Open Spotify to save the track")) {
+                iconScale = 0.66f, label = "打开 Spotify 保存这首歌曲") {
                 Controls.openSpotifyForSaving(context, media)
             }
         }
         media.dislike?.let { a ->
-            RoundButton(Icons.Rounded.HeartBroken, size = 30.dp, bg = Color.Transparent, fg = controlDim, iconScale = 0.62f, label = tr("Не нравится", "Dislike")) {
+            RoundButton(Icons.Rounded.HeartBroken, size = 30.dp, bg = Color.Transparent, fg = controlDim, iconScale = 0.62f, label = "不喜欢") {
                 Controls.playerAction(context, a, media)
             }
         }
     }
     val output: @Composable () -> Unit = {
         RoundButton(Icons.Rounded.SpeakerGroup, size = 36.dp, bg = Color.Transparent, fg = controlDim,
-            iconScale = 0.6f, label = tr("Вывод звука", "Audio output")) { Controls.openOutput(context) }
+            iconScale = 0.6f, label = "音频输出") { Controls.openOutput(context) }
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val narrow = maxWidth < 260.dp
         val transport: @Composable () -> Unit = {
             Row(horizontalArrangement = Arrangement.spacedBy(if (narrow) 8.dp else 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundButton(Icons.Rounded.SkipPrevious, size = if (narrow) 36.dp else 44.dp,
-                    bg = Color.Transparent, iconScale = 0.74f, label = tr("Предыдущий трек", "Previous track")) { Controls.prev(media.pkg) }
+                    bg = Color.Transparent, iconScale = 0.74f, label = "上一首") { Controls.prev(media.pkg) }
                 RoundButton(if (pause) Ios.pause else Ios.play, size = if (narrow) 44.dp else 48.dp,
                     bg = if (gradient) Color.White.copy(alpha = 0.14f) else Color.Transparent, iconScale = 0.62f,
-                    label = if (pause) tr("Приостановить", "Pause") else tr("Воспроизвести", "Play")) { Controls.playPause(media.pkg) }
+                    label = if (pause) "暂停" else "播放") { Controls.playPause(media.pkg) }
                 RoundButton(Icons.Rounded.SkipNext, size = if (narrow) 36.dp else 44.dp,
-                    bg = Color.Transparent, iconScale = 0.74f, label = tr("Следующий трек", "Next track")) { Controls.next(media.pkg) }
+                    bg = Color.Transparent, iconScale = 0.74f, label = "下一首") { Controls.next(media.pkg) }
             }
         }
         if (narrow) Column(Modifier.fillMaxWidth()) {
@@ -468,7 +466,7 @@ private fun CallExpanded(c: CallInfo) {
 @Composable
 private fun KaraokeLine(lyrics: Lyrics, pos: Long, s: IslandSettings, playing: Boolean, durationMs: Long) {
     if (!lyrics.synced) {
-        Text(tr("Текст без синхронизации", "Unsynced lyrics"), color = Dim, fontSize = 11.sp)
+        Text("非同步歌词", color = Dim, fontSize = 11.sp)
         Text(lyrics.lines.joinToString("\n") { it.text }, color = Color.White.copy(alpha = 0.8f),
             fontSize = 14.sp, lineHeight = 19.sp,
             modifier = Modifier.fillMaxWidth().heightIn(max = 120.dp).verticalScroll(rememberScrollState()))
@@ -520,7 +518,7 @@ private fun SeekBar(
             .fillMaxWidth()
             .height(22.dp)
             .semantics {
-                contentDescription = tr("Позиция воспроизведения", "Playback position")
+                contentDescription = "播放进度"
                 progressBarRangeInfo = ProgressBarRangeInfo(accessibleFraction, 0f..1f)
                 if (enabled) setProgress { value ->
                     seek(value.coerceIn(0f, 1f))
@@ -576,10 +574,10 @@ private fun TimerExpanded(t: TimerState, s: IslandSettings) {
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(tr("Таймер", "Timer"), color = Tints.Orange, fontSize = 15.sp)
-                Text(tr("Время вышло", "Time's up"), color = Tints.Orange, fontSize = 24.sp, fontWeight = FontWeight.SemiBold.island)
+                Text("计时器", color = Tints.Orange, fontSize = 15.sp)
+                Text("时间到", color = Tints.Orange, fontSize = 24.sp, fontWeight = FontWeight.SemiBold.island)
             }
-            PillButton(Ios.stop, tr("Стоп", "Stop"), bg = Tints.Orange, fg = Color.Black) { Controls.cancelTimer() }
+            PillButton(Ios.stop, "停止", bg = Tints.Orange, fg = Color.Black) { Controls.cancelTimer() }
         }
         return
     }
@@ -597,13 +595,13 @@ private fun TimerExpanded(t: TimerState, s: IslandSettings) {
             }
         }
         if (maxWidth < 260.dp) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"), color = color, fontSize = 15.sp)
+            Text(if (t.paused) "已暂停" else "计时器", color = color, fontSize = 15.sp)
             FitText(formatDuration(left + 999), color, 40.sp, 24.sp, FontWeight.Normal.island, Modifier.fillMaxWidth())
             buttons()
         } else Row(verticalAlignment = Alignment.CenterVertically) {
             buttons()
             Spacer(Modifier.weight(1f))
-            Text(if (t.paused) tr("Пауза", "Paused") else tr("Таймер", "Timer"), color = color, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
+            Text(if (t.paused) "已暂停" else "计时器", color = color, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
             Spacer(Modifier.width(8.dp))
             Text(formatDuration(left + 999), color = color, fontSize = 44.sp, style = Digits.copy(fontWeight = FontWeight.Normal.island), maxLines = 1, softWrap = false)
         }
@@ -650,7 +648,7 @@ private fun TorchCard(t: TorchState, s: IslandSettings) {
     val wave = if (s.reduceEffects) null else breath.animateFloat(0f, 1f, infiniteRepeatable(tween(1050, easing = LinearEasing)), label = "w")
     val flare = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val label = if (max > 1 && t.on) trf("Фонарик · {0}%", "Flashlight · {0}%", (share * 100).toInt()) else tr("Фонарик", "Flashlight")
+    val label = if (max > 1 && t.on) formatText("手电筒 · {0}%", (share * 100).toInt()) else "手电筒"
 
     Box(
         Modifier
@@ -718,7 +716,7 @@ private fun ChronoExpanded(c: ChronoInfo, s: IslandSettings) {
         val kind = c.recordingKind!!
         fun openRecording() { if (!Controls.send(context, c.open)) Controls.openApp(context, c.pkg) }
         Column {
-            Text(if (c.pausedMs != null) "${kind.title} · ${tr("Пауза", "Paused")}" else kind.title,
+            Text(if (c.pausedMs != null) "${kind.title} · 已暂停" else kind.title,
                 color = Tints.Gray, fontSize = 14.sp, modifier = Modifier.clickable { openRecording() })
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -737,26 +735,26 @@ private fun ChronoExpanded(c: ChronoInfo, s: IslandSettings) {
                 verticalAlignment = Alignment.CenterVertically) {
                 val action = if (c.pausedMs == null) c.pause else c.resume
                 if (action != null) {
-                    val label = if (c.pausedMs == null) tr("Приостановить запись", "Pause recording") else tr("Продолжить запись", "Resume recording")
+                    val label = if (c.pausedMs == null) "暂停录制" else "继续录制"
                     RoundButton(if (c.pausedMs == null) Ios.pause else Ios.play,
                         modifier = Modifier.semantics { contentDescription = label }) {
                         if (!Controls.send(context, action)) android.widget.Toast.makeText(context,
-                            if (c.pausedMs == null) tr("Не удалось приостановить запись", "Couldn't pause recording")
-                            else tr("Не удалось продолжить запись", "Couldn't resume recording"), android.widget.Toast.LENGTH_SHORT).show()
+                            if (c.pausedMs == null) "无法暂停录制"
+                            else "无法继续录制", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
                 if (c.stop != null) {
-                    val label = tr("Остановить запись", "Stop recording")
+                    val label = "停止录制"
                     Box(Modifier.size(44.dp).clip(CircleShape).border(3.dp, Color.White, CircleShape)
                         .semantics { contentDescription = label }
                         .clickable {
                             if (!Controls.send(context, c.stop)) android.widget.Toast.makeText(context,
-                                tr("Не удалось остановить запись", "Couldn't stop recording"), android.widget.Toast.LENGTH_SHORT).show()
+                                "无法停止录制", android.widget.Toast.LENGTH_SHORT).show()
                         }, contentAlignment = Alignment.Center) {
                         Box(Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)).background(Tints.Red))
                     }
                 } else {
-                    val label = tr("Открыть приложение", "Open app")
+                    val label = "打开应用"
                     RoundButton(Icons.Rounded.OpenInNew, modifier = Modifier.semantics { contentDescription = label }) {
                         openRecording()
                     }
@@ -807,7 +805,7 @@ private fun ClockChrono(c: ChronoInfo) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(c.icon, 16.dp, Ios.timer, color)
                 Spacer(Modifier.width(5.dp))
-                Text(if (paused) tr("Пауза", "Paused") else if (c.countDown) tr("Таймер", "Timer") else tr("Секундомер", "Stopwatch"),
+                Text(if (paused) "已暂停" else if (c.countDown) "计时器" else "秒表",
                     color = color, fontSize = 14.sp, maxLines = 1)
             }
             val text = if (c.countDown) formatDuration(value + 999) else
@@ -907,7 +905,7 @@ private fun LiveExpanded(l: LiveInfo) {
             ) {
                 Icon(Ios.navigate, null, tint = Color.Black, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(tr("Открыть", "Open"), color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold.island)
+                Text("打开", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold.island)
             }
         }
     }
@@ -924,16 +922,8 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
     val locked by IslandBus.locked.collectAsState()
     val now = if (extras.briefEnabled && extras.briefClockStyle == com.akira.island.data.BriefClockStyle.ANALOG)
         rememberWallNow(1000) else rememberClockMinute()
-    val time = DateFormat.getTimeFormat(context).format(Date(now))
-    // «Пятница, 24 октября» или «Friday, October 24» — на языке острова
-    val pattern = when (Lang.code) {
-        "en" -> "EEEE, MMMM d"
-        "pt" -> "EEEE, d 'de' MMMM"
-        "zh" -> "M月d日 EEEE"
-        else -> "EEEE, d MMMM"
-    }
-    val date = SimpleDateFormat(pattern, Lang.locale).format(Date(now))
-        .replaceFirstChar { it.titlecase(Lang.locale) }
+    val time = wakeTime(context, now)
+    val date = SimpleDateFormat("M月d日 EEEE", Lang.locale).format(Date(now))
     val alarm by IslandBus.nextAlarm.collectAsState()
     val weatherInMenu = !extras.briefEnabled && extras.weatherEnabled && extras.weatherCity.isNotBlank() && !locked
     val scroll = rememberScrollState()
@@ -952,7 +942,7 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
                     ) {
                         Icon(Ios.alarm, null, tint = AlarmTint, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text(trf("{0} · через {1}", "{0} · in {1}", wakeTime(context, a.triggerAt), durationWords(a.triggerAt - now)),
+                        Text(formatText("{0} · {1} 后", wakeTime(context, a.triggerAt), durationWords(a.triggerAt - now)),
                             color = AlarmTint, fontSize = 13.sp, maxLines = 1)
                     }
                 }
@@ -972,11 +962,11 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
         if (!extras.briefEnabled) PinnedShortcutRow()
         if (battery.charging) {
             val measurements = listOfNotNull(
-                battery.powerWatts?.let { trf("{0} Вт на батарее", "{0} W at battery", String.format(java.util.Locale.ROOT, "%.1f", it)) },
-                battery.currentMa?.let { trf("{0} мА", "{0} mA", it.toInt()) },
+                battery.powerWatts?.let { formatText("电池端 {0} W", String.format(java.util.Locale.ROOT, "%.1f", it)) },
+                battery.currentMa?.let { formatText("{0} mA", it.toInt()) },
                 battery.remainingMs?.takeIf { it > 0 && (!battery.remainingApproximate || s.adaptiveChargeEta) }?.let {
-                    if (battery.remainingApproximate) trf("Примерно до полного заряда: {0}", "Approximately until full: {0}", formatDuration(it))
-                    else trf("До полного заряда: {0}", "Until full: {0}", formatDuration(it))
+                    if (battery.remainingApproximate) formatText("预计 {0} 后充满", formatDuration(it))
+                    else formatText("距离充满还有 {0}", formatDuration(it))
                 },
             )
             if (measurements.isNotEmpty()) Text(measurements.joinToString(" · "), color = Dim, fontSize = 12.sp,
@@ -990,12 +980,12 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
         Spacer(Modifier.height(if (weatherInMenu) 8.dp else 16.dp))
         val spacing = if (weatherInMenu) 6.dp else 10.dp
         Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-            if (alarmCreator) PillButton(Ios.alarm, tr("Новый будильник", "New alarm"),
+            if (alarmCreator) PillButton(Ios.alarm, "新建闹钟",
                 bg = Tints.Orange.copy(alpha = 0.2f), fg = Tints.Orange, modifier = Modifier.fillMaxWidth(), compact = weatherInMenu) {
                 val intent = android.content.Intent(context, com.akira.island.ui.SystemAlarmActivity::class.java)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                 if (runCatching { context.startActivity(intent) }.isSuccess) Controls.collapse()
-                else android.widget.Toast.makeText(context, tr("Не удалось открыть редактор будильника", "Could not open the alarm editor"), android.widget.Toast.LENGTH_SHORT).show()
+                else android.widget.Toast.makeText(context, "无法打开闹钟编辑界面", android.widget.Toast.LENGTH_SHORT).show()
             }
             // Таймер от 1 до 99 минут
             if (QuickAction.TIMER in actions) IdleTimerPicker(s, compact = weatherInMenu)
@@ -1021,7 +1011,7 @@ internal fun IdleTimerPicker(s: IslandSettings, compact: Boolean = false) {
                 RoundButton(Ios.remove, size = buttonSize, iconScale = 0.44f) {
                     SettingsRepo.update { copy(timerMinutes = (timerMinutes - 1).coerceAtLeast(1)) }
                 }
-                Text(trf("{0} мин", "{0} min", s.timerMinutes), color = Color.White, fontSize = 16.sp, style = Digits,
+                Text(formatText("{0} 分钟", s.timerMinutes), color = Color.White, fontSize = 16.sp, style = Digits,
                     maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                 RoundButton(Ios.add, size = buttonSize, iconScale = 0.44f) {
                     SettingsRepo.update { copy(timerMinutes = (timerMinutes + 1).coerceAtMost(99)) }
@@ -1029,7 +1019,7 @@ internal fun IdleTimerPicker(s: IslandSettings, compact: Boolean = false) {
             }
         }
         val start: @Composable (Modifier) -> Unit = { modifier ->
-            PillButton(Ios.play, tr("Таймер", "Timer"), modifier = modifier, bg = Tints.Orange, fg = Color.Black, compact = compact) {
+            PillButton(Ios.play, "计时器", modifier = modifier, bg = Tints.Orange, fg = Color.Black, compact = compact) {
                 Controls.startTimer(s.timerMinutes)
                 Controls.expand("timer")
             }
@@ -1065,9 +1055,9 @@ private fun QuickButton(a: QuickAction, context: Context, modifier: Modifier, co
     // У «Режима звука» подпись — сам режим; «Не беспокоить» горит, пока включено
     val label = when (a) {
         QuickAction.RINGER -> when (ringer) {
-            AudioManager.RINGER_MODE_SILENT -> tr("Без звука", "Silent")
-            AudioManager.RINGER_MODE_VIBRATE -> tr("Вибрация", "Vibrate")
-            else -> tr("Звонок", "Ring")
+            AudioManager.RINGER_MODE_SILENT -> "静音"
+            AudioManager.RINGER_MODE_VIBRATE -> "振动"
+            else -> "响铃"
         }
         else -> a.short
     }

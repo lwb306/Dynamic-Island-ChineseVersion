@@ -7,12 +7,10 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.akira.island.R
 import com.akira.island.core.IslandBus
-import com.akira.island.core.Lang
 import com.akira.island.core.Notice
 import com.akira.island.core.NoticeStyle
 import com.akira.island.core.Tints
-import com.akira.island.core.tr
-import com.akira.island.core.trf
+import com.akira.island.core.formatText
 import com.akira.island.data.SettingsRepo
 import com.akira.island.island.Ios
 import com.akira.island.island.releaseHighlights
@@ -105,7 +103,7 @@ object UpdateChecker {
         val release = result.getOrNull()
         state.value = when {
             result.isFailure -> if (force) UpdateState.Error(
-                tr("Нет связи с GitHub. Проверьте интернет и попробуйте ещё раз.", "Can't reach GitHub. Check your internet connection and try again."),
+                "无法连接到 GitHub。请检查网络后重试。",
             ) else UpdateState.Idle
             release == null -> if (force) UpdateState.UpToDate else UpdateState.Idle
             !isNewer(release.version, currentVersion(context)) -> if (force) UpdateState.UpToDate else UpdateState.Idle
@@ -119,10 +117,10 @@ object UpdateChecker {
             announced = available.version
             IslandBus.post(
                 Notice(
-                    title = trf("Доступна версия {0}", "Version {0} is available", available.version),
+                    title = formatText("版本 {0} 已发布", available.version),
                     icon = Ios.load(context, R.drawable.ios_download),
                     tint = Tints.Lavender,
-                    caption = releaseHighlights(available.notes) ?: tr("Скачается и установится в одно нажатие", "Downloads and installs in one tap"),
+                    caption = releaseHighlights(available.notes) ?: "一键下载并安装",
                     style = NoticeStyle.UPDATE,
                     appIcon = NotificationParser.icon(context, context.packageName),
                     update = available,
@@ -138,10 +136,10 @@ object UpdateChecker {
 
     /** Карточка «Обновлено до …» в острове — после установки и в примере. */
     fun updatedNotice(context: Context, version: String) = Notice(
-        title = trf("Обновлено до {0}", "Updated to {0}", version),
+        title = formatText("已更新至 {0}", version),
         icon = Ios.load(context, R.drawable.ios_check),
         tint = Tints.Green,
-        caption = tr("Всё готово, настройки сохранены", "All set, your settings are kept"),
+        caption = "设置已保存",
         style = NoticeStyle.UPDATE,
         appIcon = NotificationParser.icon(context, context.packageName),
         openPkg = context.packageName,
@@ -153,10 +151,10 @@ object UpdateChecker {
         download.value = DownloadState.Idle
         IslandBus.post(
             Notice(
-                title = tr("Доступна версия 1.7", "Version 1.7 is available"),
+                title = "版本 1.7 已发布",
                 icon = Ios.load(context, R.drawable.ios_download),
                 tint = Tints.Lavender,
-                caption = tr("Пример: так придёт новая версия", "Example: a new version arrives"),
+                caption = "示例：有新版本可用",
                 style = NoticeStyle.UPDATE,
                 appIcon = NotificationParser.icon(context, context.packageName),
                 update = Release("1.7", "", DEMO_APK, "", 0L),
@@ -199,7 +197,7 @@ object UpdateChecker {
             return
         }
         if (url == null) {
-            download.value = DownloadState.Failed(tr("В релизе нет APK. Откройте страницу релиза.", "The release has no APK. Open the release page."))
+            download.value = DownloadState.Failed("此版本没有提供 APK，请打开发布页查看详情。")
             return
         }
         if (download.value is DownloadState.Running) return
@@ -251,8 +249,7 @@ object UpdateChecker {
         } catch (error: Exception) { Result.failure(error) }
         val file = result.getOrNull()
         if (file == null) {
-            download.value = DownloadState.Failed(tr("Не удалось скачать. Проверьте интернет и попробуйте ещё раз.",
-                "Couldn't download. Check your internet and try again."))
+            download.value = DownloadState.Failed("下载失败，请检查网络后重试。")
             return
         }
         download.value = DownloadState.Ready(file)
@@ -287,7 +284,7 @@ object UpdateChecker {
                 )
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) {
-                download.value = DownloadState.Failed(tr("Не удалось открыть установку", "Couldn't open the installer"))
+                download.value = DownloadState.Failed("无法打开安装程序")
             }
         }
     }
@@ -338,24 +335,10 @@ object UpdateChecker {
     }
 }
 
-/**
- * Описание релиза на двух языках («## 🇬🇧 English» и «## 🇷🇺 Русский») — строки на языке приложения.
- * Если нужного раздела нет, описание целиком.
- */
-fun localNotes(markdown: String): List<String> = localNotes(markdown, Lang.code)
-
-internal fun localNotes(markdown: String, language: String): List<String> {
-    val all = markdown.lines()
-    val headings = listOf("简体中文", "English", "Русский")
-    val preferred = when (language) {
-        "zh" -> "简体中文"
-        "ru" -> "Русский"
-        else -> "English"
-    }
-    val localized = all.indexOfFirst { it.startsWith("## ") && preferred in it }
-    val start = if (localized >= 0) localized else all.indexOfFirst { it.startsWith("## ") && "English" in it }
-    if (start < 0) return all
-    val rest = all.drop(start + 1)
-    val end = rest.indexOfFirst { line -> line.startsWith("## ") && headings.any { it in line } }
-    return if (end < 0) rest else rest.take(end)
+/** 旧版发布说明可能含多个语言分区。只显示中文条目，不回退到外语分区。 */
+fun localNotes(markdown: String): List<String> {
+    val lines = markdown.lines().map { it.trim() }
+    val start = lines.indexOfFirst { it.startsWith("## ") && "中文" in it }
+    val section = if (start >= 0) lines.drop(start + 1).takeWhile { !it.startsWith("## ") } else lines
+    return section.filter { line -> !line.startsWith("![") && line.any { it in '\u3400'..'\u9fff' } }
 }

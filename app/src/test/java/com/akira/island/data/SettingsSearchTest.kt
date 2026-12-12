@@ -5,8 +5,8 @@ import org.junit.Test
 
 class SettingsSearchTest {
     @Test fun multilingualCaseAndAccentsMatch() {
-        assertTrue(matchesSettingsSearch("РАЗМЕР", "Размер и форма"))
-        assertTrue(matchesSettingsSearch("трех", "Трёхсторонняя рамка"))
+        assertTrue(matchesSettingsSearch("大小", "位置和大小"))
+        assertTrue(matchesSettingsSearch("热点 USB", "热点 usb 调试"))
         assertTrue(matchesSettingsSearch("francais", "Français"))
     }
     @Test fun allWordsAreRequiredAndBlankQueryListsEverything() {
