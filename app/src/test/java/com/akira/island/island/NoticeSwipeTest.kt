@@ -14,34 +14,40 @@ class NoticeSwipeTest {
         style = NoticeStyle.MESSAGE, message = AppMessage("key", "chat", "App", "Test", null, null, null))
 
     private fun Notice.swipe(dx: Float, dy: Float, current: Long? = id, replying: Boolean = false) =
-        dismissedBySwipe(current, replying, dx, dy, 36f, 56f)
+        swipeAction(current, replying, dx, dy, 36f, 56f)
 
     @Test fun horizontalDismissWorksInBothDirections() {
-        assertTrue(banner.swipe(-100f, 12f))
-        assertTrue(banner.swipe(100f, -12f))
+        assertEquals(NoticeSwipe.CLEAR_NOTIFICATION, banner.swipe(-100f, 12f))
+        assertEquals(NoticeSwipe.CLEAR_NOTIFICATION, banner.swipe(100f, -12f))
+    }
+
+    @Test fun upHidesWithoutCancellingEvenWithHorizontalDrift() {
+        assertEquals(NoticeSwipe.HIDE_BANNER, banner.swipe(0f, -40f))
+        assertEquals(NoticeSwipe.HIDE_BANNER, banner.swipe(-75f, -120f))
+        assertEquals(NoticeSwipe.HIDE_BANNER, banner.swipe(60f, -95f, replying = true))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(0f, -36f))
     }
 
     @Test fun shortDragsDiagonalTiesAndDownwardSwipesDoNotDismiss() {
-        assertFalse(banner.swipe(56f, 0f))
-        assertFalse(banner.swipe(-14f, -3f))
-        assertFalse(banner.swipe(80f, 80f))
-        assertFalse(banner.swipe(-80f, 100f))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(56f, 0f))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(-14f, -3f))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(80f, -80f))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(-80f, 100f))
     }
 
-    @Test fun onlyMessagesAcceptSidewaysDismissAndUpwardBehaviorIsUnchanged() {
-        assertTrue(banner.swipe(0f, -40f))
-        assertFalse(banner.copy(message = null).swipe(85f, 0f))
+    @Test fun onlyMessagesAcceptSidewaysDismiss() {
+        assertEquals(NoticeSwipe.NONE, banner.copy(message = null).swipe(85f, 0f))
         for (style in NoticeStyle.entries.filterNot { it == NoticeStyle.MESSAGE }) {
             val event = banner.copy(style = style, message = null)
-            assertFalse(event.swipe(-110f, 10f))
-            assertTrue(event.swipe(6f, -60f))
+            assertEquals(NoticeSwipe.NONE, event.swipe(-110f, 10f))
+            assertEquals(NoticeSwipe.HIDE_BANNER, event.swipe(6f, -60f))
         }
     }
 
     @Test fun replyingExpiredOrReplacedMessageIsProtected() {
-        assertFalse(banner.swipe(-110f, 0f, replying = true))
-        assertFalse(banner.swipe(110f, 0f, current = null))
-        assertFalse(banner.swipe(-110f, 0f, current = banner.id + 1))
-        assertFalse(banner.swipe(0f, -100f, current = banner.id + 1))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(-110f, 0f, replying = true))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(110f, 0f, current = null))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(-110f, 0f, current = banner.id + 1))
+        assertEquals(NoticeSwipe.NONE, banner.swipe(0f, -100f, current = banner.id + 1))
     }
 }

@@ -955,12 +955,15 @@ internal fun IslandBody(
                             }
                             !isExpanded && act is Act.NoticeA -> {
                                 val n = act.n
-                                if (n.dismissedBySwipe(IslandBus.notice.value?.id, IslandBus.reply.value?.noticeId == n.id,
+                                when (n.swipeAction(IslandBus.notice.value?.id, IslandBus.reply.value?.noticeId == n.id,
                                         dx, dy, threshold, side)) {
-                                    // dismiss checks the current Android entry and clears the queue and history on success.
-                                    val key = n.message?.key
-                                    if (key != null && NotifListener.dismiss(key)) haptic()
-                                    else IslandBus.notice.compareAndSet(n, null)
+                                    NoticeSwipe.NONE -> Unit
+                                    NoticeSwipe.HIDE_BANNER -> if (IslandBus.hideNotice(n) && n.message != null) haptic()
+                                    NoticeSwipe.CLEAR_NOTIFICATION -> {
+                                        val key = n.message?.key
+                                        if (key != null && NotifListener.dismiss(key)) haptic()
+                                        else IslandBus.hideNotice(n)
+                                    }
                                 }
                             }
                             // Подсказку оплаты тоже можно смахнуть

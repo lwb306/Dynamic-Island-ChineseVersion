@@ -134,15 +134,10 @@ import com.akira.island.core.tr
 import com.akira.island.core.trf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.ScrollState
 import com.akira.island.service.NotifListener
 
@@ -604,55 +599,25 @@ private fun PillNotice(n: Notice, s: IslandSettings) {
     )
 }
 
-/**
- * Смахнуть уведомление вниз — как лист iOS: тянем карточку вниз, и она уходит. Работает поверх прокрутки —
- * перехватывает движение только от самого верха списка, чтобы чтение длинного сообщения не путалось
- * с удалением. На отпускании за порогом вызывается [onDismiss], иначе карточка возвращается на место.
- */
-@Composable
-private fun Modifier.swipeDownToDismiss(
-    scroll: ScrollState?,
-    enabled: Boolean,
-    onDismiss: () -> Unit,
-): Modifier {
-    if (!enabled) return this
-    val offset = remember { Animatable(0f) }
-    val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
-    val maxPull = with(density) { 180.dp.toPx() }
-    val threshold = with(density) { 96.dp.toPx() }
-    return this
-        .graphicsLayer { translationY = offset.value }
-        .nestedScroll(remember {
-            object : NestedScrollConnection {
-                override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    if (available.y >= 0f || (scroll != null && scroll.value > 0)) return Offset.Zero
-                    scope.launch { offset.snapTo((offset.value - available.y).coerceAtMost(maxPull)) }
-                    return Offset(0f, available.y)
-                }
-                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                    if (available.y >= 0f || (scroll != null && scroll.value > 0)) return Offset.Zero
-                    scope.launch { offset.snapTo((offset.value - available.y).coerceAtMost(maxPull)) }
-                    return Offset(0f, available.y)
-                }
-            }
-        })
-        .pointerInput(enabled) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                var down = true
-                while (down) {
-                    val event = awaitPointerEvent(PointerEventPass.Final)
-                    down = event.changes.any { it.pressed }
-                }
-                if (offset.value >= threshold) {
-                    onDismiss()
-                } else if (offset.value > 0f) {
-                    scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 500f)) }
-                }
+/** A scrollable conversation consumes vertical drags. Hide only on a fresh swipe at its end. */
+private fun Modifier.hideAtScrollEnd(scroll: ScrollState, notice: Notice, haptic: () -> Unit) =
+    pointerInput(notice.id, scroll) {
+        val threshold = 36.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (scroll.canScrollForward) return@awaitEachGesture
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Final).changes.singleOrNull()
+                    ?: return@awaitEachGesture
+                if (change.id != down.id) return@awaitEachGesture
+                if (change.pressed) continue
+                val delta = change.position - down.position
+                if (!scroll.canScrollForward && isUpwardSwipe(delta.x, delta.y, threshold) &&
+                    IslandBus.hideNotice(notice)) haptic()
+                break
             }
         }
-}
+    }
 
 /**
  * Уведомление приложения — как развёрнутый остров iPhone, но по меркам всплывающего уведомления Android:
@@ -685,6 +650,7 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
     val historyDuration = if (s.expandStyle == ExpandStyle.INSTANT) 0 else (animDurationMs(s) * 2 / 3).coerceIn(140, 340)
     val dim = Color.White.copy(alpha = 0.55f)
     val scrollState = remember(n.id) { ScrollState(0) }
+    val scrollable = (detail || hasHistory) && scrollState.maxValue > 0
     val dismissible = detail && !locked && !preview && NotifListener.canDismiss(m.key)
 
     // Пока отвечают или листают переписку, плашка не уходит по таймеру
@@ -704,19 +670,12 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
 
     Column(
         Modifier
-            .swipeDownToDismiss(
-                scroll = if (detail) scrollState else null,
-                enabled = detail && dismissible,
-                onDismiss = {
-                    haptic()
-                    NotifListener.dismiss(m.key)
-                },
-            )
+            .then(if (scrollable && !preview) Modifier.hideAtScrollEnd(scrollState, n, haptic) else Modifier)
             // Grouped messages take their height from the history transition itself.
             .then(if (hasHistory) Modifier else Modifier.animateContentSize(islandSpec(s)))
             .width(messageWidth(s))
             .heightIn(max = s.expandedMaxHeight.dp)
-            .then(if (detail || hasHistory) Modifier.verticalScroll(scrollState, enabled = detail || scrollState.maxValue > 0) else Modifier)
+            .then(if (detail || hasHistory) Modifier.verticalScroll(scrollState, enabled = scrollable) else Modifier)
             .padding(bottom = 12.dp),
     ) {
         // Шапка на уровне камеры: слева приложение, справа время — как боковые части острова iPhone

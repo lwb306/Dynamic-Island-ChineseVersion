@@ -5,14 +5,20 @@ import com.akira.island.core.NoticeStyle
 import com.akira.island.data.SideSwipe
 import kotlin.math.abs
 
-/** Only app messages accept a sideways dismissal. Keep the original upward gesture for all banners. */
-internal fun Notice.dismissedBySwipe(
+internal enum class NoticeSwipe { NONE, HIDE_BANNER, CLEAR_NOTIFICATION }
+
+internal fun isUpwardSwipe(dx: Float, dy: Float, threshold: Float) =
+    dy < -threshold && abs(dy) > abs(dx)
+
+/** Swiping up only hides the overlay. Only a deliberate horizontal swipe can cancel a notification. */
+internal fun Notice.swipeAction(
     activeId: Long?, replying: Boolean, dx: Float, dy: Float, upThreshold: Float, sideThreshold: Float,
-): Boolean {
-    if (id != activeId) return false
-    if (abs(dy) > abs(dx)) return dy < -upThreshold
-    return style == NoticeStyle.MESSAGE && message != null && !replying &&
-        abs(dx) > sideThreshold && abs(dx) > abs(dy)
+): NoticeSwipe = when {
+    id != activeId -> NoticeSwipe.NONE
+    isUpwardSwipe(dx, dy, upThreshold) -> NoticeSwipe.HIDE_BANNER
+    style == NoticeStyle.MESSAGE && message != null && !replying &&
+        abs(dx) > sideThreshold && abs(dx) > abs(dy) -> NoticeSwipe.CLEAR_NOTIFICATION
+    else -> NoticeSwipe.NONE
 }
 
 /** Selection affects rendering only. Gestures must keep the original order across swipes. */

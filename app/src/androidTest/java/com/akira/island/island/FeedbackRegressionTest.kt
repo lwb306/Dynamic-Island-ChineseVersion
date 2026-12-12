@@ -241,23 +241,34 @@ class FeedbackRegressionTest {
         }
     }
 
-    @Test fun upwardSwipeFromCollapsedConversationStillDismisses() {
+    @Test fun upwardSwipeHidesBannerAndKeepsMessageInHistory() {
         val message = AppMessage("swipe-history", "example.chat", "Telegram", "Последнее сообщение", null, null, null,
             history = listOf("Первое сообщение", "Последнее сообщение"))
         val notice = Notice("Анна", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message)
         compose.runOnUiThread {
-            SettingsRepo.update { copy(messageStyle = MessageStyle.CARD, expandStyle = ExpandStyle.INSTANT, hideWhenSourceOpen = false) }
+            SettingsRepo.update { copy(messageStyle = MessageStyle.CARD, expandStyle = ExpandStyle.INSTANT,
+                hideWhenSourceOpen = false, historyMinutes = -1) }
             IslandBus.expanded.value = false
             IslandBus.messageDetail.value = false
+            com.akira.island.service.Inbox.add(message, notice.title)
             IslandBus.notice.value = notice
         }
         content { Box(Modifier.fillMaxSize().padding(top = 100.dp)) { IslandOverlay() } }
         val latest = compose.onNodeWithText("Последнее сообщение")
         val distance = with(compose.density) { 100.dp.toPx() }
-        latest.assertIsDisplayed().performTouchInput {
-            swipe(start = center, end = center - Offset(0f, distance), durationMillis = 240)
+        try {
+            latest.assertIsDisplayed().performTouchInput {
+                swipe(start = center, end = center - Offset(0f, distance), durationMillis = 240)
+            }
+            compose.runOnIdle {
+                assertNull(IslandBus.notice.value)
+                assertTrue(IslandBus.inbox.value.any { it.key == message.key })
+                assertFalse(IslandBus.messageDetail.value)
+                assertFalse(IslandBus.noticeHold.value)
+            }
+        } finally {
+            compose.runOnUiThread { com.akira.island.service.Inbox.remove(message.key) }
         }
-        compose.runOnIdle { assertNull(IslandBus.notice.value) }
     }
 
     @Test fun playerTimestampsFitNarrowCardsAndLargeSystemText() {

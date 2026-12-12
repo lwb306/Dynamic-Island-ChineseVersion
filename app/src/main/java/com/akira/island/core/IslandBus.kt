@@ -162,15 +162,19 @@ object IslandBus {
         posted.value++
     }
 
+    /** Close just this presentation, retaining the notification, history and any queued messages. */
+    internal fun hideNotice(current: Notice): Boolean {
+        if (!notice.compareAndSet(current, null)) return false
+        messageDetail.value = false
+        noticeHold.value = false
+        if (reply.value?.noticeId == current.id) reply.value = null
+        return true
+    }
+
     /** Invalidate queued copies too, so a notification dismissed in the shade cannot reappear later. */
     fun removeMessage(key: String) {
         messageRevisions[key] = (messageRevisions[key] ?: 0L) + 1L
-        if (notice.value?.message?.key == key) {
-            notice.value = null
-            messageDetail.value = false
-            noticeHold.value = false
-            reply.value = null
-        }
+        notice.value?.takeIf { it.message?.key == key }?.let { hideNotice(it) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
