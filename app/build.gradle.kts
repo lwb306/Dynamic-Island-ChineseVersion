@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.lwb306.dynamicisland"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "1.7.4.7"
+        versionCode = 61
+        versionName = "1.7.4.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -43,6 +43,7 @@ android {
 }
 
 dependencies {
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.1")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     androidTestImplementation(platform("androidx.compose:compose-bom:2024.12.01"))

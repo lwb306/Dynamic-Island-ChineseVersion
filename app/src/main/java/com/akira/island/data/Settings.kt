@@ -488,6 +488,7 @@ data class IslandSettings(
     val hideWhenSourceOpen: Boolean = false,
     val collapseOnShade: Boolean = false,
     val hideOnAod: Boolean = false,
+    val hideInCaptures: Boolean = true,
     val hideWhileRecording: Boolean = false,
     val evVpn: Boolean = false,
     val evHotspot: Boolean = false,

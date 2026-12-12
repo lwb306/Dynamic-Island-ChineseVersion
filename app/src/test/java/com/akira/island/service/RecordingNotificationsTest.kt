@@ -5,6 +5,20 @@ import org.junit.Test
 import com.akira.island.core.RecordingKind
 
 class RecordingNotificationsTest {
+    @Test fun samsungScreenRecordingWithoutControlsOrTimer() {
+        val pkg = "com.samsung.android.app.smartcapture"
+        assertTrue(classifyRecording(pkg, "屏幕录制", "", true, false).screen)
+        assertTrue(classifyRecording(pkg, "三星截屏", "录屏", false, false, foregroundService = true).screen)
+        val paused = classifyRecording(pkg, "屏幕录制已暂停", "", true, false)
+        assertTrue(paused.screen && paused.paused)
+        assertFalse(classifyRecording(pkg, "屏幕录制", "", false, false).recording)
+        assertFalse(classifyRecording(pkg, "屏幕截图已保存", "分享、编辑或删除", true, false).recording)
+        for (label in listOf("录屏已保存", "屏幕录制文件已保存", "正在保存屏幕录制", "录屏已结束")) {
+            val saved = classifyRecording(pkg, "屏幕录制", label, true, false, hasElapsedTime = true)
+            assertTrue(saved.finished && !saved.recording)
+        }
+    }
+
     @Test fun russianPauseIsNeverAStopAction() {
         assertTrue(isPauseRecordingAction("Приостановить запись"))
         assertFalse(isStopRecordingAction("Приостановить запись"))

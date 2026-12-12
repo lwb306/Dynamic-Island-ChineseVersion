@@ -15,8 +15,11 @@ internal data class RecordingMatch(
     val screen get() = kind == RecordingKind.SCREEN
 }
 
-private val screenRecorders = setOf("com.miui.screenrecorder", "com.coloros.screenrecorder", "com.oplus.screenrecorder",
-    "com.samsung.android.app.screenrecorder", "com.samsung.android.app.smartcapture", "com.huawei.screenrecorder",
+private val samsungRecorders = setOf("com.samsung.android.app.screenrecorder", "com.samsung.android.app.smartcapture")
+private val samsungScreenLabels = setOf("录屏", "录屏中", "屏幕录制", "屏幕录像机", "正在录制屏幕", "录制屏幕",
+    "屏幕录制中", "屏幕录制已暂停", "录屏已暂停", "螢幕錄影", "螢幕錄影已暫停")
+private val screenRecorders = samsungRecorders + setOf("com.miui.screenrecorder", "com.coloros.screenrecorder", "com.oplus.screenrecorder",
+    "com.huawei.screenrecorder",
     "com.hihonor.screenrecorder", "com.android.systemui")
 private val voiceRecorders = setOf("com.android.soundrecorder", "com.miui.soundrecorder", "com.coloros.soundrecorder",
     "com.oplus.soundrecorder", "com.sec.android.app.voicenote", "com.google.android.apps.recorder", "com.huawei.soundrecorder",
@@ -30,7 +33,7 @@ private val activeWords = listOf("recording", "идет запись", "запи
     "perekaman", "sedang merekam", "enregistrement en cours", "grabando", "gravando", "正在录", "正在錄", "录音中", "錄音中", "录屏中", "錄屏中", "녹음 중", "녹화 중")
 private val pausedRecordingStatuses = setOf("recording paused", "audio recording paused", "запись приостановлена",
     "запис призупинено", "aufnahme pausiert", "enregistrement en pause", "grabación en pausa", "gravação pausada",
-    "录音已暂停", "錄音已暫停", "录屏已暂停", "螢幕錄影已暫停")
+    "录音已暂停", "錄音已暫停", "录屏已暂停", "屏幕录制已暂停", "螢幕錄影已暫停")
 private val activeRecordingStatuses = pausedRecordingStatuses + setOf("currently recording", "recording in progress",
     "идет запись", "идет запись звука", "триває запис", "йде запис",
     "aufnahme läuft", "enregistrement en cours", "grabación en curso", "gravação em andamento", "registrazione in corso",
@@ -51,7 +54,9 @@ private val saveWords = listOf("save", "сохран", "готово", "done", "
 private val playbackWords = listOf("playing", "playback", "listening", "воспроизв", "прослуш", "reproduciendo", "reproduzindo", "pemutaran", "正在播放", "播放中", "回放", "回聽", "回听")
 private val finishedWords = listOf("recording saved", "saved recording", "recording complete", "recording finished", "recording stopped",
     "saving recording", "processing recording", "запись сохраняется", "сохранение записи", "запись сохран", "запись заверш", "запись останов", "записано", "rekaman disimpan", "enregistrement terminé",
-    "录音已保存", "錄音已儲存", "录制完成", "錄製完成", "录屏已停止", "錄屏已停止", "正在保存录音", "正在儲存錄音")
+    "录屏已保存", "屏幕录制文件已保存", "屏幕录制已保存", "已保存录屏", "已保存屏幕录制", "录屏已结束", "屏幕录制已结束",
+    "正在保存录屏", "正在保存屏幕录制", "屏幕录制已停止", "录音已保存", "錄音已儲存", "录制完成", "錄製完成",
+    "录屏已停止", "錄屏已停止", "正在保存录音", "正在儲存錄音")
 private val transferWords = listOf("download", "upload", "загруз", "скачив", "unduh", "mengunggah", "télécharg", "下载", "下載", "上传", "上傳")
 
 private fun String.normalized() = normalizeRecognitionText(this).lowercase(Locale.ROOT).replace('ё', 'е')
@@ -111,7 +116,10 @@ internal fun classifyRecording(
     // When recording controls or a live status identify an active recording, the title can be any file name.
     val description = if (voiceControls || knownVoice && reportedSession) status else combined
     if (finishedWords.any { it in description }) return RecordingMatch(finished = true)
-    val explicitActive = activeWords.any { it in combined } || heading in
+    // SmartCapture also posts screenshot notifications. Only trust a live recorder label.
+    val samsungSession = pkg in samsungRecorders && (ongoing || foregroundService) && !mediaNotification &&
+        (heading in samsungScreenLabels || status.lineSequence().any { it.statusLabel() in samsungScreenLabels })
+    val explicitActive = samsungSession || activeWords.any { it in combined } || heading in
         setOf("запись", "аудиозапись", "enregistrement", "rekaman", "録音", "녹음")
     val tapStop = recordWords && isStopRecordingAction(combined) &&
         listOf("tap", "touch", "нажм", "коснит", "tocar", "ketuk", "appuyez", "点击", "點擊", "轻触", "輕觸").any { it in combined }

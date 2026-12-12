@@ -144,6 +144,7 @@ class IslandService : AccessibilityService() {
     }
 
     private var visible = true
+    private val captureExclusion = CaptureExclusion()
     private var body = Rect.Zero
     private var bubble = Rect.Zero
     private var touchPending = false
@@ -155,7 +156,7 @@ class IslandService : AccessibilityService() {
     private val shoot = Runnable {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
     }
-    private val showAgain = Runnable { display?.alpha = 1f; scheduleBackdrop() }
+    private val showAgain = Runnable { display?.alpha = 1f; updateTouchWindow(); scheduleBackdrop() }
 
     /** Поворот экрана: при «У камеры» в альбомной ориентации окно острова встаёт у края с камерой */
     private val displays by lazy { getSystemService(DisplayManager::class.java) }
@@ -399,6 +400,11 @@ class IslandService : AccessibilityService() {
             }
         }
         val drawRoot = object : FrameLayout(this) {
+            override fun onWindowVisibilityChanged(visibility: Int) {
+                super.onWindowVisibilityChanged(visibility)
+                captureExclusion.reset()
+            }
+
             // Пока вводят ответ, окно острова в фокусе и «Назад» приходит сюда: закрываем ввод, а не глотаем жест
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK && IslandBus.reply.value != null) {
@@ -411,6 +417,7 @@ class IslandService : AccessibilityService() {
         drawRoot.addView(compose)
         drawRoot.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scheduleTouchWindow() }
         drawRoot.viewTreeObserver.addOnPreDrawListener {
+            captureExclusion.update(drawRoot, SettingsRepo.current.hideInCaptures)
             // Sample animated graphics-layer transforms even when content itself is cached.
             backdropSampler?.invoke()
             // Layout has supplied the current bounds; prepare the material before foreground draw.
@@ -532,6 +539,7 @@ class IslandService : AccessibilityService() {
         IslandBus.contentRotation.value = turn
         IslandBus.overlayVisible.value = visible
         display?.visibility = if (visible) View.VISIBLE else View.GONE
+        display?.let { captureExclusion.update(it, s.hideInCaptures) }
         // Остров спрятан — выключен, вне расписания, на экране блокировки или в повороте (скажем, смотрят видео):
         // Compose в его окне не рисует и не просыпается ради анимаций и эквалайзера, пока остров снова не покажется.
         // С погашенным экраном так не делаем: включили экран — остров сразу показывает то, что есть сейчас,
@@ -583,11 +591,7 @@ class IslandService : AccessibilityService() {
         }
     }
 
-    /**
-     * Скриншот без острова. Системный скриншот кнопками острову не подвластен: Android не даёт прятать
-     * наложение от него. Поэтому снимок делает сам остров: окно становится прозрачным, через кадр-другой
-     * Android снимает экран уже без него, потом остров возвращается.
-     */
+    // The dedicated screenshot action must also work on devices without surface exclusion.
     private fun screenshotWithoutIsland() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         Controls.collapse()
@@ -595,6 +599,7 @@ class IslandService : AccessibilityService() {
         bubbleBackdrop?.hide()
         val view = display ?: return
         view.alpha = 0f
+        updateTouchWindow()
         handler.removeCallbacks(shoot)
         handler.removeCallbacks(showAgain)
         handler.postDelayed(shoot, 250)
@@ -630,7 +635,7 @@ class IslandService : AccessibilityService() {
         val right = origin[0] + ceil(area.right).toInt()
         val bottom = origin[1] + ceil(area.bottom).toInt()
         val top = maxOf(origin[1] + floor(area.top).toInt(), if (IslandBus.contentRotation.value == 0) dp(STATUS_BAR_SWIPE_DP) else 0)
-        val usable = visible && IslandBus.screenOn.value && !area.isEmpty && bottom > top && right > left
+        val usable = visible && display?.alpha == 1f && IslandBus.screenOn.value && !area.isEmpty && bottom > top && right > left
         val x = if (usable) left else -10
         val y = if (usable) top else -10
         val w = if (usable) right - left else 1

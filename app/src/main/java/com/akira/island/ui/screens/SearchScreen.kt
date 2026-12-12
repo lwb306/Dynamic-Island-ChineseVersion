@@ -56,7 +56,7 @@ fun SearchScreen(query: String, onQuery: (String) -> Unit, onBack: () -> Unit, o
 private fun searchCatalog(): List<SearchItem> {
     val appearance = tr("Оформление", "Appearance")
     val features = tr("Функции", "Features")
-    return listOf(
+    return listOfNotNull(
         SearchItem(tr("Положение и размер", "Position and size"), appearance, Screen.SIZE, "камера вырез капля отступ сверху смещение notch camera ширина высота top offset position width height"),
         SearchItem(tr("Размер и форма", "Size and shape"), appearance, Screen.LOOK, "радиус скругление углы карточка текст icons radius rounded corners card scale"),
         SearchItem(tr("Цвет и рамка", "Color and border"), appearance, Screen.COLORS, "заливка контур стороны прозрачность тень градиент fill outline opacity shadow gradient"),
@@ -92,6 +92,8 @@ private fun searchCatalog(): List<SearchItem> {
         SearchItem(tr("Когда нет активностей", "When no activities are active"), features, Screen.BEHAVIOR, "пустая капсула часы заряд idle empty capsule clock battery"),
         SearchItem(tr("Автоскрытие пустого острова", "Auto-hide the idle island"), features, Screen.BEHAVIOR, "таймер скрывать камера ожидание timer idle hide timeout camera"),
         SearchItem(tr("Вторая активность рядом", "Second activity alongside"), features, Screen.BEHAVIOR, "сторона пузырь слева справа bubble side left right"),
+        if (android.os.Build.VERSION.SDK_INT >= 31) SearchItem(tr("Скрывать на снимках и записях экрана", "Hide in screenshots and recordings"),
+            features, Screen.BEHAVIOR, "截屏 截图 录屏 录制 隐藏 screenshot recording capture hide") else null,
         SearchItem(tr("Скрывать при записи экрана", "Hide while recording the screen"), features, Screen.BEHAVIOR, "запись экрана screen recording capture hide"),
         SearchItem(tr("Удалить уведомление", "Dismiss notification"), features, Screen.GESTURES, "удаление жест долгое нажатие dismiss delete notification long press"),
         SearchItem(tr("Жесты", "Gestures"), features, Screen.GESTURES, "нажатие свайп двойное вибрация gesture swipe tap double haptics"),

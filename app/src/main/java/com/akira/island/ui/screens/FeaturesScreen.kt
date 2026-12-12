@@ -237,6 +237,11 @@ fun BehaviorScreen(onBack: () -> Unit) {
             GroupToggle(Pos.Middle, Icons.Rounded.NotificationsOff, tr("Сворачивать под шторкой", "Collapse under the notification shade"),
                 tr("Оставлять пустую капсулу при открытой шторке уведомлений или быстрых настройках", "Keep the capsule empty while the notification shade or quick settings are open"),
                 s.collapseOnShade, color = Tile.Indigo) { v -> SettingsRepo.update { copy(collapseOnShade = v) } }
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                GroupToggle(Pos.Middle, Icons.Rounded.Screenshot, tr("Скрывать на снимках и записях экрана", "Hide in screenshots and recordings"),
+                    tr("На поддерживаемых устройствах остров остаётся видимым только на самом экране", "On supported devices, keep the island visible on the phone but leave it out of screenshots and videos"),
+                    s.hideInCaptures, color = Tile.Indigo) { value -> SettingsRepo.update { copy(hideInCaptures = value) } }
+            }
             GroupToggle(Pos.Last, Icons.Rounded.VideocamOff, tr("Скрывать при записи экрана", "Hide while recording the screen"),
                 tr("Скрывать остров целиком, пока Android сообщает об активной записи", "Hide the entire island while Android reports an active screen recording"),
                 s.hideWhileRecording, color = Tile.Red) { value -> SettingsRepo.update { copy(hideWhileRecording = value) } }

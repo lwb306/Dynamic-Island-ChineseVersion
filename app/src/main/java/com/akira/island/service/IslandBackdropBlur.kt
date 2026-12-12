@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import com.akira.island.R
+import com.akira.island.data.SettingsRepo
 import java.util.function.Consumer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +39,7 @@ internal class IslandBackdropBlur(private val context: Context, private val pare
     }
     private val manager = context.getSystemService(WindowManager::class.java)
     private var dialog: Dialog? = null
+    private val captureExclusion = CaptureExclusion()
     private val background = GradientDrawable().apply { setColor(Color.argb(1, 255, 255, 255)) }
     private var bounds = Rect()
     private var corner = 0f
@@ -64,6 +66,7 @@ internal class IslandBackdropBlur(private val context: Context, private val pare
     private val align = ViewTreeObserver.OnPreDrawListener {
         val w = dialog?.window
         if (w != null && wanted && !closed && Build.VERSION.SDK_INT >= 31) {
+            captureExclusion.update(w.decorView, SettingsRepo.current.hideInCaptures)
             val screen = IntArray(2); val local = IntArray(2); val actual = IntArray(2)
             parent.getLocationOnScreen(screen); parent.getLocationInWindow(local)
             w.decorView.getLocationOnScreen(actual)
@@ -106,6 +109,7 @@ internal class IslandBackdropBlur(private val context: Context, private val pare
 
     fun update(area: Rect, cornerPx: Float, enabled: Boolean, topCornerPx: Float = cornerPx, strengthPercent: Int = 50) {
         if (closed) return
+        if (showing) dialog?.window?.let { captureExclusion.update(it.decorView, SettingsRepo.current.hideInCaptures) }
         val bottom = cornerPx.coerceAtLeast(0f)
         val top = topCornerPx.coerceAtLeast(0f)
         val horizontalInset = backdropHorizontalInset(area.width(), area.height(), bottom, top)
@@ -169,7 +173,10 @@ internal class IslandBackdropBlur(private val context: Context, private val pare
             // Blur is the initial material, not a second effect enabled after the glass appears.
             // The pre-draw alignment guard still suppresses it if the platform places a frame wrong.
             setBlurRadius(w, requestedBlurRadius())
-            if (!showing) d.show()
+            if (!showing) {
+                captureExclusion.reset()
+                d.show()
+            }
         }.onFailure {
             failed = true
             rejection.value = true

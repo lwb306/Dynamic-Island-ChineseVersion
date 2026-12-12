@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [Русский](README.ru.md) · [中文版 Releases](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.4.7** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.4.8** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -24,6 +24,15 @@
 4. 在 **外观 → 位置和大小** 中调节胶囊尺寸和偏移，使其对准前置摄像头。
 
 语言默认为 **跟随系统**。可在 **功能 → 通用 → 语言 → 简体中文** 中手动切换。Android 系统设置里的应用名称、磁贴名称和无障碍说明随系统语言显示。
+
+## 截图与录屏
+
+在 **功能 → 行为 → 卡片和屏幕** 中可以分别控制两种隐藏方式。
+
+- **截图和录屏中隐藏** 在 Android 12 及以上默认开启。支持此功能的设备会在截图和录屏中略过胶囊和展开卡片，保留下方的画面。手机上仍能看到并操作灵动岛。录制灵动岛使用教程时，可关闭此选项。
+- **录屏时隐藏** 沿用已有设置。开启并授予通知访问权限后，检测到录屏通知时，手机上也会隐藏灵动岛。录屏工具未发出可识别的通知时，这个开关可能不会生效。
+
+第一项仅对灵动岛自身的窗口使用 Android 非公开图层接口，不需要 root。不同厂商和系统更新可能影响效果，分享前请检查成片。若系统截屏仍包含灵动岛，可使用灵动岛自带的截屏快捷操作。
 
 ## 支持的活动
 
@@ -54,7 +63,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.7`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.8`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 
