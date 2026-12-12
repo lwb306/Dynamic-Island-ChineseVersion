@@ -136,6 +136,7 @@ import com.akira.island.data.shouldUpdateDeadlines
 import com.akira.island.data.TapAction
 import com.akira.island.service.CallMonitor
 import com.akira.island.service.NavScreen
+import com.akira.island.service.NotifListener
 import com.akira.island.service.Inbox
 import com.akira.island.service.PayMonitor
 import kotlinx.coroutines.delay
@@ -926,7 +927,8 @@ internal fun IslandBody(
                     onLongPress = onLong,
                 )
             }
-            .pointerInput(rotation) {
+            // Cancel an in-flight drag if a different banner arrives or the old one times out.
+            .pointerInput(rotation, (primary as? Act.NoticeA)?.n?.id) {
                 val threshold = 36.dp.toPx()
                 val side = 56.dp.toPx()
                 var dx = 0f
@@ -951,16 +953,14 @@ internal fun IslandBody(
                                 haptic()
                                 Controls.collapse()
                             }
-                            // Смахнуть уведомление вверх, как баннер на iPhone. Порог полный, чтобы палец,
-                            // чуть съехавший при нажатии «Ответить», не убирал плашку.
-                            // Сообщение приложения при этом отменяется и в самой шторке уведомлений.
-                            !isExpanded && vertical && dy < -threshold && act is Act.NoticeA -> {
-                                val key = act.n.message?.key
-                                if (key != null && com.akira.island.service.NotifListener.canDismiss(key)) {
-                                    haptic()
-                                    com.akira.island.service.NotifListener.dismiss(key)
-                                } else {
-                                    IslandBus.notice.value = null
+                            !isExpanded && act is Act.NoticeA -> {
+                                val n = act.n
+                                if (n.dismissedBySwipe(IslandBus.notice.value?.id, IslandBus.reply.value?.noticeId == n.id,
+                                        dx, dy, threshold, side)) {
+                                    // dismiss checks the current Android entry and clears the queue and history on success.
+                                    val key = n.message?.key
+                                    if (key != null && NotifListener.dismiss(key)) haptic()
+                                    else IslandBus.notice.compareAndSet(n, null)
                                 }
                             }
                             // Подсказку оплаты тоже можно смахнуть

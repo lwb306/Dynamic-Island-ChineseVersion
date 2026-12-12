@@ -218,6 +218,29 @@ class FeedbackRegressionTest {
         compose.runOnIdle { assertEquals(notice.id, IslandBus.reply.value?.noticeId) }
     }
 
+    @Test fun sidewaysSwipeDismissesOnlyTheMessageEvenWithCardSwipesDisabled() {
+        val bounds = AtomicReference(Rect.Zero)
+        val settings = SettingsRepo.current.copy(messageStyle = MessageStyle.CARD,
+            expandStyle = ExpandStyle.INSTANT, swipeTracks = false, swipeActivities = false)
+        content {
+            val notice by IslandBus.notice.collectAsState()
+            notice?.let { IslandBody(Act.NoticeA(it), false, settings, null, BatteryInfo(), false, { r -> bounds.set(r) }) }
+        }
+        for (direction in listOf(-1f, 1f)) {
+            val message = AppMessage("test-$direction", "example.chat", "Messages", "Test", null, null, null)
+            val notice = Notice("Chat", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue,
+                style = NoticeStyle.MESSAGE, message = message)
+            compose.runOnIdle { IslandBus.notice.value = notice }
+            compose.waitForIdle()
+            val center = bounds.get().center
+            val travel = with(compose.density) { 95.dp.toPx() } * direction
+            compose.onRoot().performTouchInput {
+                swipe(center, center + Offset(travel, 0f), durationMillis = 240)
+            }
+            compose.runOnIdle { assertNull(IslandBus.notice.value) }
+        }
+    }
+
     @Test fun upwardSwipeFromCollapsedConversationStillDismisses() {
         val message = AppMessage("swipe-history", "example.chat", "Telegram", "Последнее сообщение", null, null, null,
             history = listOf("Первое сообщение", "Последнее сообщение"))

@@ -929,6 +929,7 @@
   "Surface": "表面",
   "Surprises": "惊喜",
   "Swipe between activities": "滑动切换活动",
+  "Swipe a message left, right or up to dismiss it and clear its notification when allowed.": "在消息弹窗上向左、向右或向上滑动，可同时清除通知栏中的对应通知。系统不允许清除时，仅收起弹窗。",
   "Swipe inward to pin the activity or down to expand": "向内滑动可固定活动，向下滑动可展开",
   "Swipe left or right to switch events": "向左或向右滑动以切换活动",
   "Swipes": "滑动手势",

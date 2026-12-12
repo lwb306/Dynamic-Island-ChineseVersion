@@ -60,6 +60,8 @@ fun GesturesScreen(onBack: () -> Unit) {
                 tr("Свайп к центру закрепляет активность, вниз — раскрывает", "Swipe inward to pin the activity or down to expand"),
                 s.bubbleGestures, color = Tile.Blue) { value -> SettingsRepo.update { copy(bubbleGestures = value) } }
         }
+        SettingsHint(tr("Смахните сообщение влево, вправо или вверх, чтобы убрать его и уведомление в шторке, если система разрешает.",
+            "Swipe a message left, right or up to dismiss it and clear its notification when allowed."))
     }
 
     if (swipeDialog) ChoiceDialog(tr("Горизонтальный свайп", "Horizontal swipe"), SideSwipe.entries, s.sideSwipe, ::swipeLabel,
