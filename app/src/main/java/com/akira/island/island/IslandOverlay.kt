@@ -163,6 +163,8 @@ private data class Frame(
 )
 
 private fun Act.motionFrame(expanded: Boolean): Frame {
+    // One stable frame owns the tab strip. Its body handles page motion and height changes.
+    if (expanded && isTabPage) return Frame("tabs", true, null, null)
     val presentation = when (this) {
         is Act.NoticeA -> n.style.name
         is Act.LiveA -> l.kind.name
@@ -691,6 +693,7 @@ internal fun IslandBody(
     val context = LocalContext.current
     val haptic = rememberHaptic()
     val activities by rememberUpdatedState(LocalActivities.current)
+    val tabMotion = remember { TabMotion() }
     val hiddenPlayer by rememberUpdatedState(LocalHiddenPlayer.current)
     val scope = rememberCoroutineScope()
     val conf = LocalConfiguration.current
@@ -971,6 +974,7 @@ internal fun IslandBody(
                                 val next = cardSwipe(act, activities, isExpanded, settings.sideSwipe, dx < 0)
                                 if (next != null) {
                                     haptic()
+                                    if (isExpanded && act.isTabPage) tabMotion.swipe(next.id, left = dx < 0)
                                     if (next.expand) Controls.expand(next.id) else IslandBus.focus.value = next.id
                                 } else if (!isExpanded && act is Act.MediaA && settings.swipeTracks) {
                                     haptic()
@@ -1040,9 +1044,9 @@ internal fun IslandBody(
                         left = if (rotation < 0) inset else 0.dp,
                         right = if (rotation > 0) inset else 0.dp,
                     ).verticalScroll(scroll, enabled = scroll.maxValue > 0)) {
-                        ExpandedContent(act, s, lyrics, battery, expandedWidth, sideCamera = true)
+                        ExpandedContent(act, s, lyrics, battery, expandedWidth, tabMotion, sideCamera = true)
                     }
-                } else if (frame.expanded) ExpandedContent(act, s, lyrics, battery, expandedWidth, sideCamera = belowStatusBar)
+                } else if (frame.expanded) ExpandedContent(act, s, lyrics, battery, expandedWidth, tabMotion, sideCamera = belowStatusBar)
                 else CompactContent(act, s, expandedWidth, belowStatusBar)
             }
         }

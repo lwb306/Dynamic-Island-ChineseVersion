@@ -30,6 +30,31 @@ internal fun List<Act>.hotspotPages(): List<Act> {
 
 internal data class CardDestination(val id: String, val expand: Boolean)
 
+internal val Act.isTabPage: Boolean
+    get() = this is Act.HotspotA || this == Act.Idle || this == Act.Galaxy
+
+internal fun tabTravel(width: Int, direction: Int): Int = direction * (width + width / 40)
+
+/** Screen-space travel of the page body. A swipe can wrap, or reach the same page in either direction. */
+internal class TabMotion {
+    private var target: String? = null
+    private var travel = 0
+
+    fun tap(pages: List<Act>, from: String, to: String, rtl: Boolean) {
+        val start = pages.indexOfFirst { it.id == from }
+        val end = pages.indexOfFirst { it.id == to }
+        target = to
+        travel = if (start < 0 || end < 0) 0 else end.compareTo(start) * if (rtl) -1 else 1
+    }
+
+    fun swipe(to: String, left: Boolean) {
+        target = to
+        travel = if (left) -1 else 1
+    }
+
+    fun direction(to: String): Int = if (target == to) travel else 0
+}
+
 internal fun cardSwipe(
     current: Act, activities: List<Act>, expanded: Boolean, mode: SideSwipe, forward: Boolean,
 ): CardDestination? {

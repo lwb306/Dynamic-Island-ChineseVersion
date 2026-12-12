@@ -5,6 +5,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.os.Build
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateRectAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -23,9 +33,19 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +59,8 @@ import com.akira.island.core.IslandBus
 import com.akira.island.core.Tints
 import com.akira.island.core.tr
 import com.akira.island.core.trf
+import com.akira.island.data.ExpandStyle
+import com.akira.island.data.IslandSettings
 import com.akira.island.service.HotspotStatus
 import com.akira.island.service.HotspotTraffic
 import com.akira.island.service.SamsungHotspot
@@ -50,7 +72,6 @@ internal fun HotspotDetails(status: HotspotStatus) {
     val locked by IslandBus.locked.collectAsState()
     Column(Modifier.semantics { contentDescription = "hotspot-card" }.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!locked && !LocalIslandPreview.current) HotspotTabs("hotspot")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.WifiTethering, null, tint = Tints.Blue, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
@@ -68,12 +89,68 @@ internal fun HotspotDetails(status: HotspotStatus) {
 }
 
 @Composable
-internal fun HotspotTabs(selected: String, modifier: Modifier = Modifier) {
+internal fun TabbedPages(act: Act, s: IslandSettings, motion: TabMotion, body: @Composable (Act) -> Unit) {
+    val locked by IslandBus.locked.collectAsState()
     val pages = LocalActivities.current.hotspotPages()
-    if (pages.isEmpty()) return
+    if (locked || LocalIslandPreview.current || pages.isEmpty()) {
+        body(act)
+        return
+    }
+    val instant = s.expandStyle == ExpandStyle.INSTANT
+    val reduced = s.reduceEffects || s.notch
+    val duration = (245 * motionScale(s)).toInt().coerceIn(135, 380)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        HotspotTabs(pages, act.id, motion, if (instant || reduced) 0 else duration)
+        if (instant) {
+            body(act)
+            return@Column
+        }
+        AnimatedContent(
+            targetState = act,
+            contentKey = { it.id },
+            contentAlignment = Alignment.TopCenter,
+            label = "tab body",
+            transitionSpec = {
+                val direction = if (reduced) 0 else motion.direction(targetState.id)
+                val change = if (direction == 0) {
+                    fadeIn(tween(duration)) togetherWith fadeOut(tween(duration))
+                } else {
+                    // Move adjacent, equally wide pages together, leaving a small gutter between them.
+                    slideInHorizontally(tween(duration, easing = SoftExpansionEasing)) { -tabTravel(it, direction) } togetherWith
+                        slideOutHorizontally(tween(duration, easing = SoftExpansionEasing)) { tabTravel(it, direction) }
+                }
+                change.using(SizeTransform { _, _ -> tween(duration, easing = SoftExpansionEasing) })
+            },
+        ) { page -> Box(Modifier.fillMaxWidth()) { body(page) } }
+    }
+}
+
+@Composable
+private fun HotspotTabs(pages: List<Act>, selected: String, motion: TabMotion, duration: Int) {
     val haptic = rememberHaptic()
     val scroll = rememberScrollState()
-    Row(modifier.fillMaxWidth().horizontalScroll(scroll, enabled = scroll.maxValue > 0).selectableGroup(),
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val bounds = remember { mutableStateMapOf<String, Rect>() }
+    val target = bounds[selected]
+    val indicator = target?.let {
+        animateRectAsState(it, tween(duration, easing = SoftExpansionEasing), label = "selected tab")
+    }
+    LaunchedEffect(target, scroll.viewportSize, scroll.maxValue, rtl) {
+        if (target == null || scroll.viewportSize <= 0 || scroll.maxValue <= 0) return@LaunchedEffect
+        val start = if (rtl) scroll.maxValue + scroll.viewportSize - target.right else target.left
+        val end = start + target.width
+        val destination = when {
+            start < scroll.value -> start
+            end > scroll.value + scroll.viewportSize -> end - scroll.viewportSize
+            else -> return@LaunchedEffect
+        }
+        scroll.animateScrollTo(destination.toInt(), tween(duration))
+    }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll, enabled = scroll.maxValue > 0).selectableGroup()
+        .drawBehind {
+            val rect = indicator?.value ?: return@drawBehind
+            drawRoundRect(Tints.Blue.copy(alpha = .25f), rect.topLeft, rect.size, CornerRadius(rect.height / 2))
+        },
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (page in pages) {
             val title = when (page) {
@@ -94,15 +171,21 @@ internal fun HotspotTabs(selected: String, modifier: Modifier = Modifier) {
                 is Act.ChargingA, is Act.PayA, is Act.NoticeA -> continue
             }
             val active = selected == page.id
-            Box(Modifier.clip(CircleShape)
-                .background(if (active) Tints.Blue.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f))
+            val color by animateColorAsState(if (active) Color(0xFF99CDFF) else Color.White,
+                tween(duration / 2), label = "tab title")
+            val fill by animateColorAsState(Color.White.copy(alpha = if (active) 0f else .12f),
+                tween(duration, easing = SoftExpansionEasing), label = "tab background")
+            Box(Modifier.onPlaced { bounds[page.id] = Rect(it.positionInParent(), it.size.toSize()) }
+                .clip(CircleShape)
+                .background(fill)
                 .selectable(active, role = Role.Tab) {
                     if (!active) {
                         haptic()
+                        motion.tap(pages, selected, page.id, rtl)
                         Controls.expand(page.id)
                     }
                 }.heightIn(min = 38.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                Text(title, color = if (active) Color(0xFF99CDFF) else Color.White,
+                Text(title, color = color,
                     fontSize = 14.sp, fontWeight = FontWeight.Medium.island, maxLines = 1)
             }
         }

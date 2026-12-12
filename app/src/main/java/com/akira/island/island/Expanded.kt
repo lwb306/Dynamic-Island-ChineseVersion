@@ -149,12 +149,14 @@ import java.util.Date
 private val Dim = Color.White.copy(alpha = 0.55f)
 
 @Composable
-fun ExpandedContent(act: Act, s: IslandSettings, lyrics: Lyrics?, battery: BatteryInfo, width: Dp, sideCamera: Boolean = false) {
-    IslandTextTheme(s) { ExpandedContentBody(act, s, lyrics, battery, width, sideCamera) }
+internal fun ExpandedContent(act: Act, s: IslandSettings, lyrics: Lyrics?, battery: BatteryInfo, width: Dp,
+    tabMotion: TabMotion = remember { TabMotion() }, sideCamera: Boolean = false) {
+    IslandTextTheme(s) { ExpandedContentBody(act, s, lyrics, battery, width, tabMotion, sideCamera) }
 }
 
 @Composable
-private fun ExpandedContentBody(act: Act, s: IslandSettings, lyrics: Lyrics?, battery: BatteryInfo, width: Dp, sideCamera: Boolean) {
+private fun ExpandedContentBody(act: Act, s: IslandSettings, lyrics: Lyrics?, battery: BatteryInfo, width: Dp,
+    tabMotion: TabMotion, sideCamera: Boolean) {
     // Фонарик, как в iOS 18, — не широкая плашка, а высокая карточка с лучом
     if (act is Act.TorchA) {
         TorchCard(act.t, s)
@@ -166,8 +168,13 @@ private fun ExpandedContentBody(act: Act, s: IslandSettings, lyrics: Lyrics?, ba
         .padding(start = 22.dp, end = 22.dp, top = if (sideCamera) 16.dp else cameraInset(s), bottom = 20.dp)) {
         Scaled(s.contentScale) {
             when (act) {
-                is Act.HotspotA -> HotspotDetails(act.status)
-                Act.Galaxy -> GalaxyPanel(s, battery)
+                is Act.HotspotA, Act.Galaxy, Act.Idle -> TabbedPages(act, s, tabMotion) { page ->
+                    when (page) {
+                        is Act.HotspotA -> HotspotDetails(page.status)
+                        Act.Galaxy -> GalaxyPanel(s, battery)
+                        else -> IdleExpanded(s, battery)
+                    }
+                }
                 is Act.MediaA -> MediaExpanded(act.m, s, lyrics, battery)
                 is Act.TimerA -> TimerExpanded(act.t, s)
                 is Act.StopwatchA -> StopwatchExpanded(act.w)
@@ -922,7 +929,6 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
     val weatherInMenu = !extras.briefEnabled && extras.weatherEnabled && extras.weatherCity.isNotBlank() && !locked
     val scroll = rememberScrollState()
     Column(Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0).testTag("expanded-idle-menu")) {
-        if (!locked && !LocalIslandPreview.current) HotspotTabs(Act.Idle.id, Modifier.padding(bottom = 12.dp))
         if (extras.briefEnabled) {
             BriefPanel(s, extras, battery, now, time, date, alarm)
         } else Row(verticalAlignment = Alignment.CenterVertically) {
