@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [Русский](README.ru.md) · [中文版 Releases](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.5.5** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.5.6** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -37,6 +37,8 @@
 在三星手机上，展开 **常用功能** 或 **热点**，轻点顶部的 **设备**。无需开启热点。屏幕锁定时不显示设备详情。可在 **功能 → 三星 One UI** 管理面板、S Pen 提示、发热提醒、音量和亮度滑块，还能查看 Shizuku 的连接与授权状态。
 
 切换「热点」「常用功能」「设备」时，顶部选中标记移向点按的标签。点右侧标签，新页从右侧进入，旧页向左退出。点左侧标签时方向相反。左右滑动翻页时，内容跟随手势方向移动，包括从末页回到首页。
+
+在「设备」页，从顶部标签栏、列表或两侧留白上下滑动都能滚动内容。滚到底后继续上滑，灵动岛仍保持展开。要收起灵动岛，可点按卡片内的空白处。
 
 - **电量和充电** 显示电池温度、电压、供电方式、充电状态和系统发热状态。系统有有效读数时补充电池侧电流、功率、预计充满时间及电池保护状态。电池侧功率不能用于判断充电器的额定功率或三星超级快充档位。发热提醒默认关闭，开启后由系统报告的严重发热状态触发。
 - **全机网络** 显示当前网络类型和全机上下行速度。Wi-Fi 可显示频段、信号强度和协商速率。移动网络制式和信号依赖系统及电话权限，显示的是数据网络制式，可能与运营商的 5G 图标不同。使用 VPN 时优先标注 VPN。网速只在面板可见时刷新。
@@ -98,7 +100,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.5`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.6`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 

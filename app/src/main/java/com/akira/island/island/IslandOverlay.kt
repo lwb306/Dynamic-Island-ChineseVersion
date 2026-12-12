@@ -927,8 +927,8 @@ internal fun IslandBody(
                     onLongPress = onLong,
                 )
             }
-            // Cancel an in-flight drag if a different banner arrives or the old one times out.
-            .pointerInput(rotation, (primary as? Act.NoticeA)?.n?.id) {
+            // Do not carry a drag into another banner or across the device page boundary.
+            .pointerInput(rotation, (primary as? Act.NoticeA)?.n?.id, primary == Act.Galaxy) {
                 val threshold = 36.dp.toPx()
                 val side = 56.dp.toPx()
                 var dx = 0f
@@ -950,8 +950,12 @@ internal fun IslandBody(
                             }
                             isExpanded && collapseSwipe(dx, dy, threshold,
                                 if (settings.expandStyle == ExpandStyle.SOFT) rotation else 0) -> {
-                                haptic()
-                                Controls.collapse()
+                                // A device-page drag at the scroll limit must not collapse the island
+                                // or fall through to horizontal paging with a side-mounted camera.
+                                if (act != Act.Galaxy) {
+                                    haptic()
+                                    Controls.collapse()
+                                }
                             }
                             !isExpanded && act is Act.NoticeA -> {
                                 val n = act.n

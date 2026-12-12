@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import com.akira.island.service.SPOTIFY_PACKAGE
 import com.akira.island.service.NotifListener
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
@@ -162,16 +164,23 @@ private fun ExpandedContentBody(act: Act, s: IslandSettings, lyrics: Lyrics?, ba
         TorchCard(act.t, s)
         return
     }
+    // Accept drags across the entire device card, including its margins and fixed tabs.
+    // The body uses the same state for layout, with only this parent handling vertical input.
+    val deviceScroll = rememberScrollState()
+    val deviceDrag = if (act == Act.Galaxy && !LocalIslandPreview.current)
+        Modifier.scrollable(deviceScroll, Orientation.Vertical, reverseDirection = true)
+    else Modifier
     // Сверху — полоса камеры: содержимое начинается ниже выреза, чтобы он ничего не закрывал.
     // Само содержимое — крупнее или мельче по «Размеру содержимого»
     Box(Modifier.width(width).heightIn(max = s.expandedMaxHeight.dp)
+        .then(deviceDrag)
         .padding(start = 22.dp, end = 22.dp, top = if (sideCamera) 16.dp else cameraInset(s), bottom = 20.dp)) {
         Scaled(s.contentScale) {
             when (act) {
                 is Act.HotspotA, Act.Galaxy, Act.Idle -> TabbedPages(act, s, tabMotion) { page ->
                     when (page) {
                         is Act.HotspotA -> HotspotDetails(page.status)
-                        Act.Galaxy -> GalaxyPanel(s, battery)
+                        Act.Galaxy -> GalaxyPanel(s, battery, deviceScroll)
                         else -> IdleExpanded(s, battery)
                     }
                 }

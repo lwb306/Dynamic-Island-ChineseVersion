@@ -66,6 +66,45 @@ class FeedbackRegressionTest {
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    @Test fun deviceMarginScrollReachesToolsAndKeepsTheIslandOpenAtTheEnd() {
+        Assume.assumeTrue(com.akira.island.service.GalaxyDevice.samsung)
+        val bounds = AtomicReference(Rect.Zero)
+        val settings = SettingsRepo.current.copy(galaxyPanel = true, expandStyle = ExpandStyle.INSTANT,
+            expandedMaxHeight = 340)
+        val visible = IslandBus.overlayVisible.value
+        val screen = IslandBus.screenOn.value
+        try {
+            compose.runOnUiThread {
+                IslandBus.overlayVisible.value = true
+                IslandBus.screenOn.value = true
+                Controls.expand(Act.Galaxy.id)
+            }
+            content {
+                CompositionLocalProvider(LocalActivities provides listOf(Act.Galaxy)) {
+                    IslandBody(Act.Galaxy, true, settings, null, BatteryInfo(70), false, { bounds.set(it) })
+                }
+            }
+            val rect = bounds.get()
+            val inset = with(compose.density) { 11.dp.toPx() }
+            for (x in listOf(rect.left + inset, rect.right - inset, rect.center.x)) {
+                compose.onRoot().performTouchInput {
+                    swipe(Offset(x, rect.top + rect.height * .78f), Offset(x, rect.top + rect.height * .22f), 240)
+                }
+                compose.runOnIdle {
+                    assertTrue(IslandBus.expanded.value)
+                    assertEquals(Act.Galaxy.id, IslandBus.focus.value)
+                }
+            }
+            compose.onNodeWithText(tr("Устройство и инструменты", "Device and tools")).assertIsDisplayed()
+        } finally {
+            compose.runOnUiThread {
+                Controls.collapse()
+                IslandBus.overlayVisible.value = visible
+                IslandBus.screenOn.value = screen
+            }
+        }
+    }
+
     @Test fun failedNotificationLaunchKeepsTheMessageAvailable() {
         val context = compose.activity
         val expired = PendingIntent.getActivity(context, 95, Intent(context, MainActivity::class.java).setAction("expired-message"),

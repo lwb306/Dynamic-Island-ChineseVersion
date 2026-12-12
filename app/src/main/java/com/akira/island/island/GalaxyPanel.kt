@@ -3,7 +3,7 @@ package com.akira.island.island
 import android.os.BatteryManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
@@ -42,7 +42,7 @@ private fun Metric(label: String, reading: String) {
 }
 
 @Composable
-internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo) {
+internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo, scroll: ScrollState) {
     val context = LocalContext.current.applicationContext
     val locked by IslandBus.locked.collectAsState()
     val screen by IslandBus.screenOn.collectAsState()
@@ -56,7 +56,7 @@ internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo) {
     val link = state?.link
     val batteryColor = Color(0xFF78E5B0)
     val linkColor = Color(0xFF89C7FF)
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+    Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = false),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GalaxySection(tr("Батарея", "Battery and charging"), batteryColor) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
