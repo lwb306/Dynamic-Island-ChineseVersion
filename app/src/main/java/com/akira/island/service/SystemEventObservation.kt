@@ -28,6 +28,15 @@ object SystemEventObservation {
 internal fun eventChanged(before: Boolean?, after: Boolean?, initial: Boolean = false): Boolean =
     !initial && before != null && after != null && before != after
 
+/** Registered callbacks handle transitions immediately. Retain a slower reconciliation pass. */
+internal fun connectionCheckInterval(ultra: Boolean, visible: Boolean, vpn: Boolean, debug: Boolean,
+    vpnObserved: Boolean, debugObserved: Boolean, saving: Boolean): Long = when {
+    !visible || !vpn && !debug -> 0L
+    ultra && (!vpn || vpnObserved) && (!debug || debugObserved) -> if (saving) 120_000L else 60_000L
+    saving -> 10_000L
+    else -> 2_000L
+}
+
 enum class ConnectionEvent {
     VPN, HOTSPOT, USB_DEBUG, WIRELESS_DEBUG;
 

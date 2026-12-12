@@ -24,6 +24,7 @@ object HotspotMonitor {
     @Synchronized fun broadcastStarted() = publish(tracker.broadcastUnavailable())
     @Synchronized fun broadcastStopped() = publish(tracker.broadcastUnavailable())
     @Synchronized fun onBroadcast(enabled: Boolean) = publish(tracker.broadcast(enabled, System.currentTimeMillis()))
+    @Synchronized fun onTethering(enabled: Boolean) = publish(tracker.tethering(enabled, System.currentTimeMillis()))
     @Synchronized fun notificationsUnavailable() = publish(tracker.replace(emptyList()))
     @Synchronized fun onRemoved(key: String) = publish(tracker.remove(key))
 

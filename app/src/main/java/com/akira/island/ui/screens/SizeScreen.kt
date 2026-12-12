@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import com.akira.island.core.IslandBus
 import com.akira.island.core.tr
 import com.akira.island.data.IslandSettings
+import com.akira.island.data.GalaxyUltra
+import com.akira.island.ui.GroupItem
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
 import com.akira.island.island.rememberHaptic
@@ -101,6 +103,14 @@ fun SizeScreen(onBack: () -> Unit) {
             bottomSpace = 84.dp,
         ) {
             SectionHeader(tr("Положение", "Position"))
+            if (GalaxyUltra.current) {
+                Group {
+                    GroupItem(Pos.Single, Icons.Rounded.SwapVert,
+                        tr("По камере Galaxy S26 Ultra", "Align to Galaxy S26 Ultra camera"),
+                        tr("Сохранить размеры и выровнять по центру камеры", "Keep the size and center the island over the camera"),
+                        color = Tile.Indigo, onClick = { set { GalaxyUltra.align(this) } })
+                }
+            }
             Group {
                 // Камера слева или справа — сдвиньте капсулу к ней; широкие плашки всё равно остаются на экране
                 GroupStepSlider(
@@ -153,7 +163,7 @@ fun SizeScreen(onBack: () -> Unit) {
 
 /** Всё, что настраивается на этом экране, — из [from]: для «назад» и «Сбросить». */
 private fun IslandSettings.withPlacement(from: IslandSettings) =
-    copy(offsetX = from.offsetX, offsetY = from.offsetY, notchOffsetY = from.notchOffsetY,
+    copy(offsetX = from.offsetX, offsetY = from.offsetY, notchOffsetY = from.notchOffsetY, cameraGap = from.cameraGap,
         width = from.width, height = from.height, notch = from.notch,
         sizeCenterRemainder = from.sizeCenterRemainder,
         fineWidth = from.fineWidth, fineHeight = from.fineHeight, fineOffsetX = from.fineOffsetX,

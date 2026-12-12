@@ -50,6 +50,7 @@ import com.akira.island.data.IslandSettings
 import com.akira.island.data.LandscapeMode
 import com.akira.island.data.LockScreenMode
 import com.akira.island.data.SettingsRepo
+import com.akira.island.data.GalaxyUltra
 import com.akira.island.data.shouldUpdateDeadlines
 import com.akira.island.island.Egg
 import com.akira.island.island.ISLAND_PAD_DP
@@ -144,6 +145,28 @@ class IslandService : AccessibilityService() {
     }
 
     private var visible = true
+    private var compactBand = false
+    private var compactRequested = false
+    private val shrinkBand = Runnable { resizeBand(true) }
+
+    private fun requestCompactBand(compact: Boolean) {
+        if (compact == compactRequested) return
+        compactRequested = compact
+        handler.removeCallbacks(shrinkBand)
+        // Grow before the next draw. Shrink after the outgoing card and spring settle.
+        if (compact) handler.postDelayed(shrinkBand, 1_600) else resizeBand(false)
+    }
+
+    private fun resizeBand(compact: Boolean) {
+        val view = display ?: return
+        if (compactBand == compact || !view.isAttachedToWindow) return
+        compactBand = compact
+        if (placeDisplayWindow(SettingsRepo.current, IslandBus.contentRotation.value)) {
+            runCatching { wm?.updateViewLayout(view, displayParams) }
+            scheduleTouchWindow()
+            scheduleBackdrop()
+        }
+    }
     private val captureExclusion = CaptureExclusion()
     private var body = Rect.Zero
     private var bubble = Rect.Zero
@@ -165,8 +188,10 @@ class IslandService : AccessibilityService() {
         override fun onDisplayRemoved(displayId: Int) = Unit
         override fun onDisplayChanged(displayId: Int) {
             if (displayId == Display.DEFAULT_DISPLAY) {
+                val previousState = IslandBus.displayState.value
+                val previousRotation = screenRotation
                 readDisplayState()
-                applyCurrentSettings()
+                if (previousState != IslandBus.displayState.value || previousRotation != screenRotation) applyCurrentSettings()
             }
         }
     }
@@ -219,7 +244,12 @@ class IslandService : AccessibilityService() {
         IslandBus.landscape.value = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         readDisplayState()
         // Поворот на 180° (из одной альбомной в другую) конфигурацию не меняет — о нём сообщает только экран
-        runCatching { displays?.registerDisplayListener(displayListener, handler) }
+        // Do not reconfigure accessibility, layout and sensors on every adaptive refresh switch.
+        val registered = Build.VERSION.SDK_INT >= 36 && runCatching {
+            displays?.registerDisplayListener(mainExecutor, DisplayManager.EVENT_TYPE_DISPLAY_STATE or
+                DisplayManager.EVENT_TYPE_DISPLAY_CHANGED, displayListener)
+        }.isSuccess
+        if (!registered) runCatching { displays?.registerDisplayListener(displayListener, handler) }
 
         createWindows()
         KeepAliveService.sync(this)
@@ -382,6 +412,7 @@ class IslandService : AccessibilityService() {
                                 onBodyBounds = { r -> val q = r.snapped(); if (q != body) { body = q; onBoundsChanged() } },
                                 onBubbleBounds = { r -> val q = r.snapped(); if (q != bubble) { bubble = q; onBoundsChanged() } },
                                 onIdleNetworkVisible = { NetworkRates.idleVisible.value = it },
+                                onCompactLayout = if (GalaxyUltra.current) ::requestCompactBand else null,
                                 rotation = rotation,
                                 onBackdropSampler = { sampler ->
                                     backdropSampler = sampler
@@ -556,7 +587,7 @@ class IslandService : AccessibilityService() {
      * в альбомной ориентации — такая же полоса вдоль края с камерой. Возвращает true, если что-то поменялось.
      */
     private fun placeDisplayWindow(s: IslandSettings, rotation: Int): Boolean {
-        val band = dp(windowBandDp(s))
+        val band = dp(GalaxyUltra.bandDp(windowBandDp(s), compactBand && rotation == 0, s.heightDp, s.activeExtra))
         val offsetDp = s.topOffsetDp - ISLAND_PAD_DP
         val offset = if (offsetDp % 1f == 0f) dp(offsetDp.toInt()) else
             kotlin.math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, offsetDp, resources.displayMetrics)).toInt()
@@ -607,6 +638,10 @@ class IslandService : AccessibilityService() {
     }
 
     private fun onBoundsChanged() {
+        if (GalaxyUltra.current && (body.isEmpty && bubble.isEmpty) != noVisibleBody) {
+            noVisibleBody = body.isEmpty && bubble.isEmpty
+            refreshTilt()
+        }
         scheduleBackdrop()
         scheduleTouchWindow()
     }
@@ -653,9 +688,11 @@ class IslandService : AccessibilityService() {
         runCatching { wm?.updateViewLayout(view, touchParams) }
     }
 
+    private var noVisibleBody = GalaxyUltra.current
+
     private fun refreshTilt() {
         val s = SettingsRepo.current.forPowerSave(IslandBus.powerSave.value)
-        setTiltEnabled(visible && s.liquidGlass && s.enabled && !s.reduceEffects && IslandBus.screenOn.value)
+        setTiltEnabled(visible && !noVisibleBody && s.liquidGlass && s.enabled && !s.reduceEffects && IslandBus.screenOn.value)
     }
 
     private fun setTiltEnabled(on: Boolean) {
@@ -935,6 +972,10 @@ class IslandService : AccessibilityService() {
         super.onConfigurationChanged(newConfig)
         scrollToTop?.cancel()
         IslandBus.landscape.value = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (connected) {
+            readDisplayState()
+            applyCurrentSettings()
+        }
     }
 
     override fun onDestroy() {
@@ -955,6 +996,7 @@ class IslandService : AccessibilityService() {
         handler.removeCallbacks(shoot)
         handler.removeCallbacks(showAgain)
         display?.removeCallbacks(touchUpdate)
+        handler.removeCallbacks(shrinkBand)
         handler.removeCallbacks(touchUpdate)
         runCatching { displays?.unregisterDisplayListener(displayListener) }
         IslandBus.egg.value = false

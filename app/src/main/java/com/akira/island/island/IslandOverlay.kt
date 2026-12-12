@@ -190,6 +190,7 @@ fun IslandOverlay(
     onBackdropShape: ((BackdropGeometry) -> Unit)? = null,
     onBackdropSampler: (((() -> Unit)?) -> Unit)? = null,
     onIdleNetworkVisible: ((Boolean) -> Unit)? = null,
+    onCompactLayout: ((Boolean) -> Unit)? = null,
     rotation: Int = 0,
 ) {
     val saved by SettingsRepo.state.collectAsState()
@@ -474,6 +475,11 @@ fun IslandOverlay(
     }
     val onBubble = remember(onBubbleBounds) { { r: Rect -> onBubbleBounds(if (hiddenNow.value) Rect.Zero else r) } }
     val eggOn = egg && !calibrating
+    if (onCompactLayout != null) {
+        val compact = !expanded && !incoming && !primary.transient && !eggOn && !calibrating &&
+            notice == null && payReady == null && rotation == 0
+        SideEffect { onCompactLayout(compact) }
+    }
 
     // Остров меряется по своему размеру, а не по окну, и стоит сверху по центру окна
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

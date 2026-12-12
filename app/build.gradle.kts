@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "com.akira.island"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.lwb306.dynamicisland"
         minSdk = 26
         targetSdk = 35
-        versionCode = 61
-        versionName = "1.7.4.8"
+        versionCode = 62
+        versionName = "1.7.4.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

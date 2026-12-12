@@ -179,7 +179,7 @@ class MediaMonitor(private val context: Context) {
             }
             runCatching { MediaController(context, token) }.getOrNull()?.let { notificationSessions[sbn.key] = it }
             rescan()
-        } else if (wasExcluded) rescan()
+        } else if (notificationSessions.remove(sbn.key) != null || wasExcluded) rescan()
         else if (sbn.packageName == SPOTIFY_PACKAGE) refresh()
     }
 

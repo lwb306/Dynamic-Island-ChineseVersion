@@ -71,7 +71,9 @@ object LiveParser {
         val big = ex.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
         val sub = (ex.getCharSequence(Notification.EXTRA_SUB_TEXT) ?: ex.getCharSequence(Notification.EXTRA_INFO_TEXT))
             ?.toString()?.trim().orEmpty()
-        val fields = listOf(head, text, big, sub)
+        val fields = (listOfNotNull(head, text, big, sub, n.statusChip()) +
+            ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().take(6).map { it.take(512).toString() })
+            .filter(String::isNotBlank).distinct()
         // Собрать чужую раскладку — дорого, а обычные уведомления (акции, «заказ доставлен») её не требуют
         val remote = if (!sbn.isOngoing) {
             Remote(emptyList(), null, tr("не разбиралась: уведомление не постоянное", "not parsed: the notification isn't ongoing"))
@@ -82,7 +84,7 @@ object LiveParser {
         }
         LiveDebug.record(context, sbn, head, text, big, sub, remote.texts, remote.note)
         if (!sbn.isOngoing) return null
-        if (head.isEmpty() && text.isEmpty() && remote.texts.isEmpty()) return null
+        if (fields.isEmpty() && remote.texts.isEmpty()) return null
 
         val all = fields + remote.texts
         val hint = instructionOf(all)
@@ -96,7 +98,7 @@ object LiveParser {
         } else {
             null
         }
-        val instruction = hint ?: (listOf(text, big) + remote.texts)
+        val instruction = hint ?: all
             .firstOrNull { it.isNotBlank() && it != head && it.length > 8 && distance.matchEntire(it.trim()) == null }
             .orEmpty()
         return LiveInfo(

@@ -29,10 +29,18 @@ internal object HotspotBroadcast {
 
 /** Event-driven reconciliation; removing an Android notification does not prove hotspot Off. */
 internal class HotspotTracker {
+    private var tetheredWifi: Boolean? = null
     private var broadcast: Boolean? = null
     private var broadcastAt = Long.MIN_VALUE
     private var lastOffAt = Long.MIN_VALUE
     private val notifications = linkedMapOf<String, HotspotSnapshot>()
+
+    // Android 16 reports the current set even if the hotspot predates the service.
+    // Once available, it takes priority over delayed broadcasts and saved notifications.
+    fun tethering(enabled: Boolean, at: Long): HotspotStatus {
+        tetheredWifi = enabled
+        return broadcast(enabled, at)
+    }
 
     fun broadcast(enabled: Boolean, at: Long): HotspotStatus {
         if (!enabled) {
@@ -45,6 +53,7 @@ internal class HotspotTracker {
     }
 
     fun broadcastUnavailable(): HotspotStatus {
+        tetheredWifi = null
         broadcast = null
         return status()
     }
@@ -76,7 +85,7 @@ internal class HotspotTracker {
     fun status(): HotspotStatus {
         val newestAt = notifications.values.maxOfOrNull { it.postedAt }
         val latest = notifications.values.lastOrNull { it.postedAt == newestAt }
-        val enabled = if (latest != null && (broadcast == null || latest.postedAt > broadcastAt))
+        val enabled = tetheredWifi ?: if (latest != null && (broadcast == null || latest.postedAt > broadcastAt))
             latest.evidence.enabled else broadcast
         // Only an active, current notification can supply a count; no network traffic inference.
         val clients = latest?.takeIf { enabled == true && it.evidence.enabled }?.evidence?.clients

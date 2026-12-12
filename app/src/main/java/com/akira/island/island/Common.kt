@@ -94,6 +94,7 @@ import com.akira.island.data.IslandSettings
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import com.akira.island.core.IslandBus
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -196,6 +197,21 @@ fun rememberFxClock(active: Boolean): State<Long> {
 fun pingPong(t: Long, halfMs: Int): Float {
     val p = (t % (2L * halfMs)).toFloat() / halfMs
     return FastOutSlowInEasing.transform(if (p < 1f) p else 2f - p)
+}
+
+/** Sleep until the next minute boundary. Refresh after a screen wake or time change. */
+@Composable
+internal fun rememberClockMinute(): Long {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        IslandBus.screenWakeRevision.collectLatest {
+            while (IslandBus.screenOn.value) {
+                now = System.currentTimeMillis()
+                delay(60_000L - now % 60_000L)
+            }
+        }
+    }
+    return now
 }
 
 /** То же для настенных часов (System.currentTimeMillis). */

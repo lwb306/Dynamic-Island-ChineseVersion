@@ -144,8 +144,13 @@ class NotifListener : NotificationListenerService() {
     }
 }
 
+/** Live Updates may put the remaining time or distance only in the status chip. */
+internal fun Notification.statusChip(): String? = if (Build.VERSION.SDK_INT >= 36) {
+    runCatching { shortCriticalText?.trim()?.takeIf { it.length in 1..100 } }.getOrNull()
+} else null
+
 object NotificationParser {
-    private val icons = HashMap<String, ImageBitmap?>()
+    private val icons = android.util.LruCache<String, ImageBitmap>(64)
     private val elapsedLabel = Regex("""^(?:elapsed(?: time)?|duration|recording time|время записи|длительность|тривалість|dauer|durée|duración|duração|录制时长|錄製時長|录音时长|錄音時長|录音时间|錄音時間|录屏时长|錄屏時長|已录制|已錄製)\s*[:：·]\s*""",
         RegexOption.IGNORE_CASE)
     private data class RecorderLayout(val status: String?, val elapsedMs: Long?)
@@ -175,12 +180,15 @@ object NotificationParser {
         }
 
         val ticking = ex.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) && n.`when` > 0
+        val chip = n.statusChip()
+        val samsungRecorder = isSamsungRecorder(sbn.packageName) && (ongoing || n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0)
         // Многие диктофоны дают только время/паузу. Android 14+ также допускает FGS-плашку без ongoing.
         // The recording name may contain a date/time; prefer the live status over its title.
         val recordingTexts = listOf(Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT, Notification.EXTRA_BIG_TEXT,
             Notification.EXTRA_INFO_TEXT, Notification.EXTRA_SUMMARY_TEXT)
             .mapNotNull { ex.getCharSequence(it)?.toString() } +
-            ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().map(CharSequence::toString)
+            ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().map(CharSequence::toString) +
+            listOfNotNull(chip?.takeIf { sbn.packageName == ClockApps.SAMSUNG || samsungRecorder || isVoiceRecorderPackage(sbn.packageName) })
         val expandedTitle = ex.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString().orEmpty()
         val recordingTitle = if (isRecordingLayoutStatus(title)) title else expandedTitle.takeIf(::isExplicitRecordingStatus) ?: title
         var recordingElapsed = recordingTexts.firstNotNullOfOrNull { ClockScreenParser.find(it) }
@@ -201,7 +209,7 @@ object NotificationParser {
         var recording = matchRecording(recordingTexts)
         val needsRecorderLayout = !recording.recording || !ticking && recordingElapsed == null ||
             recordingPause == null && recordingResume == null
-        if (call == null && needsRecorderLayout && (isVoiceRecorderPackage(sbn.packageName) || namedRecordingAction) &&
+        if (call == null && needsRecorderLayout && (isVoiceRecorderPackage(sbn.packageName) || namedRecordingAction || samsungRecorder) &&
             !recording.finished && !recording.ignoreNotification) {
             // Some recorder layouts keep the live status and the timer outside the standard extras.
             val layout = readRecorderLayout(context, n)
@@ -216,10 +224,10 @@ object NotificationParser {
         }
 
         val recorder = call == null && recording.recording
-        IslandBus.progress.value = IslandBus.progress.value.toMutableMap().apply {
+        if (hasProgress || sbn.key in IslandBus.progress.value) IslandBus.progress.value = IslandBus.progress.value.toMutableMap().apply {
             if (hasProgress && !recorder) {
-                val detailText = listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
-                    .mapNotNull { key -> ex.getCharSequence(key)?.takeIf { it.length <= 1024 }?.toString() }
+                val detailText = (listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
+                    .mapNotNull { key -> ex.getCharSequence(key)?.takeIf { it.length <= 1024 }?.toString() } + listOfNotNull(chip))
                     .distinct().joinToString("\n")
                 put(sbn.key, ProgressInfo(sbn.key, sbn.packageName, title, icon(context, sbn.packageName), value, max, indeterminate,
                     sbn.postTime, TransferDetailsParser.parse(detailText)))
@@ -236,7 +244,7 @@ object NotificationParser {
         if (ringing != (sbn.key in IslandBus.ringingAlarms.value)) {
             IslandBus.ringingAlarms.value = if (ringing) IslandBus.ringingAlarms.value + sbn.key else IslandBus.ringingAlarms.value - sbn.key
         }
-        IslandBus.calls.value = IslandBus.calls.value.toMutableMap().apply {
+        if (call != null || sbn.key in IslandBus.calls.value) IslandBus.calls.value = IslandBus.calls.value.toMutableMap().apply {
             if (call != null) put(sbn.key, call) else remove(sbn.key)
         }
 
@@ -308,7 +316,7 @@ object NotificationParser {
             !ClockControl.wasDismissed(sbn.key, pausedMs)
         if (clock && chrono && !recorder) ClockControl.reader?.onNotificationChrono(sbn.packageName, down)
         if (pausedMs != null && chrono) ClockControl.dropPausedLater(sbn.key, pausedMs)
-        IslandBus.chrono.value = IslandBus.chrono.value.toMutableMap().apply {
+        if (chrono || sbn.key in IslandBus.chrono.value) IslandBus.chrono.value = IslandBus.chrono.value.toMutableMap().apply {
             if (chrono) {
                 val stop = if (recorder) recordingStop ?: n.contentIntent.takeIf { recording.stopOnTap } else n.actions?.firstOrNull { a ->
                     val t = a.title?.toString()?.lowercase().orEmpty()
@@ -348,7 +356,7 @@ object NotificationParser {
         }
         val live = if (call == null && !isMedia && !recorder) LiveParser.parse(context, sbn, title) else null
         val liveWasKnown = sbn.key in IslandBus.live.value
-        IslandBus.live.value = IslandBus.live.value.toMutableMap().apply {
+        if (live != null || liveWasKnown) IslandBus.live.value = IslandBus.live.value.toMutableMap().apply {
             if (live != null) put(sbn.key, live) else remove(sbn.key)
         }
         // Новая «живая активность» сначала показывается широкой плашкой, потом сворачивается в капсулу
@@ -421,11 +429,11 @@ object NotificationParser {
         var decline = pending(ex, "android.declineIntent")
         var hangUp = pending(ex, "android.hangUpIntent")
         n.actions?.forEach { a ->
-            val t = a.title?.toString()?.lowercase().orEmpty()
-            when {
-                answer == null && (AnswerWords.any { it in t } || JoinWords.any { it in t }) -> answer = a.actionIntent
-                decline == null && DeclineWords.any { it in t } -> decline = a.actionIntent
-                hangUp == null && (HangUpWords.any { it in t } || LeaveWords.any { it in t }) -> hangUp = a.actionIntent
+            when (callButton(a.title)) {
+                CallButton.ANSWER -> if (answer == null) answer = a.actionIntent
+                CallButton.DECLINE -> if (decline == null) decline = a.actionIntent
+                CallButton.HANG_UP -> if (hangUp == null) hangUp = a.actionIntent
+                null -> Unit
             }
         }
         // Идёт разговор: системный отсчёт или постоянное уведомление с кнопкой «Завершить» и без «Ответить»
@@ -471,11 +479,11 @@ object NotificationParser {
         var decline: PendingIntent? = null
         var hangUp: PendingIntent? = null
         n.actions?.forEach { a ->
-            val t = a.title?.toString()?.lowercase().orEmpty()
-            when {
-                answer == null && (AnswerWords.any { it in t } || JoinWords.any { it in t }) -> answer = a.actionIntent
-                decline == null && DeclineWords.any { it in t } -> decline = a.actionIntent
-                hangUp == null && (HangUpWords.any { it in t } || LeaveWords.any { it in t }) -> hangUp = a.actionIntent
+            when (callButton(a.title)) {
+                CallButton.ANSWER -> if (answer == null) answer = a.actionIntent
+                CallButton.DECLINE -> if (decline == null) decline = a.actionIntent
+                CallButton.HANG_UP -> if (hangUp == null) hangUp = a.actionIntent
+                null -> Unit
             }
         }
         val ongoingFlag = n.flags and Notification.FLAG_ONGOING_EVENT != 0
@@ -518,9 +526,9 @@ object NotificationParser {
         if (key in IslandBus.ringingAlarms.value) IslandBus.ringingAlarms.value = IslandBus.ringingAlarms.value - key
     }
 
-    fun icon(context: Context, pkg: String): ImageBitmap? = icons.getOrPut(pkg) {
-        runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap() }.getOrNull()
-    }
+    fun icon(context: Context, pkg: String): ImageBitmap? = icons.get(pkg) ?: runCatching {
+        context.packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap().also { icons.put(pkg, it) }
+    }.getOrNull()
 
     fun appLabel(context: Context, pkg: String): String = runCatching {
         val pm = context.packageManager
@@ -598,6 +606,20 @@ object LiveApps {
  * Подписи кнопок звонка на разных языках: остров смотрят во Вьетнаме, Индонезии, Таиланде, Бразилии,
  * Латинской Америке и не только — без них ответить и сбросить из острова там не получалось.
  */
+internal enum class CallButton { ANSWER, DECLINE, HANG_UP }
+
+internal fun callButton(title: CharSequence?): CallButton? {
+    val text = normalizeRecognitionText(title ?: return null).trim().lowercase()
+    // “拒绝接听” includes “接听”. Never bind a reject or a message action to the answer button.
+    return when {
+        listOf("短信", "消息", "訊息", "信息", "拒絕並", "留言", "语音信箱", "不接听", "不接聽").any { it in text } -> null
+        DeclineWords.any { it in text } -> CallButton.DECLINE
+        HangUpWords.any { it in text } || LeaveWords.any { it in text } -> CallButton.HANG_UP
+        AnswerWords.any { it in text } || JoinWords.any { it in text } -> CallButton.ANSWER
+        else -> null
+    }
+}
+
 private val AnswerWords = listOf(
     "ответ", "принять", "жауап", "қабылдау", "answer", "accept", "trả lời", "nghe", "jawab", "terima", "angkat", "contestar", "responder",
     "atender", "aceptar", "aceitar", "รับสาย", "cevapla", "yanıtla", "kabul", "annehmen", "répondre", "rispondi", "accetta",

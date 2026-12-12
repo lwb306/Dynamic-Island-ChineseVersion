@@ -27,6 +27,10 @@ class TorchController(context: Context) {
     private var collapseJob: Job? = null
 
     private val callback = object : CameraManager.TorchCallback() {
+        override fun onTorchModeUnavailable(cameraId: String) {
+            if (states.remove(cameraId) == true) publish()
+        }
+
         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
             states[cameraId] = enabled
             publish()
@@ -65,9 +69,15 @@ class TorchController(context: Context) {
 
     private fun flashCamera(): String? = cm?.let { m ->
         runCatching {
-            m.cameraIdList.firstOrNull { id ->
-                m.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            // Some auxiliary lenses are not available to third-party apps. Skip them individually.
+            var fallback: String? = null
+            for (id in m.cameraIdList) {
+                val info = runCatching { m.getCameraCharacteristics(id) }.getOrNull() ?: continue
+                if (info[CameraCharacteristics.FLASH_INFO_AVAILABLE] != true) continue
+                if (info[CameraCharacteristics.LENS_FACING] == CameraCharacteristics.LENS_FACING_BACK) return id
+                if (fallback == null) fallback = id
             }
+            fallback
         }.getOrNull()
     }
 
@@ -76,6 +86,10 @@ class TorchController(context: Context) {
         val wasOn = IslandBus.torch.value.on
         if (id == null || cm == null) {
             IslandBus.torch.value = TorchState()
+            if (wasOn) {
+                collapseJob?.cancel()
+                if (IslandBus.focus.value == "torch") Controls.collapse()
+            }
             return
         }
         var level = 1

@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [Русский](README.ru.md) · [中文版 Releases](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.4.8** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.4.9** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -24,6 +24,13 @@
 4. 在 **外观 → 位置和大小** 中调节胶囊尺寸和偏移，使其对准前置摄像头。
 
 语言默认为 **跟随系统**。可在 **功能 → 通用 → 语言 → 简体中文** 中手动切换。Android 系统设置里的应用名称、磁贴名称和无障碍说明随系统语言显示。
+
+## Galaxy S26 Ultra 适配
+
+- **位置**　首次安装时按前置摄像头居中。升级用户保留原来的校准值。要重新对齐，打开 **外观 → 位置和大小 → 对齐 Galaxy S26 Ultra 前置摄像头**，观察红色预览，点保存或返回取消。
+- **显示**　收起时缩小绘图区域，展开卡片、来电、通知和支付动画使用完整区域。刷新率变化时跳过无关的窗口设置更新，不锁定系统刷新率。
+- **连接和电量**　VPN 和调试状态优先通过系统回调更新。回调注册成功后降低定期检查频率，熄屏时暂停检查。数字时钟按整分钟更新，指针时钟保留秒针。
+- **实时活动**　Android 16 可从实时通知的短文本补充导航距离、三星时钟、录制和下载信息。识别结果取决于来源应用实际提供的通知内容。
 
 ## 截图与录屏
 
@@ -51,19 +58,19 @@
 
 应用也会识别符合条件的中文导航、打车和配送通知，并能解析中文的来电按钮、支付金额与结果、录音和录屏状态、热点连接设备数、传输速率和剩余时间。相关功能仍依赖通知访问权限及来源应用实际提供的信息。
 
-要显示手机热点，请在 **功能 → 系统事件** 开启 **热点**。开启热点后，灵动岛会根据系统广播显示状态，连接设备数取自系统热点通知。若热点在服务启动前已开启，且系统未提供初始状态，可重新开关一次热点。
+要显示手机热点，请在 **功能 → 系统事件** 开启 **热点**。Android 16 及以上优先读取系统当前的 Wi-Fi 共享状态，保留原有广播和通知识别。设备数只取自系统热点通知。若系统未提供数量，灵动岛不会将其当作零台。
 
 ## 更新与源码构建
 
 覆盖更新中文版时，安装包需要使用相同的包名和发布签名，版本号应高于已安装版本。应用会在安装前核验 APK 的包名、版本和签名。调试 APK 使用 Android 调试签名，适合开发和测试。
 
-构建需要 **JDK 17** 和 **Android SDK 35**。在 Windows 的仓库根目录运行以下命令。
+构建需要 **JDK 17** 和 **Android SDK 36**。在 Windows 的仓库根目录运行以下命令。
 
 ```powershell
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.8`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.9`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 

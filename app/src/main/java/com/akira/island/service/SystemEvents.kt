@@ -32,6 +32,7 @@ import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Notice
 import com.akira.island.data.SettingsRepo
+import com.akira.island.data.GalaxyUltra
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -63,6 +64,7 @@ class SystemEvents(private val context: Context) {
     private var vpnState: Boolean? = null
     private var debugState: Pair<Boolean?, Boolean?>? = null
     private var connectionJob: kotlinx.coroutines.Job? = null
+    private var stopTetheringObserver: (() -> Unit)? = null
     private val s get() = SettingsRepo.current
     private val chargeCue = Runnable {
         if (active && s.evCharging && IslandBus.screenOn.value && !IslandBus.expanded.value) {
@@ -158,11 +160,24 @@ class SystemEvents(private val context: Context) {
         headsetNoticeJob = IslandBus.scope.launch { IslandBus.notice.collect { updateVisibleHeadsetBattery() } }
         SystemEventObservation.state.value = SystemEventReadings(observing = true)
         HotspotMonitor.broadcastStarted()
+        if (Build.VERSION.SDK_INT >= 36) {
+            stopTetheringObserver = runCatching {
+                WifiTethering.observe(context) { enabled ->
+                    if (active) {
+                        val old = HotspotMonitor.state.value.enabled
+                        HotspotMonitor.onTethering(enabled)
+                        if (old == true && !enabled) notice(s.evHotspot, ConnectionEvent.HOTSPOT.notice(false))
+                    }
+                }
+            }.getOrNull()
+        }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
@@ -196,24 +211,13 @@ class SystemEvents(private val context: Context) {
         }
         readVpn(announce = false)
         readDebugging(announce = false)
-        connectionJob = IslandBus.scope.launch {
-            combine(SettingsRepo.state, IslandBus.screenOn, IslandBus.powerSave) { settings, screen, saving ->
-                if (screen && (settings.evVpn || settings.evDebugging)) {
-                    if (saving && settings.batterySaver) 10_000L else 2_000L
-                } else 0L
-            }.distinctUntilChanged().collectLatest { interval ->
-                if (interval > 0) while (active) {
-                    if (s.evVpn) readVpn(announce = true)
-                    if (s.evDebugging) readDebugging(announce = true)
-                    delay(interval)
-                }
-            }
-        }
+        var debugObserved = true
         listOf(Settings.Global.ADB_ENABLED, WIRELESS_DEBUGGING).forEach { key ->
             runCatching { context.contentResolver.registerContentObserver(Settings.Global.getUriFor(key), false, debuggingObserver) }
+                .onFailure { debugObserved = false }
         }
-        runCatching {
-            connectivity?.registerNetworkCallback(
+        val vpnObserved = runCatching {
+            checkNotNull(connectivity).registerNetworkCallback(
                 // Defaults also require TRUSTED and NOT_RESTRICTED, excluding some VPNs.
                 NetworkRequest.Builder().apply {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) clearCapabilities()
@@ -224,6 +228,18 @@ class SystemEvents(private val context: Context) {
                     }
                 }.addTransportType(NetworkCapabilities.TRANSPORT_VPN).build(), vpnCallback,
             )
+        }.isSuccess
+        connectionJob = IslandBus.scope.launch {
+            combine(SettingsRepo.state, IslandBus.screenOn, IslandBus.powerSave) { settings, screen, saving ->
+                connectionCheckInterval(GalaxyUltra.current, settings.enabled && screen,
+                    settings.evVpn, settings.evDebugging, vpnObserved, debugObserved, saving && settings.batterySaver)
+            }.distinctUntilChanged().collectLatest { interval ->
+                if (interval > 0) while (active) {
+                    if (s.evVpn) readVpn(announce = true)
+                    if (s.evDebugging) readDebugging(announce = true)
+                    delay(interval)
+                }
+            }
         }
 
         runCatching {
@@ -238,6 +254,8 @@ class SystemEvents(private val context: Context) {
         active = false
         main.removeCallbacks(chargeCue)
         IslandBus.chargingPulse.value = null
+        runCatching { stopTetheringObserver?.invoke() }
+        stopTetheringObserver = null
         HotspotMonitor.broadcastStopped()
         SystemEventObservation.state.value = SystemEventObservation.state.value.copy(observing = false)
         connectionJob?.cancel(); connectionJob = null
@@ -259,7 +277,7 @@ class SystemEvents(private val context: Context) {
                 val old = HotspotMonitor.state.value.enabled
                 HotspotMonitor.onBroadcast(enabled)
                 // On is a persistent activity now. Only a confirmed transition to Off is a banner.
-                if (!initialSticky && old == true && !enabled) {
+                if (!initialSticky && old == true && !enabled && HotspotMonitor.state.value.enabled == false) {
                     notice(s.evHotspot, ConnectionEvent.HOTSPOT.notice(enabled))
                 }
             }
@@ -288,6 +306,7 @@ class SystemEvents(private val context: Context) {
             }
 
             Intent.ACTION_USER_PRESENT -> onUnlocked()
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> IslandBus.screenWakeRevision.value++
 
             Intent.ACTION_SCREEN_OFF -> {
                 IslandBus.screenOn.value = false

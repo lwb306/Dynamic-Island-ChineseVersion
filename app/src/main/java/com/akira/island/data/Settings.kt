@@ -675,6 +675,7 @@ object SettingsRepo {
             }
         }
         migrateTo5()
+        if (!hadSavedSettings && GalaxyUltra.current) update { GalaxyUltra.align(this) }
     }
 
     fun finishSetup(version: String) {

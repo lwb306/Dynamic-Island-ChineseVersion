@@ -905,7 +905,8 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
     val context = LocalContext.current
     val extras by com.akira.island.data.ExtrasRepo.state.collectAsState()
     val locked by IslandBus.locked.collectAsState()
-    val now = rememberWallNow(1000)
+    val now = if (extras.briefEnabled && extras.briefClockStyle == com.akira.island.data.BriefClockStyle.ANALOG)
+        rememberWallNow(1000) else rememberClockMinute()
     val time = DateFormat.getTimeFormat(context).format(Date(now))
     // «Пятница, 24 октября» или «Friday, October 24» — на языке острова
     val pattern = when (Lang.code) {

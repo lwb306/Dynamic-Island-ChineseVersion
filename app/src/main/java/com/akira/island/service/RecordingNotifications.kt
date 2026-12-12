@@ -16,6 +16,7 @@ internal data class RecordingMatch(
 }
 
 private val samsungRecorders = setOf("com.samsung.android.app.screenrecorder", "com.samsung.android.app.smartcapture")
+internal fun isSamsungRecorder(pkg: String) = pkg in samsungRecorders
 private val samsungScreenLabels = setOf("录屏", "录屏中", "屏幕录制", "屏幕录像机", "正在录制屏幕", "录制屏幕",
     "屏幕录制中", "屏幕录制已暂停", "录屏已暂停", "螢幕錄影", "螢幕錄影已暫停")
 private val screenRecorders = samsungRecorders + setOf("com.miui.screenrecorder", "com.coloros.screenrecorder", "com.oplus.screenrecorder",
