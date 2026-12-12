@@ -561,7 +561,10 @@ internal fun IslandRow(
     val moveBelow = !calibrating && !wrapPreview && !landscape && rotation == 0 &&
         shouldDropBelowStatusBar(primary, showExpanded, s, detail && !LocalIslandPreview.current)
     val below = if (moveBelow) (statusBarHeight() + 4.dp - s.topOffsetDp.dp).coerceAtLeast(0.dp) else 0.dp
-    val drop = animateDpAsState(below, if (s.reduceEffects || s.expandStyle == ExpandStyle.INSTANT) snap() else islandSpec(s), label = "belowStatusBar")
+    // Start the message's size animation at the card anchor, without crossing the status bar.
+    val messagePopup = moveBelow && primary is Act.NoticeA && primary.n.style == NoticeStyle.MESSAGE
+    val drop = animateDpAsState(below, if (messagePopup || s.reduceEffects || s.expandStyle == ExpandStyle.INSTANT)
+        snap() else islandSpec(s), label = "belowStatusBar")
     val reportCompactWidth: (Int) -> Unit = remember { { compactWidth.intValue = it } }
     Layout(
         modifier = Modifier.padding(vertical = ISLAND_PAD_DP.dp),
@@ -578,7 +581,7 @@ internal fun IslandRow(
         val maxBodyWidth = if (wrapPreview || !constraints.hasBoundedWidth) Constraints.Infinity
             else islandBodyWidthLimit(constraints.maxWidth, pad, bubbleSpace)
         val loose = Constraints(maxWidth = maxBodyWidth, maxHeight = constraints.maxHeight)
-        val dy = drop.value.roundToPx().coerceAtLeast(0)
+        val dy = (if (messagePopup) below else drop.value).roundToPx().coerceAtLeast(0)
         val bodyMaxHeight = if (constraints.hasBoundedHeight) (constraints.maxHeight - dy).coerceAtLeast(0) else Constraints.Infinity
         val body = children[1].measure(loose.copy(maxHeight = bodyMaxHeight))
         val bubble = children[0].measure(loose)
@@ -595,6 +598,8 @@ internal fun IslandRow(
 
 /** Нужно ли опускать остров под строку состояния: всё, что шире/выше компактной капсулы у камеры. */
 internal fun shouldDropBelowStatusBar(primary: Act, showExpanded: Boolean, s: IslandSettings, detail: Boolean = false): Boolean {
+    // Message popups and their detail/reply views share the same top edge in every style.
+    if (primary is Act.NoticeA && primary.n.style == NoticeStyle.MESSAGE) return true
     if (!s.expandBelowStatusBar) return false
     if (showExpanded) return true
     return when (primary) {
@@ -604,8 +609,6 @@ internal fun shouldDropBelowStatusBar(primary: Act, showExpanded: Boolean, s: Is
             val n = primary.n
             when {
                 n.message != null && detail -> true
-                n.style == NoticeStyle.MESSAGE && n.message != null && s.messageStyle == MessageStyle.ICON -> false
-                n.style == NoticeStyle.MESSAGE && n.message != null && s.messageStyle == MessageStyle.PILL -> false
                 n.style == NoticeStyle.PILL || (n.title.isBlank() && n.state == null) -> false
                 else -> true
             }

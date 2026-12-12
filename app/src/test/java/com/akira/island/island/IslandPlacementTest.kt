@@ -1,6 +1,13 @@
 package com.akira.island.island
 
 import com.akira.island.data.IslandSettings
+import com.akira.island.data.MessageStyle
+import com.akira.island.core.AppMessage
+import com.akira.island.core.Notice
+import com.akira.island.core.NoticeStyle
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChatBubble
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,6 +16,24 @@ import androidx.compose.ui.unit.dp
 import com.akira.island.core.BatteryInfo
 
 class IslandPlacementTest {
+    @Test fun messagePopupsAndDetailsUseTheExpandedCardAnchor() {
+        val message = AppMessage("test", "sender", "App", "Hello", null, null, null)
+        val popup = Act.NoticeA(Notice("", icon = Icons.Rounded.ChatBubble, tint = Color.White,
+            style = NoticeStyle.MESSAGE, message = message))
+        for (style in MessageStyle.entries) {
+            val settings = IslandSettings(messageStyle = style, expandBelowStatusBar = true)
+            assertEquals(shouldDropBelowStatusBar(Act.Idle, true, settings),
+                shouldDropBelowStatusBar(popup, false, settings))
+            assertTrue(shouldDropBelowStatusBar(popup, false, settings, detail = true))
+            assertTrue(shouldDropBelowStatusBar(popup, false, settings.copy(expandBelowStatusBar = false)))
+        }
+    }
+
+    @Test fun shortSystemEventsRemainAtTheCamera() {
+        val event = Act.NoticeA(Notice("Silent", icon = Icons.Rounded.ChatBubble, tint = Color.White, style = NoticeStyle.PILL))
+        assertFalse(shouldDropBelowStatusBar(event, false, IslandSettings(expandBelowStatusBar = true)))
+    }
+
     @Test fun idleAndActiveCapsulesUseTheirOwnHeightWhenPlacingTheSecondActivity() {
         val settings = IslandSettings(fineHeight = 287, activeExtra = 12)
         assertEquals(28.7f, compactCapsuleHeight(Act.Idle, settings).value, 0.001f)

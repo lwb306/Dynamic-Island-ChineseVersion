@@ -510,8 +510,8 @@ private fun NoticeCompact(n: Notice, s: IslandSettings, wideWidth: Dp, belowStat
     val detail = requestedDetail && !preview
     when {
         n.message != null && detail -> MessageCard(n, n.message, s, wideWidth, detail = true, preview = preview, belowStatusBar = belowStatusBar)
-        n.style == NoticeStyle.MESSAGE && n.message != null && s.messageStyle == MessageStyle.ICON -> MessageIcon(n.message, s)
-        n.style == NoticeStyle.MESSAGE && n.message != null && s.messageStyle == MessageStyle.PILL -> MessagePill(n, n.message, s)
+        n.style == NoticeStyle.MESSAGE && n.message != null && s.messageStyle == MessageStyle.ICON -> MessageIcon(n.message, s, belowStatusBar)
+        n.style == NoticeStyle.MESSAGE && n.message != null && s.messageStyle == MessageStyle.PILL -> MessagePill(n, n.message, s, belowStatusBar)
         n.style == NoticeStyle.MESSAGE && n.message != null -> MessageCard(n, n.message, s, wideWidth, preview = preview, belowStatusBar = belowStatusBar)
         n.style == NoticeStyle.PAY_DONE -> PayDone(n, s, wideWidth)
         n.style == NoticeStyle.LIVE && n.live != null -> LiveBanner(n, n.live, s, wideWidth)
@@ -872,7 +872,7 @@ private fun MessageHistory(lines: List<String>, visible: Boolean, detail: Boolea
  * под ними одна строка текста. Занимает меньше места, чем карточка; нажатие раскрывает сообщение внутри острова.
  */
 @Composable
-private fun MessagePill(n: Notice, m: AppMessage, s: IslandSettings) {
+private fun MessagePill(n: Notice, m: AppMessage, s: IslandSettings, belowStatusBar: Boolean) {
     val locked by IslandBus.locked.collectAsState()
     val hidden = locked && m.sensitive
     val iconPosition = s.notificationIconPosition
@@ -894,7 +894,7 @@ private fun MessagePill(n: Notice, m: AppMessage, s: IslandSettings) {
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(compactGap(s)))
+            Spacer(Modifier.width(if (belowStatusBar) 8.dp else compactGap(s)))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(m.appName, color = dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false))
@@ -1288,12 +1288,12 @@ private fun IncomingCall(c: CallInfo, s: IslandSettings, wideWidth: Dp) {
 
 /** Small notification indicator: text stays hidden until the user opens the card. */
 @Composable
-private fun MessageIcon(m: AppMessage, s: IslandSettings) {
+private fun MessageIcon(m: AppMessage, s: IslandSettings, belowStatusBar: Boolean) {
     val h = activeHeight(s)
     val inbox by IslandBus.inbox.collectAsState()
     val count = if (LocalIslandPreview.current) m.history.size.coerceAtLeast(1)
         else retainedNotificationCount(m.key, inbox.map { it.key })
-    CompactRow(h, compactGap(s), sideMax(s),
+    CompactRow(h, if (belowStatusBar) 8.dp else compactGap(s), sideMax(s),
         left = { AppIcon(m.appIcon, h * 0.55f, Ios.chatbubble, Tints.Blue) },
         right = { Text(count.toString(), color = Color.White, fontSize = 15.sp, style = Digits,
             maxLines = 1, softWrap = false) },
