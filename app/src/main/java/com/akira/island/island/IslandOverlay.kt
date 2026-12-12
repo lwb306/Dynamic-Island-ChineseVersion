@@ -129,6 +129,7 @@ import com.akira.island.data.Elasticity
 import com.akira.island.data.MessageStyle
 import com.akira.island.data.ExpandStyle
 import com.akira.island.data.IslandSettings
+import com.akira.island.data.sideSwipe
 import com.akira.island.data.SettingsRepo
 import com.akira.island.data.shouldTimeOutIdle
 import com.akira.island.data.shouldUpdateDeadlines
@@ -316,7 +317,7 @@ fun IslandOverlay(
     LaunchedEffect(expanded) {
         if (expanded) IslandBus.chargingPulse.value = null
     }
-    val available = buildList<Act> {
+    val interruptions = buildList<Act> {
         // Входящий звонок важнее всего, как на iPhone
         if (call != null && call.incoming && !callHidden) add(Act.CallA(call))
         notice?.let { n ->
@@ -325,49 +326,44 @@ fun IslandOverlay(
             val source = n.message?.pkg ?: n.live?.pkg ?: n.openPkg ?: n.alarm?.pkg
             if (!s.hideWhenSourceOpen || source == null || source != foreground) add(Act.NoticeA(n))
         }
-
-        val persistent = mutableListOf<Act>()
+    }
+    val persistent = buildList<Act> {
         val t = timer
-        if (t != null && t.ringing) persistent += Act.TimerA(t)
+        if (t != null && t.ringing) add(Act.TimerA(t))
         // Оплата телефоном — пока ждём терминал, она главнее остального
-        payReady?.let { persistent += Act.PayA(it) }
-        if (call != null && !call.incoming) persistent += Act.CallA(call)
-        if (torch.on && s.cardTorch) persistent += Act.TorchA(torch)
-        if (t != null && !t.ringing) persistent += Act.TimerA(t)
-        if (s.cardLive) liveActive.maxByOrNull { it.postTime }?.let { persistent += Act.LiveA(it) }
-        stopwatch?.let { persistent += Act.StopwatchA(it) }
+        payReady?.let { add(Act.PayA(it)) }
+        if (call != null && !call.incoming) add(Act.CallA(call))
+        if (torch.on && s.cardTorch) add(Act.TorchA(torch))
+        if (t != null && !t.ringing) add(Act.TimerA(t))
+        if (s.cardLive) liveActive.maxByOrNull { it.postTime }?.let { add(Act.LiveA(it)) }
+        stopwatch?.let { add(Act.StopwatchA(it)) }
         chronoActive.filter { if (it.recording) s.cardRecording else s.cardTimer }
             .sortedByDescending { it.postTime }.map { Act.ChronoA(it) }.distinctBy { it.id }
-            .forEach(persistent::add)
+            .forEach { add(it) }
         val m = media
         if (s.cardMedia && m != null && !(s.hideWhenPlayerOpen && foreground == m.pkg)) {
-            val at = if (s.preferMusic && (m.playing || m.loading)) persistent.indexOfFirst {
+            val at = if (s.preferMusic && (m.playing || m.loading)) indexOfFirst {
                 it !is Act.PayA && it !is Act.CallA && !(it is Act.TimerA && it.t.ringing)
-            }.let { if (it < 0) persistent.size else it } else persistent.size
-            persistent.add(at, Act.MediaA(m))
+            }.let { if (it < 0) size else it } else size
+            add(at, Act.MediaA(m))
         }
-        if (s.cardProgress) groupedProgress(progress.values.toList())?.let { persistent += Act.ProgressA(it) }
-        if (s.evHotspot && hotspot.enabled == true) persistent += Act.HotspotA(hotspot)
+        if (s.cardProgress) groupedProgress(progress.values.toList())?.let { add(Act.ProgressA(it)) }
+        if (s.evHotspot && hotspot.enabled == true) add(Act.HotspotA(hotspot))
         // «Только при подключении» — зарядка не занимает остров всё время, пока телефон заряжается
-        if (charging != null && !charging.brief) persistent += charging
-        if (s.historyMinutes != 0 && inbox.isNotEmpty()) persistent += Act.InboxA(inbox)
+        if (charging != null && !charging.brief) add(charging)
+        if (s.historyMinutes != 0 && inbox.isNotEmpty()) add(Act.InboxA(inbox))
         // Ожидающий будильник остаётся доступен в пузырьке, не занимая основную капсулу.
         val alarm = nextAlarm
-        if (s.cardAlarm && alarm != null && alarm.triggerAt - alarmNow in 1..ALARM_LEAD_MS) persistent += Act.AlarmA(alarm)
+        if (s.cardAlarm && alarm != null && alarm.triggerAt - alarmNow in 1..ALARM_LEAD_MS) add(Act.AlarmA(alarm))
 
-        if (s.hideWhenSourceOpen) persistent.removeAll {
+        if (s.hideWhenSourceOpen) removeAll {
             it.pkg != null && it.pkg == foreground && (it as? Act.ChronoA)?.c?.recordingKind != RecordingKind.VOICE
         }
-
-        // Выбранная активность выходит вперёд, но звонящий таймер всегда главный
-        val ringing = (persistent.firstOrNull() as? Act.TimerA)?.t?.ringing == true || call?.incoming == true
-        val selected = focus ?: pinned.takeIf { s.bubble && s.bubbleGestures }
-        val i = persistent.indexOfFirst { it.id == selected }
-        if (i > 0 && !ringing) persistent.add(0, persistent.removeAt(i))
-        addAll(persistent)
     }
-    val acts = available.visibleActivities(s.mediaExpandedOnly, expanded)
-    val hiddenPlayer = s.mediaExpandedOnly && !expanded && available.any { it is Act.MediaA }
+    val available = persistent.visibleActivities(s.mediaExpandedOnly, expanded)
+    val selected = focus ?: pinned.takeIf { s.bubble && s.bubbleGestures }
+    val acts = interruptions + available.withSelectedCard(selected)
+    val hiddenPlayer = s.mediaExpandedOnly && !expanded && persistent.any { it is Act.MediaA }
 
     // Пока двигают ползунок «Ширина с активностью», на острове пример: стрелка и метры
     val previewUntil by IslandBus.widthPreviewUntil.collectAsState()
@@ -496,7 +492,7 @@ fun IslandOverlay(
             enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.3f, transformOrigin = top) + fadeIn(tween(120)),
             exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.3f, transformOrigin = top) + fadeOut(tween(160)),
         ) {
-            CompositionLocalProvider(LocalActivities provides acts.filterNot { it.transient },
+            CompositionLocalProvider(LocalActivities provides available.filterNot { it.transient },
                 LocalHiddenPlayer provides hiddenPlayer) {
                 val bubble = lastSecondary[0]?.withoutChargingWave(showExpanded)
                 IslandRow(slot, s, primary, showExpanded, lyrics, battery, bubbleVisible, bubble, calibrating,
@@ -966,15 +962,15 @@ internal fun IslandBody(
                                 haptic()
                                 Controls.hideIncomingCall()
                             }
-                            !isExpanded && !vertical && abs(dx) > side && settings.swipeActivities && activities.size > 1 -> {
-                                val i = activities.indexOfFirst { it.id == act.id }.coerceAtLeast(0)
-                                val next = Math.floorMod(i + if (dx < 0) 1 else -1, activities.size)
-                                IslandBus.focus.value = activities[next].id
-                            }
-                            !isExpanded && !vertical && abs(dx) > side && act is Act.MediaA && settings.swipeTracks -> {
-                                haptic()
-                                // Как в ПК-версии: толкнуть влево — следующий трек
-                                if (dx < 0) Controls.next(act.m.pkg) else Controls.prev(act.m.pkg)
+                            !vertical && abs(dx) > side -> {
+                                val next = cardSwipe(act, activities, isExpanded, settings.sideSwipe, dx < 0)
+                                if (next != null) {
+                                    haptic()
+                                    if (next.expand) Controls.expand(next.id) else IslandBus.focus.value = next.id
+                                } else if (!isExpanded && act is Act.MediaA && settings.swipeTracks) {
+                                    haptic()
+                                    if (dx < 0) Controls.next(act.m.pkg) else Controls.prev(act.m.pkg)
+                                }
                             }
                         }
                     },
@@ -1430,7 +1426,7 @@ fun expandedWidth(screen: Dp, s: IslandSettings): Dp {
 }
 
 
-private val LocalActivities = staticCompositionLocalOf<List<Act>> { emptyList() }
+internal val LocalActivities = staticCompositionLocalOf<List<Act>> { emptyList() }
 private val LocalHiddenPlayer = staticCompositionLocalOf { false }
 
 /** Stable aggregate: notification update times must not switch between downloads every second. */

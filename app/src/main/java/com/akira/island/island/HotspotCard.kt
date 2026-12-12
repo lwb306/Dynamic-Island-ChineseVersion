@@ -6,6 +6,11 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.os.Build
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
@@ -20,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -43,6 +50,7 @@ internal fun HotspotDetails(status: HotspotStatus) {
     val locked by IslandBus.locked.collectAsState()
     Column(Modifier.semantics { contentDescription = "hotspot-card" }.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!locked && !LocalIslandPreview.current) HotspotTabs("hotspot")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.WifiTethering, null, tint = Tints.Blue, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
@@ -55,6 +63,47 @@ internal fun HotspotDetails(status: HotspotStatus) {
         if (!locked) PillButton(Icons.Rounded.Settings, tr("Настройки точки доступа", "Hotspot settings")) {
             if (openHotspotSettings(context)) Controls.collapse()
             else Toast.makeText(context, tr("Не удалось открыть настройки сети", "Couldn't open network settings"), Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+@Composable
+internal fun HotspotTabs(selected: String, modifier: Modifier = Modifier) {
+    val pages = LocalActivities.current.hotspotPages()
+    if (pages.isEmpty()) return
+    val haptic = rememberHaptic()
+    val scroll = rememberScrollState()
+    Row(modifier.fillMaxWidth().horizontalScroll(scroll, enabled = scroll.maxValue > 0).selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (page in pages) {
+            val title = when (page) {
+                is Act.HotspotA -> tr("Точка доступа", "Hotspot")
+                Act.Idle -> tr("Инструменты", "Quick tools")
+                is Act.MediaA -> tr("Музыка", "Music")
+                is Act.TimerA -> tr("Таймер", "Timer")
+                is Act.StopwatchA -> tr("Секундомер", "Stopwatch")
+                is Act.ChronoA -> page.c.recordingKind?.title ?: if (page.c.countDown)
+                    tr("Системный таймер", "System timer") else tr("Системный секундомер", "System stopwatch")
+                is Act.AlarmA -> tr("Будильник", "Alarm")
+                is Act.InboxA -> tr("Сообщения", "Messages")
+                is Act.ProgressA -> tr("Передача", "Transfers")
+                is Act.LiveA -> tr("Активность", "Live activity")
+                is Act.CallA -> tr("Звонок", "Call")
+                is Act.TorchA -> tr("Фонарик", "Flashlight")
+                is Act.ChargingA, is Act.PayA, is Act.NoticeA -> continue
+            }
+            val active = selected == page.id
+            Box(Modifier.clip(CircleShape)
+                .background(if (active) Tints.Blue.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.12f))
+                .selectable(active, role = Role.Tab) {
+                    if (!active) {
+                        haptic()
+                        Controls.expand(page.id)
+                    }
+                }.heightIn(min = 38.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                Text(title, color = if (active) Color(0xFF99CDFF) else Color.White,
+                    fontSize = 14.sp, fontWeight = FontWeight.Medium.island, maxLines = 1)
+            }
         }
     }
 }

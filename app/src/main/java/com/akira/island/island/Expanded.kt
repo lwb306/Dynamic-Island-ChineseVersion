@@ -921,6 +921,7 @@ private fun IdleExpanded(s: IslandSettings, battery: BatteryInfo) {
     val weatherInMenu = !extras.briefEnabled && extras.weatherEnabled && extras.weatherCity.isNotBlank() && !locked
     val scroll = rememberScrollState()
     Column(Modifier.verticalScroll(scroll, enabled = scroll.maxValue > 0).testTag("expanded-idle-menu")) {
+        if (!locked && !LocalIslandPreview.current) HotspotTabs(Act.Idle.id, Modifier.padding(bottom = 12.dp))
         if (extras.briefEnabled) {
             BriefPanel(s, extras, battery, now, time, date, alarm)
         } else Row(verticalAlignment = Alignment.CenterVertically) {

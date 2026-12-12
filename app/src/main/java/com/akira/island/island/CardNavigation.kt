@@ -1,0 +1,47 @@
+package com.akira.island.island
+
+import com.akira.island.data.SideSwipe
+
+/** Selection affects rendering only. Gestures must keep the original order across swipes. */
+internal fun List<Act>.withSelectedCard(selected: String?): List<Act> {
+    if (selected == null) return this
+    val index = indexOfFirst { it.id == selected }
+    if (index <= 0 || first().blocksSwitching()) return this
+    return toMutableList().apply { add(0, removeAt(index)) }
+}
+
+private fun Act.blocksSwitching() = transient || this is Act.CallA && c.incoming ||
+    this is Act.TimerA && t.ringing
+
+/** The charging details already live on the tools page. Include that page exactly once. */
+internal fun List<Act>.hotspotPages(): List<Act> {
+    val hotspot = firstOrNull { it is Act.HotspotA } ?: return emptyList()
+    return buildList {
+        add(hotspot)
+        add(Act.Idle)
+        addAll(this@hotspotPages.filterIsInstance<Act.MediaA>())
+        addAll(this@hotspotPages.filterNot { it.transient || it is Act.HotspotA || it is Act.MediaA ||
+            it is Act.ChargingA || it == Act.Idle })
+    }.distinctBy { it.id }
+}
+
+internal data class CardDestination(val id: String, val expand: Boolean)
+
+internal fun cardSwipe(
+    current: Act, activities: List<Act>, expanded: Boolean, mode: SideSwipe, forward: Boolean,
+): CardDestination? {
+    if (mode == SideSwipe.OFF || current.blocksSwitching()) return null
+    val pages = when {
+        expanded -> activities.hotspotPages()
+        mode == SideSwipe.ACTIVITIES -> activities.filterNot { it.transient }.distinctBy { it.id }
+        else -> emptyList()
+    }
+    if (pages.size < 2) {
+        // A persistent hotspot replaces the idle capsule even when no other session is active.
+        return if (!expanded && current is Act.HotspotA) CardDestination(Act.Idle.id, true) else null
+    }
+    val index = pages.indexOfFirst { it.id == current.id }
+    if (index < 0) return null
+    val target = pages[Math.floorMod(index + if (forward) 1 else -1, pages.size)]
+    return CardDestination(target.id, expanded || target is Act.AlarmA)
+}
