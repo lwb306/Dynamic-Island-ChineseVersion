@@ -115,7 +115,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.akira.island.core.BatteryInfo
-import com.akira.island.core.ChronoInfo
 import com.akira.island.core.Controls
 import com.akira.island.core.IslandBus
 import com.akira.island.core.Lyrics
@@ -250,9 +249,8 @@ fun IslandOverlay(
         while (true) {
             val now = System.currentTimeMillis()
             chronoNow = now
-            val next = chrono.values.filter { it.countDown && it.pausedMs == null }
-                .map { it.base + ChronoInfo.DONE_MS }.filter { it >= now }.minOrNull() ?: break
-            delay(next - now + 50)
+            val next = chrono.values.mapNotNull { it.untilFinished(now) }.filter { it >= 0 }.minOrNull() ?: break
+            delay(next + 50)
         }
     }
     val chronoActive = remember(chrono, chronoNow) { chrono.values.filterNot { it.finished(chronoNow) } }
@@ -338,7 +336,8 @@ fun IslandOverlay(
         if (s.cardLive) liveActive.maxByOrNull { it.postTime }?.let { persistent += Act.LiveA(it) }
         stopwatch?.let { persistent += Act.StopwatchA(it) }
         chronoActive.filter { if (it.recording) s.cardRecording else s.cardTimer }
-            .maxByOrNull { it.postTime }?.let { persistent += Act.ChronoA(it) }
+            .sortedByDescending { it.postTime }.map { Act.ChronoA(it) }.distinctBy { it.id }
+            .forEach(persistent::add)
         val m = media
         if (s.cardMedia && m != null && !(s.hideWhenPlayerOpen && foreground == m.pkg)) {
             val at = if (s.preferMusic && (m.playing || m.loading)) persistent.indexOfFirst {

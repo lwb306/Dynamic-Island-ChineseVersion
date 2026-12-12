@@ -1,5 +1,6 @@
 package com.akira.island.service
 
+import com.akira.island.core.ChronoInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -66,5 +67,35 @@ class ClockRecognitionTest {
         assertEquals(ClockKind.TIMER, ClockWords.kind("倒數計時"))
         assertNull(ClockScreenParser.remaining("北京时间：12:30"))
         assertNull(ClockScreenParser.remaining("剩余 12:30 开始"))
+    }
+
+    @Test fun recognizesSamsungCountdownDeadlineWithoutStandardChronometer() {
+        assertEquals(60_000L, clockCountdownDeadline(60_000, 1_000, ClockKind.TIMER,
+            ticking = false, explicitCountdown = false, ongoing = true, samsung = true))
+        assertNull(clockCountdownDeadline(60_000, 1_000, null,
+            ticking = false, explicitCountdown = false, ongoing = true, samsung = true))
+        assertNull(clockCountdownDeadline(500, 1_000, ClockKind.TIMER,
+            ticking = true, explicitCountdown = true, ongoing = true, samsung = true))
+        assertNull(clockCountdownDeadline(60_000, 1_000, ClockKind.STOPWATCH,
+            ticking = true, explicitCountdown = false, ongoing = true, samsung = true))
+    }
+
+    @Test fun combinesSamsungClockDigits() {
+        assertEquals("00:04:59", ClockScreenParser.groupedDisplay(listOf("００", ":", "０４", ":", "５９"), ClockKind.TIMER))
+        assertEquals("00:04:59", ClockScreenParser.groupedDisplay(listOf("00", "4", "59"), ClockKind.TIMER))
+        assertEquals("00:14.27", ClockScreenParser.groupedDisplay(listOf("00:14", "27"), ClockKind.STOPWATCH))
+        assertNull(ClockScreenParser.groupedDisplay(listOf("00", "04", "59"), null))
+        assertNull(ClockScreenParser.groupedDisplay(listOf("00:14", "分段 27"), ClockKind.STOPWATCH))
+    }
+
+    @Test fun correctsSubsecondStopwatchDriftAndIgnoresWallClockChanges() {
+        assertEquals(8_800L, clockScreenBase(9_000L, 8_800L, preciseStopwatch = true))
+        assertEquals(9_000L, clockScreenBase(9_000L, 8_982L, preciseStopwatch = true))
+        assertEquals(9_000L, clockScreenBase(9_000L, 8_800L, preciseStopwatch = false))
+        val stopwatch = ChronoInfo("watch", "clock", "秒表", null, 99_000, false, 100_000, elapsedBase = 8_800)
+        assertEquals(2_240L, stopwatch.elapsed(nowWall = 180_000, nowElapsed = 11_040))
+        assertEquals(2_240L, stopwatch.copy(pausedMs = 2_240L).elapsed(nowWall = 190_000, nowElapsed = 21_040))
+        assertEquals(4_000L, stopwatch.copy(countDown = true, elapsedBase = 12_040)
+            .untilFinished(nowWall = 180_000, nowElapsed = 11_040))
     }
 }

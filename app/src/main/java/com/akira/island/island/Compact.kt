@@ -274,7 +274,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
         }
 
         is Act.ChronoA -> {
-            val now = rememberWallNow(1_000, active = act.c.pausedMs == null)
+            val now = rememberWallNow(if (act.c.recording) 1_000 else 250, active = act.c.pausedMs == null)
             // Запись экрана — красная, как на iPhone; таймеры и секундомеры Часов — оранжевые
             val recording = act.c.isRecording
             val tint = if (recording) Tints.Red else Tints.Orange
@@ -288,7 +288,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                         else -> AppIcon(act.c.icon, h * 0.56f, Ios.timer, tint)
                     }
                 },
-                right = { TimeText(formatDuration(act.c.elapsed(now)), tint, 18, FontWeight.Bold.island) },
+                right = { TimeText(formatDuration(act.c.elapsed(now) + if (act.c.countDown) 999 else 0), tint, 18, FontWeight.Bold.island) },
             )
         }
 

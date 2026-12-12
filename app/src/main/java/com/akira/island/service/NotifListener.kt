@@ -245,29 +245,37 @@ object NotificationParser {
         val clockTexts = listOf(title, expandedTitle) + recordingTexts
         val clockKind = if (clock) ClockWords.kind(title) ?: ClockWords.kind(n.channelId)
             ?: clockTexts.firstNotNullOfOrNull(ClockWords::kind) else null
-        val clockCandidate = clock && n.category != Notification.CATEGORY_ALARM && call == null && !isMedia && !recorder
+        val clockCandidate = clock && !ringing && call == null && !isMedia && !recorder
         val explicitCountdown = ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false)
-        val standardCountdown = explicitCountdown ||
-            clockKind == ClockKind.TIMER && !ex.containsKey(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
-        val standardClock = if (clockCandidate && standardCountdown) {
-            (ticking || explicitCountdown) && n.`when` > System.currentTimeMillis()
-        } else ticking
+        val wall = System.currentTimeMillis()
+        val elapsed = SystemClock.elapsedRealtime()
         val foreground = n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0
-        var clockReading = if (clockCandidate && !standardClock) {
+        val deadline = if (clockCandidate) {
+            clockCountdownDeadline(n.`when`, wall, clockKind, ticking, explicitCountdown, ongoing || foreground,
+                sbn.packageName == ClockApps.SAMSUNG)
+        } else null
+        val standardClock = if (!clock) ticking else clockCandidate && (deadline != null ||
+            ticking && !explicitCountdown && clockKind != ClockKind.TIMER && n.`when` <= wall)
+        var clockReading = if (clockCandidate && (n.category != Notification.CATEGORY_ALARM ||
+                clockKind != null || explicitCountdown)) {
             readClockNotification(clockTexts, buttons.keys, clockKind, ongoing || foreground)
         } else null
+        if (standardClock && clockReading?.paused != true) clockReading = null
         var clockReadingKind = clockKind
+        var customElapsedBase: Long? = null
         if (clockCandidate && !standardClock && clockReading == null) {
             for (views in customNotificationViews(context, n)) {
                 val layoutTexts = clockTexts + views.mapNotNull(::notificationViewText)
                 val layoutKind = clockKind ?: layoutTexts.firstNotNullOfOrNull(ClockWords::kind)
-                val elapsed = SystemClock.elapsedRealtime()
-                val remaining = views.filterIsInstance<Chronometer>().firstNotNullOfOrNull {
-                    (it.base - elapsed).takeIf { millis -> it.isCountDown && millis > 0 }
+                val timer = views.filterIsInstance<Chronometer>().firstOrNull {
+                    if (it.isCountDown) it.base > elapsed else layoutKind == ClockKind.STOPWATCH && it.base in 1..elapsed
                 }
-                clockReading = readClockNotification(layoutTexts, buttons.keys, layoutKind, ongoing || foreground, remaining)
+                val millis = timer?.let { if (it.isCountDown) it.base - elapsed else elapsed - it.base }
+                if (n.category == Notification.CATEGORY_ALARM && layoutKind == null && timer == null) continue
+                clockReading = readClockNotification(layoutTexts, buttons.keys, layoutKind, ongoing || foreground, millis)
                 if (clockReading != null) {
-                    clockReadingKind = if (remaining != null) ClockKind.TIMER else layoutKind
+                    clockReadingKind = if (timer?.isCountDown == true) ClockKind.TIMER else layoutKind
+                    customElapsedBase = timer?.base
                     break
                 }
             }
@@ -277,6 +285,7 @@ object NotificationParser {
         val down = when {
             recorder -> false
             clockReading != null -> clockReadingKind != ClockKind.STOPWATCH
+            deadline != null -> true
             clock && clockKind == ClockKind.STOPWATCH -> false
             clock && clockKind == ClockKind.TIMER && !ex.containsKey(Notification.EXTRA_CHRONOMETER_COUNT_DOWN) -> true
             else -> explicitCountdown
@@ -286,18 +295,22 @@ object NotificationParser {
             (recorder || !isMedia && (standardClock || pausedMs != null || runningMs != null)) &&
             !ClockControl.wasDismissed(sbn.key, pausedMs)
         if (clock && chrono && !recorder) ClockControl.reader?.onNotificationChrono(sbn.packageName, down)
-        if (pausedMs != null && chrono) ClockControl.dropPausedLater(sbn.key)
+        if (pausedMs != null && chrono) ClockControl.dropPausedLater(sbn.key, pausedMs)
         IslandBus.chrono.value = IslandBus.chrono.value.toMutableMap().apply {
             if (chrono) {
                 val stop = if (recorder) recordingStop ?: n.contentIntent.takeIf { recording.stopOnTap } else n.actions?.firstOrNull { a ->
                     val t = a.title?.toString()?.lowercase().orEmpty()
                     isStopRecordingAction(t)
                 }?.actionIntent
-                val now = System.currentTimeMillis()
+                val now = wall
                 // Отсчёт: системный — от Notification.when; из текста — от прочитанного времени; у записи без
                 // отсчёта — от времени в тексте или с момента, как появилось уведомление
                 val base = when {
-                    runningMs != null -> if (down) now + runningMs else now - runningMs
+                    customElapsedBase != null -> now + customElapsedBase - elapsed
+                    runningMs != null -> {
+                        val observedAt = sbn.postTime.takeIf { it in 1..now } ?: now
+                        if (down) observedAt + runningMs else observedAt - runningMs
+                    }
                     recorder -> n.`when`.takeIf { ticking && it in 1..now }
                         ?: recordingElapsed?.let { now - it }
                         ?: IslandBus.chrono.value[sbn.key]?.takeIf { it.recordingKind == recording.kind }?.let { previous ->
@@ -311,7 +324,8 @@ object NotificationParser {
                         ?: IslandBus.chrono.value[sbn.key]?.elapsed(now) ?: (now - base).coerceAtLeast(0) else pausedMs,
                     pause = if (recorder) recordingPause else buttons[ClockAction.PAUSE],
                     resume = if (recorder) recordingResume else buttons[ClockAction.START],
-                    reset = buttons[ClockAction.RESET], recordingKind = recording.kind.takeIf { recorder }, open = n.contentIntent))
+                    reset = buttons[ClockAction.RESET], recordingKind = recording.kind.takeIf { recorder }, open = n.contentIntent,
+                    elapsedBase = if (clock && !recorder) customElapsedBase ?: (elapsed + base - now) else null))
             } else {
                 remove(sbn.key)
             }

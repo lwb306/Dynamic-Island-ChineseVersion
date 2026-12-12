@@ -773,7 +773,7 @@ private fun ChronoExpanded(c: ChronoInfo, s: IslandSettings) {
 private fun ClockChrono(c: ChronoInfo) {
     val context = LocalContext.current
     val paused = c.pausedMs != null
-    val now = rememberWallNow(if (c.countDown) 250 else 100, active = !paused)
+    val now = rememberWallNow(if (c.countDown) 250 else 32, active = !paused)
     val value = c.elapsed(now)
     val color = if (c.countDown && !paused && value <= 10_000) Tints.Red else Tints.Orange
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -793,7 +793,8 @@ private fun ClockChrono(c: ChronoInfo) {
                 Text(if (paused) tr("Пауза", "Paused") else if (c.countDown) tr("Таймер", "Timer") else tr("Секундомер", "Stopwatch"),
                     color = color, fontSize = 14.sp, maxLines = 1)
             }
-            val text = if (c.countDown) formatDuration(value + 999) else formatDuration(value) + ",%d".format((value % 1000) / 100)
+            val text = if (c.countDown) formatDuration(value + 999) else
+                formatDuration(value) + "." + ((value % 1000) / 10).toString().padStart(2, '0')
             Text(text, color = color, fontSize = 40.sp, style = Digits.copy(fontWeight = FontWeight.Normal.island), maxLines = 1, softWrap = false)
         }
     }

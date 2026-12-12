@@ -114,15 +114,26 @@ data class ChronoInfo(
     val recordingKind: RecordingKind? = null,
     /** Original notification destination; recording controls never replace missing actions with guessed intents. */
     val open: PendingIntent? = null,
+    val elapsedBase: Long? = null,
 ) {
-    fun elapsed(nowWall: Long): Long = pausedMs ?: if (countDown) (base - nowWall).coerceAtLeast(0) else nowWall - base
+    private fun sinceBase(nowWall: Long, nowElapsed: Long?): Long =
+        elapsedBase?.let { (nowElapsed ?: android.os.SystemClock.elapsedRealtime()) - it } ?: (nowWall - base)
+
+    fun elapsed(nowWall: Long, nowElapsed: Long? = null): Long =
+        pausedMs ?: (sinceBase(nowWall, nowElapsed) * if (countDown) -1 else 1).coerceAtLeast(0)
+
+    fun untilFinished(nowWall: Long, nowElapsed: Long? = null): Long? =
+        if (countDown && pausedMs == null) DONE_MS - sinceBase(nowWall, nowElapsed) else null
 
     /**
      * Показывать уже нечего: обратный отсчёт дошёл до нуля больше 3 секунд назад, а приложение так и не убрало
      * уведомление (иначе в острове навсегда «00:00»), или отсчёт «с начала» начинается в будущем.
      */
-    fun finished(nowWall: Long): Boolean = pausedMs == null &&
-        (countDown && nowWall > base + DONE_MS || !countDown && base > nowWall + 60_000)
+    fun finished(nowWall: Long): Boolean {
+        if (pausedMs != null) return false
+        val elapsed = sinceBase(nowWall, null)
+        return if (countDown) elapsed > DONE_MS else elapsed < -60_000
+    }
 
     companion object {
         /** Сколько закончившийся обратный отсчёт ещё виден в острове */
