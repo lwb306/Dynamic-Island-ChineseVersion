@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [Русский](README.ru.md) · [中文版 Releases](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.4.10** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.4.11** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -60,7 +60,13 @@
 
 应用也会识别符合条件的中文导航、打车和配送通知，并能解析中文的来电按钮、支付金额与结果、录音和录屏状态、热点连接设备数、传输速率和剩余时间。相关功能仍依赖通知访问权限及来源应用实际提供的信息。
 
-要显示手机热点，请在 **功能 → 系统事件** 开启 **热点**。Android 16 及以上优先读取系统当前的 Wi-Fi 共享状态，保留原有广播和通知识别。设备数只取自系统热点通知。若系统未提供数量，灵动岛不会将其当作零台。
+在 **功能 → 系统事件** 开启 **热点**，点开灵动岛即可查看详情。Android 16 及以上使用系统报告的 Wi-Fi 共享接口，在系统支持时显示以下数据。
+
+- **热点累计流量** 包括所有连接设备的下载和上传。统计从系统为该接口开始计数时算起，重新开启热点时不一定清零，可能与运营商计费流量不同。
+- **实时网速** 按连接设备的方向显示。展开约一秒后显示第一组下载和上传速度，之后每秒刷新。收起卡片或熄屏后停止采样。无法读取时显示「—」，不会用全机流量代替。
+- **连接设备数** 来自系统热点通知或三星设备连接变化广播。如果开启灵动岛前设备已经连接，部分系统要等下次连接变化才会提供数量。在三星手机上点 **热点设置** 可直接查看移动热点详情，其他机型会尝试打开网络共享或网络设置。
+
+三星用户如需补读已有连接总数，可启动 Shizuku 13 及以上版本（ADB 模式），在 **功能 → 系统事件** 打开 **热点设备数 · Shizuku** 并确认授权。该开关默认关闭。Shizuku 授权范围较广，本功能在手机本地过滤三星 Wi-Fi 服务的诊断输出，仅向灵动岛返回设备总数，不保存设备标识或密码。关闭该开关即可停止补读，也可以在 Shizuku 中撤销应用授权。手机重启后可能需要重新启动 Shizuku。查看流量和网速无需授权。
 
 ## 更新与源码构建
 
@@ -72,7 +78,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.10`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.4.11`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 

@@ -4,6 +4,53 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class HotspotTest {
+    @Test fun samsungSummaryAcceptsOnlyOneValidCount() {
+        assertEquals(1, parseSamsungCount("NumOfClientsConnected:1"))
+        assertEquals(0, parseSamsungCount("numofclientsconnected: 0"))
+        for (bad in listOf(null, "", "NumOfClientsConnected:-1", "NumOfClientsConnected:1000",
+            "NumOfClientsConnected:1 extra", "Clients:1")) assertNull(parseSamsungCount(bad))
+    }
+
+    @Test fun queriedCountYieldsToChangesAndClearsOnStop() {
+        val tracker = HotspotTracker()
+        tracker.tethering(true, 1)
+        assertEquals(1, tracker.queried(1).clients)
+        assertEquals(2, tracker.stations(2).clients)
+        assertEquals(0, tracker.queried(0).clients)
+        assertEquals(2, tracker.queried(null).clients)
+        tracker.queried(1)
+        tracker.tethering(false, 2)
+        assertNull(tracker.queried(3).clients)
+        assertNull(tracker.tethering(true, 3).clients)
+    }
+
+    @Test fun directStationCountTracksChangesEvenWithoutSystemNotifications() {
+        val tracker = HotspotTracker()
+        assertEquals(HotspotStatus(), tracker.stations(2))
+        assertEquals(HotspotStatus(true), tracker.tethering(true, 20))
+        for (count in listOf(1, 2, 1, 0)) {
+            assertEquals(HotspotStatus(true, count), tracker.stations(count))
+            assertEquals(HotspotStatus(true, count), tracker.replace(emptyList()))
+        }
+        assertEquals(HotspotStatus(false), tracker.tethering(false, 30))
+        assertEquals(HotspotStatus(false), tracker.stations(1))
+        assertEquals(HotspotStatus(true), tracker.tethering(true, 40))
+        tracker.stations(3)
+        assertEquals(HotspotStatus(), tracker.broadcastUnavailable())
+        assertEquals(HotspotStatus(true), tracker.tethering(true, 50))
+    }
+
+    @Test fun directZeroOverridesOldNotificationAndUnavailableIsNeverZero() {
+        val tracker = HotspotTracker()
+        tracker.broadcast(true, 1)
+        tracker.notification(snapshot("system", 1))
+        assertEquals(0, tracker.stations(0).clients)
+        assertEquals(1, tracker.stations(null).clients)
+        tracker.remove("system")
+        assertNull(tracker.stations(-1).clients)
+        assertNull(tracker.stations(1000).clients)
+    }
+
     private fun parse(vararg text: String, ongoing: Boolean = true, trusted: Boolean = true) =
         HotspotNotificationParser.parse(trusted, ongoing, text.toList())
     private fun snapshot(key: String, count: Int?, at: Long = 10) = HotspotSnapshot(key, HotspotEvidence(true, count), at)

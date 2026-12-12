@@ -50,6 +50,9 @@
         android:required="false" />
 
     <queries>
+        <intent>
+            <action android:name="android.settings.WIFI_AP_SETTINGS" />
+        </intent>
         <!-- Hotspot notifications may come from modules without a launcher activity. -->
         <package android:name="com.android.networkstack.tethering" />
         <package android:name="com.google.android.networkstack.tethering" />

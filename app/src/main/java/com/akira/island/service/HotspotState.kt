@@ -8,6 +8,10 @@ data class HotspotStatus(val enabled: Boolean? = null, val clients: Int? = null)
 internal data class HotspotEvidence(val enabled: Boolean, val clients: Int? = null)
 internal data class HotspotSnapshot(val key: String, val evidence: HotspotEvidence, val postedAt: Long)
 
+private val samsungCount = Regex("NumOfClientsConnected[: ]+([0-9]{1,3})", RegexOption.IGNORE_CASE)
+internal fun parseSamsungCount(line: String?): Int? =
+    line?.let { samsungCount.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }
+
 internal object HotspotBroadcast {
     const val ACTION = "android.net.wifi.WIFI_AP_STATE_CHANGED"
     const val STATE = "wifi_state"
@@ -30,6 +34,8 @@ internal object HotspotBroadcast {
 /** Event-driven reconciliation; removing an Android notification does not prove hotspot Off. */
 internal class HotspotTracker {
     private var tetheredWifi: Boolean? = null
+    private var stationCount: Int? = null
+    private var queriedCount: Int? = null
     private var broadcast: Boolean? = null
     private var broadcastAt = Long.MIN_VALUE
     private var lastOffAt = Long.MIN_VALUE
@@ -44,6 +50,8 @@ internal class HotspotTracker {
 
     fun broadcast(enabled: Boolean, at: Long): HotspotStatus {
         if (!enabled) {
+            queriedCount = null
+            stationCount = null
             lastOffAt = at
             notifications.clear()
         }
@@ -53,6 +61,8 @@ internal class HotspotTracker {
     }
 
     fun broadcastUnavailable(): HotspotStatus {
+        queriedCount = null
+        stationCount = null
         tetheredWifi = null
         broadcast = null
         return status()
@@ -82,13 +92,27 @@ internal class HotspotTracker {
         return status()
     }
 
+    fun stations(count: Int?): HotspotStatus {
+        queriedCount = null
+        stationCount = count?.takeIf { it in 0..999 && status().enabled == true }
+        return status()
+    }
+
+    fun queried(count: Int?): HotspotStatus {
+        queriedCount = count?.takeIf { it in 0..999 && status().enabled == true }
+        return status()
+    }
+
     fun status(): HotspotStatus {
         val newestAt = notifications.values.maxOfOrNull { it.postedAt }
         val latest = notifications.values.lastOrNull { it.postedAt == newestAt }
         val enabled = tetheredWifi ?: if (latest != null && (broadcast == null || latest.postedAt > broadcastAt))
             latest.evidence.enabled else broadcast
-        // Only an active, current notification can supply a count; no network traffic inference.
-        val clients = latest?.takeIf { enabled == true && it.evidence.enabled }?.evidence?.clients
+        if (enabled != true) {
+            stationCount = null
+            queriedCount = null
+        }
+        val clients = queriedCount ?: stationCount ?: latest?.takeIf { enabled == true && it.evidence.enabled }?.evidence?.clients
         return HotspotStatus(enabled, clients)
     }
 }

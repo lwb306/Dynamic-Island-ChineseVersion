@@ -65,6 +65,8 @@ class SystemEvents(private val context: Context) {
     private var debugState: Pair<Boolean?, Boolean?>? = null
     private var connectionJob: kotlinx.coroutines.Job? = null
     private var stopTetheringObserver: (() -> Unit)? = null
+    private var stationReceiver: BroadcastReceiver? = null
+    private var countJob: kotlinx.coroutines.Job? = null
     private val s get() = SettingsRepo.current
     private val chargeCue = Runnable {
         if (active && s.evCharging && IslandBus.screenOn.value && !IslandBus.expanded.value) {
@@ -160,10 +162,27 @@ class SystemEvents(private val context: Context) {
         headsetNoticeJob = IslandBus.scope.launch { IslandBus.notice.collect { updateVisibleHeadsetBattery() } }
         SystemEventObservation.state.value = SystemEventReadings(observing = true)
         HotspotMonitor.broadcastStarted()
+        if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+            countJob = SamsungHotspot.observe(context)
+            val stations = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (active && intent.action == SAMSUNG_STATIONS && intent.hasExtra("STA_COUNT")) {
+                        HotspotMonitor.onStations(intent.getIntExtra("STA_COUNT", -1))
+                    }
+                }
+            }
+            // The count must come from the system Wi-Fi service, not arbitrary apps.
+            runCatching {
+                ContextCompat.registerReceiver(context, stations, IntentFilter(SAMSUNG_STATIONS),
+                    "android.permission.NETWORK_SETTINGS", main, ContextCompat.RECEIVER_EXPORTED)
+            }.onSuccess { stationReceiver = stations }
+        }
         if (Build.VERSION.SDK_INT >= 36) {
             stopTetheringObserver = runCatching {
-                WifiTethering.observe(context) { enabled ->
+                WifiTethering.observe(context) { interfaces ->
                     if (active) {
+                        val enabled = interfaces.isNotEmpty()
+                        HotspotTraffic.interfaces.value = interfaces
                         val old = HotspotMonitor.state.value.enabled
                         HotspotMonitor.onTethering(enabled)
                         if (old == true && !enabled) notice(s.evHotspot, ConnectionEvent.HOTSPOT.notice(false))
@@ -254,8 +273,13 @@ class SystemEvents(private val context: Context) {
         active = false
         main.removeCallbacks(chargeCue)
         IslandBus.chargingPulse.value = null
+        stationReceiver?.let { runCatching { context.unregisterReceiver(it) } }
+        stationReceiver = null
+        countJob?.cancel()
+        countJob = null
         runCatching { stopTetheringObserver?.invoke() }
         stopTetheringObserver = null
+        HotspotTraffic.interfaces.value = emptySet()
         HotspotMonitor.broadcastStopped()
         SystemEventObservation.state.value = SystemEventObservation.state.value.copy(observing = false)
         connectionJob?.cancel(); connectionJob = null
@@ -508,5 +532,6 @@ class SystemEvents(private val context: Context) {
         const val EXTRA_BT_BATTERY = "android.bluetooth.device.extra.BATTERY_LEVEL"
         const val USB_STATE = "android.hardware.usb.action.USB_STATE"
         const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
+        const val SAMSUNG_STATIONS = "com.samsung.android.net.wifi.WIFI_AP_STA_STATE_CHANGED"
     }
 }

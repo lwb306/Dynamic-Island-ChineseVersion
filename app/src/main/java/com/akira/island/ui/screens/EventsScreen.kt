@@ -41,6 +41,10 @@ import com.akira.island.R
 import com.akira.island.core.AlarmInfo
 import com.akira.island.core.Notice
 import com.akira.island.core.PayReady
+import com.akira.island.core.tr
+import com.akira.island.face.FaceAvailability
+import com.akira.island.face.FaceUnlockState
+import rikka.shizuku.Shizuku
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
@@ -150,6 +154,30 @@ fun EventsScreen(onBack: () -> Unit) {
                 s.evVpn, color = Tile.Connection) { on -> set { copy(evVpn = on) } }
             GroupToggle(Pos.Last, Icons.Rounded.WifiTethering, strings.getString(R.string.events_hotspot), strings.getString(R.string.events_hotspot_hint),
                 s.evHotspot, color = Tile.Connection) { on -> set { copy(evHotspot = on) } }
+        }
+        if (s.evHotspot && android.os.Build.MANUFACTURER.equals("samsung", true)) {
+            val revision by FaceUnlockState.revision.collectAsState()
+            val access = remember(revision, s.samsungHotspotCount) { FaceUnlockState.access() }
+            fun requestCountPermission() {
+                runCatching { Shizuku.requestPermission(7462) }
+                FaceUnlockState.refresh()
+            }
+            Group {
+                GroupToggle(Pos.Single, Icons.Rounded.WifiTethering,
+                    tr("Устройства точки доступа · Shizuku", "Hotspot device count · Shizuku"),
+                    tr("Только число устройств на Samsung. Доступ Shizuku шире.", "Read only the Samsung hotspot count. Shizuku grants broader access."),
+                    s.samsungHotspotCount, color = Tile.Connection) { on ->
+                    set { copy(samsungHotspotCount = on) }
+                    if (on && FaceUnlockState.access() == FaceAvailability.PERMISSION_NEEDED) requestCountPermission()
+                }
+            }
+            if (s.samsungHotspotCount) when (access) {
+                FaceAvailability.PERMISSION_NEEDED -> TextButton(onClick = { requestCountPermission() }) {
+                    Text(tr("Запросить доступ Shizuku", "Request Shizuku access"))
+                }
+                FaceAvailability.CONNECTING -> Unit
+                else -> SettingsHint(tr("Нужен Shizuku 13+ в режиме ADB, без root", "Requires Shizuku 13+ with the ADB backend"))
+            }
         }
         HeadsetBatteryExamples(selectExample)
         if (!readings.observing) SettingsHint(strings.getString(R.string.events_inactive))
