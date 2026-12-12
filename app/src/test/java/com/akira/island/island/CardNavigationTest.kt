@@ -14,15 +14,15 @@ class CardNavigationTest {
     private val music = Act.MediaA(MediaInfo("key", "player", "", "", null, null, Color.White,
         1000, 0, 0, 1f, true, true))
 
-    @Test fun allTabPairsMoveTowardTheTappedLabel() {
+    @Test fun allTabPairsEnterFromTheSideOfTheTappedLabel() {
         val pages = listOf(timer, Act.Galaxy, hotspot).hotspotPages()
         val motion = TabMotion()
         assertEquals(listOf(hotspot, Act.Idle, Act.Galaxy), pages.filter { it.isTabPage })
         for (from in 0..2) for (to in 0..2) {
             motion.tap(pages, pages[from].id, pages[to].id, rtl = false)
-            assertEquals(to.compareTo(from), motion.direction(pages[to].id))
-            motion.tap(pages, pages[from].id, pages[to].id, rtl = true)
             assertEquals(from.compareTo(to), motion.direction(pages[to].id))
+            motion.tap(pages, pages[from].id, pages[to].id, rtl = true)
+            assertEquals(to.compareTo(from), motion.direction(pages[to].id))
         }
     }
 
@@ -43,11 +43,11 @@ class CardNavigationTest {
         val pages = listOf(hotspot, Act.Galaxy).hotspotPages()
         motion.swipe("idle", left = true)
         assertEquals(-1, motion.direction("idle"))
-        motion.tap(pages, "idle", "galaxy", rtl = false)
-        assertEquals(1, motion.direction("galaxy"))
+        motion.tap(pages, "idle", "hotspot", rtl = false)
+        assertEquals(1, motion.direction("hotspot"))
         assertEquals(0, motion.direction("idle"))
-        motion.tap(pages, "galaxy", "hotspot", rtl = false)
-        assertEquals(-1, motion.direction("hotspot"))
+        motion.tap(pages, "hotspot", "galaxy", rtl = false)
+        assertEquals(-1, motion.direction("galaxy"))
         motion.tap(pages, "missing", "hotspot", rtl = false)
         assertEquals(0, motion.direction("hotspot"))
     }
@@ -55,14 +55,31 @@ class CardNavigationTest {
     @Test fun leftwardTravelStartsIncomingPageOnRightAndClearsOutgoingPageOnLeft() {
         val motion = TabMotion()
         val pages = listOf(hotspot, Act.Galaxy).hotspotPages()
-        motion.tap(pages, "galaxy", "hotspot", rtl = false)
-        val exit = tabTravel(1200, motion.direction("hotspot"))
+        motion.tap(pages, "hotspot", "idle", rtl = false)
+        val exit = tabTravel(1200, motion.direction("idle"))
         assertTrue(exit < -1200)
         motion.swipe("idle", left = true)
         assertEquals(exit, tabTravel(1200, motion.direction("idle")))
         motion.swipe("hotspot", left = false)
         assertEquals(-exit, tabTravel(1200, motion.direction("hotspot")))
         assertEquals(0, tabTravel(1200, motion.direction("galaxy")))
+    }
+
+    @Test fun tappingAdjacentTabsMatchesSwipingToTheSamePage() {
+        for (cards in listOf(listOf(hotspot, Act.Galaxy), listOf(Act.Galaxy), listOf(hotspot))) {
+            for ((left, right) in cards.hotspotPages().zipWithNext()) {
+                val motion = TabMotion()
+                for ((from, to) in listOf(left to right, right to left)) {
+                    val swipeLeft = from == left
+                    val next = cardSwipe(from, cards, true, SideSwipe.ACTIVITIES, swipeLeft)!!
+                    assertEquals(to.id, next.id)
+                    motion.swipe(next.id, left = swipeLeft)
+                    val swipeTravel = motion.direction(to.id)
+                    motion.tap(cards.hotspotPages(), from.id, to.id, rtl = false)
+                    assertEquals(swipeTravel, motion.direction(to.id))
+                }
+            }
+        }
     }
 
     @Test fun hotspotAloneHasAPathToToolsAndBack() {

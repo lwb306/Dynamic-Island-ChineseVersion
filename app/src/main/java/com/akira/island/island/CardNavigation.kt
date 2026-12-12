@@ -44,7 +44,12 @@ internal class TabMotion {
         val start = pages.indexOfFirst { it.id == from }
         val end = pages.indexOfFirst { it.id == to }
         target = to
-        travel = if (start < 0 || end < 0) 0 else end.compareTo(start) * if (rtl) -1 else 1
+        // The new page enters from the side of its tab, so the content travels the opposite way.
+        travel = when {
+            start < 0 || end < 0 -> 0
+            rtl -> end.compareTo(start)
+            else -> start.compareTo(end)
+        }
     }
 
     fun swipe(to: String, left: Boolean) {
