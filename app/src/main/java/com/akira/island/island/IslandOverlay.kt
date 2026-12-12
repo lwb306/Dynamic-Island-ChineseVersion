@@ -316,7 +316,7 @@ fun IslandOverlay(
     LaunchedEffect(expanded) {
         if (expanded) IslandBus.chargingPulse.value = null
     }
-    val acts = buildList {
+    val available = buildList<Act> {
         // Входящий звонок важнее всего, как на iPhone
         if (call != null && call.incoming && !callHidden) add(Act.CallA(call))
         notice?.let { n ->
@@ -366,6 +366,8 @@ fun IslandOverlay(
         if (i > 0 && !ringing) persistent.add(0, persistent.removeAt(i))
         addAll(persistent)
     }
+    val acts = available.visibleActivities(s.mediaExpandedOnly, expanded)
+    val hiddenPlayer = s.mediaExpandedOnly && !expanded && available.any { it is Act.MediaA }
 
     // Пока двигают ползунок «Ширина с активностью», на острове пример: стрелка и метры
     val previewUntil by IslandBus.widthPreviewUntil.collectAsState()
@@ -426,7 +428,7 @@ fun IslandOverlay(
     }
 
     val keyguard by IslandBus.keyguard.collectAsState()
-    val autoHideEligible = shouldTimeOutIdle(s, primary is Act.Idle && secondary == null, showExpanded, calibrating, screenOn, keyguard, shadeOpen)
+    val autoHideEligible = shouldTimeOutIdle(s, primary is Act.Idle && !hiddenPlayer && secondary == null, showExpanded, calibrating, screenOn, keyguard, shadeOpen)
     var idleTimedOut by remember { mutableStateOf(false) }
     var idleWakeRevision by remember { mutableLongStateOf(0L) }
     LaunchedEffect(autoHideEligible, s.idleHideSec, idleWakeRevision) {
@@ -444,7 +446,7 @@ fun IslandOverlay(
     }
     val timedHidden = autoHideEligible && idleTimedOut
     // Explicitly hiding the empty capsule retains its previous non-interactive behavior.
-    val hidden = timedHidden || s.hideIdle && primary is Act.Idle && secondary == null && !showExpanded && !calibrating && !(s.evLock && keyguard)
+    val hidden = timedHidden || s.hideIdle && !hiddenPlayer && primary is Act.Idle && secondary == null && !showExpanded && !calibrating && !(s.evLock && keyguard)
     val idleRateVisible = s.idleNetworkRate && !hidden && !showExpanded && !keyguard && !calibrating &&
         !(s.collapseOnShade && shadeOpen) && primary is Act.Idle
     if (onIdleNetworkVisible != null) {
@@ -494,7 +496,8 @@ fun IslandOverlay(
             enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.3f, transformOrigin = top) + fadeIn(tween(120)),
             exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.3f, transformOrigin = top) + fadeOut(tween(160)),
         ) {
-            CompositionLocalProvider(LocalActivities provides acts.filterNot { it.transient }) {
+            CompositionLocalProvider(LocalActivities provides acts.filterNot { it.transient },
+                LocalHiddenPlayer provides hiddenPlayer) {
                 val bubble = lastSecondary[0]?.withoutChargingWave(showExpanded)
                 IslandRow(slot, s, primary, showExpanded, lyrics, battery, bubbleVisible, bubble, calibrating,
                     onBody, onBubble, onBackdropShape, onBackdropSampler, rotation)
@@ -687,6 +690,7 @@ internal fun IslandBody(
     val context = LocalContext.current
     val haptic = rememberHaptic()
     val activities by rememberUpdatedState(LocalActivities.current)
+    val hiddenPlayer by rememberUpdatedState(LocalHiddenPlayer.current)
     val scope = rememberCoroutineScope()
     val conf = LocalConfiguration.current
     // Раскрытый остров iPhone — 371 pt при ширине экрана 393 pt, то есть по 11 с каждой стороны;
@@ -909,7 +913,11 @@ internal fun IslandBody(
                 }
                 detectTapGestures(
                     onPress = { haptic() },
-                    onTap = { onTap(context, current, isExpanded, settings) },
+                    onTap = {
+                        val target = musicGestureTarget(current, hiddenPlayer, swipeDown = false)
+                        if (!isExpanded && target != null && settings.tapAction == TapAction.EXPAND) Controls.expand(target)
+                        else onTap(context, current, isExpanded, settings)
+                    },
                     onDoubleTap = onDouble,
                     onLongPress = onLong,
                 )
@@ -930,9 +938,9 @@ internal fun IslandBody(
                         val act = current
                         when {
                             !isExpanded && vertical && dy > threshold && settings.swipeExpand && !act.transient &&
-                                (act !is Act.Idle || settings.idleExpand) -> {
+                                (act !is Act.Idle || settings.idleExpand || hiddenPlayer) -> {
                                 haptic()
-                                Controls.expand(act.expansionTarget)
+                                Controls.expand(musicGestureTarget(act, hiddenPlayer, swipeDown = true) ?: act.expansionTarget)
                             }
                             isExpanded && collapseSwipe(dx, dy, threshold,
                                 if (settings.expandStyle == ExpandStyle.SOFT) rotation else 0) -> {
@@ -1423,6 +1431,7 @@ fun expandedWidth(screen: Dp, s: IslandSettings): Dp {
 
 
 private val LocalActivities = staticCompositionLocalOf<List<Act>> { emptyList() }
+private val LocalHiddenPlayer = staticCompositionLocalOf { false }
 
 /** Stable aggregate: notification update times must not switch between downloads every second. */
 internal fun groupedProgress(items: List<com.akira.island.core.ProgressInfo>): com.akira.island.core.ProgressInfo? {

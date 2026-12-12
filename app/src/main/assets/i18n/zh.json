@@ -443,6 +443,8 @@
   "Horizontal swipe": "横向滑动",
   "Horizontal swipes select a card instead of changing tracks": "横向滑动用于切换卡片",
   "Hotspot": "热点",
+  "Show music only when expanded": "仅展开时显示音乐",
+  "Avoid duplicate status bar players. Swipe down on the island for music controls.": "避免与系统状态栏的播放器重复。下拉灵动岛可控制音乐，轻点其他卡片仍可查看详情。",
   "Hotspot device count · Shizuku": "热点设备数 · Shizuku",
   "Read only the Samsung hotspot count. Shizuku grants broader access.": "仅补读三星热点连接总数。Shizuku 授权范围较广，请按需开启。",
   "Request Shizuku access": "请求 Shizuku 授权",
