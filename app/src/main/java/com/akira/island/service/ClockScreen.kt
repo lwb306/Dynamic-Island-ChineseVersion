@@ -74,11 +74,12 @@ object ClockWords {
         ClockAction.PAUSE to setOf("暂停", "暫停", "停止", "暂停计时", "暫停計時", "停止计时", "停止計時"),
         ClockAction.RESET to setOf("重置", "复位", "復位", "清零", "复零", "復零", "取消", "删除", "刪除", "重新计时", "重新計時"),
     )
-    private val timerName = Regex("таймер|(?<![a-z])(?:timer|count[ _-]?down)(?![a-z])|倒计时|倒計時|计时器|計時器")
+    private val timerName = Regex("таймер|(?<![a-z])(?:timer|count[ _-]?down)(?![a-z])|倒计时|倒計時|倒数计时|倒數計時|计时器|計時器")
     private val stopwatchName = Regex("секундомер|(?<![a-z])stop[ _-]?watch(?![a-z])|秒表|碼錶|碼表|秒錶")
 
     /** Кнопки на экране «Часов», которые остров ищет и нажимает сам, — подпись целиком. */
-    internal val timerTabs = listOf("Таймер", "Timer", "Countdown", "计时器", "計時器", "倒计时", "倒計時")
+    internal val timerTabs = listOf("Таймер", "Timer", "Countdown", "计时器", "計時器", "倒计时", "倒計時",
+        "倒数计时", "倒數計時", "计时", "計時")
     internal val stopwatchTabs = listOf("Секундомер", "Stopwatch", "秒表", "秒錶", "碼錶", "碼表")
 
     internal fun kind(label: CharSequence?): ClockKind? {
@@ -123,6 +124,9 @@ object ClockScreenParser {
 
     private val units = Regex("""(?=\d)(?:(\d{1,2})\s*(?:小时|小時|时|時))?(?:\s*(\d{1,3})\s*(?:分钟|分鐘|分))?(?:\s*(\d{1,3}(?:[.,]\d{1,3})?)\s*秒)?""")
     private val anywhere = Regex("""(?<![\d:])(?:${time.pattern}|${units.pattern})(?![\d:]|[.,]\d)""")
+    private val remainingLabel = Regex(
+        """^(?:(?:倒计时|倒計時|倒数计时|倒數計時|计时器|計時器)\s*)?(?:剩余|剩餘|剩下|还剩|還剩)(?:时间|時間)?\s*[:：]?\s*(.+)$"""
+    )
 
     /** Время где-нибудь в тексте: «Осталось 4:59» → 4:59. */
     fun find(text: CharSequence?): Long? = text?.let { input ->
@@ -133,6 +137,10 @@ object ClockScreenParser {
         .filterNot { it.isWhitespace() }
 
     fun parse(text: String): Long? = parseDuration(normalize(text))
+
+    internal fun remaining(text: CharSequence?): Long? = text?.let {
+        remainingLabel.matchEntire(normalizeRecognitionText(it).trim())?.groupValues?.get(1)?.let(::parse)
+    }
 
     private fun parseDuration(text: String): Long? {
         val m = time.matchEntire(text) ?: return parseUnits(text)
@@ -155,21 +163,32 @@ object ClockScreenParser {
 internal data class ClockNotificationReading(val millis: Long, val paused: Boolean)
 
 private val pausedClock = Regex("已暫停|已暂停|暫停中|暂停中|\\bpaused\\b|приостанов|пауза", RegexOption.IGNORE_CASE)
+private val endedClock = Regex("已(?:结束|結束|完成|到期)|时间到|時間到|\\b(?:time(?:'s| is) up|timer (?:finished|expired))\\b",
+    RegexOption.IGNORE_CASE)
+private val runningClock = Regex("倒(?:计时|計時|数计时|數計時)中|计时中|計時中|正在(?:计时|計時)")
 
 internal fun readClockNotification(
     texts: List<CharSequence?>,
     actions: Set<ClockAction>,
     kind: ClockKind?,
     ongoing: Boolean,
+    chronometerRemaining: Long? = null,
 ): ClockNotificationReading? {
+    if (texts.any { it != null && endedClock.containsMatchIn(it) }) return null
+    val remaining = chronometerRemaining ?: if (kind != ClockKind.STOPWATCH) {
+        texts.firstNotNullOfOrNull(ClockScreenParser::remaining)
+    } else null
     val paused = when {
         ClockAction.START in actions && ClockAction.PAUSE !in actions -> true
         ClockAction.PAUSE in actions -> false
-        kind != null && texts.any { it != null && pausedClock.containsMatchIn(it) } -> true
+        (kind != null || remaining != null) && texts.any { it != null && pausedClock.containsMatchIn(it) } -> true
+        remaining != null -> false
+        kind != ClockKind.STOPWATCH && texts.any { it != null && runningClock.containsMatchIn(it) } -> false
         kind != null && ongoing -> false
         else -> return null
     }
-    val time = texts.firstNotNullOfOrNull(ClockScreenParser::find) ?: return null
+    val time = remaining ?: texts.firstNotNullOfOrNull { it?.toString()?.let(ClockScreenParser::parse) }
+        ?: texts.firstNotNullOfOrNull(ClockScreenParser::find) ?: return null
     return if (time == 0L && !paused) null else ClockNotificationReading(time, paused)
 }
 
@@ -682,6 +701,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
             }
             if ((node.isSelected || node.isChecked) && tabs[0] == null) {
                 tabs[0] = ClockWords.kind(text) ?: ClockWords.kind(node.contentDescription)
+                    ?: ClockKind.TIMER.takeIf { text == "计时" || text == "計時" }
             }
         }
         for (i in 0 until node.childCount) {
@@ -696,7 +716,9 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
 
     private fun durationLabel(node: AccessibilityNodeInfo): Pair<String, Long>? = sequenceOf(node.text, node.contentDescription)
         .filterNotNull().map(CharSequence::toString)
-        .firstNotNullOfOrNull { text -> ClockScreenParser.parse(text)?.let { text to it } }
+        .firstNotNullOfOrNull { text ->
+            (ClockScreenParser.parse(text) ?: ClockScreenParser.remaining(text))?.let { text to it }
+        }
 
     /** Время суток на вкладке «Часы» и в мировом времени тоже похоже на «ч:мм» — его не путаем с таймером. */
     private fun isTimeOfDay(text: String, wall: Long): Boolean {

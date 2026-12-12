@@ -40,4 +40,31 @@ class ClockRecognitionTest {
         assertNull(readClockNotification(listOf("Timer 02:30"), emptySet(), ClockKind.TIMER, ongoing = false))
         assertNull(readClockNotification(listOf("倒计时已结束 0:00"), emptySet(), ClockKind.TIMER, ongoing = true))
     }
+
+    @Test fun readsExplicitChineseCountdownWithoutAnOngoingFlag() {
+        assertEquals(ClockNotificationReading(59_000L, paused = false),
+            readClockNotification(listOf("提醒时间 12:30", "剩余时间：００：５９"), emptySet(), null, ongoing = false))
+        assertEquals(ClockNotificationReading(90_000L, paused = false),
+            readClockNotification(listOf("计时中", "01:30"), emptySet(), null, ongoing = false))
+        assertEquals(ClockNotificationReading(59_000L, paused = true),
+            readClockNotification(listOf("已暫停", "倒數計時還剩 59 秒"), emptySet(), null, ongoing = false))
+        assertNull(readClockNotification(listOf("倒计时已完成", "剩余 00:59"), emptySet(), ClockKind.TIMER, ongoing = true))
+    }
+
+    @Test fun readsRealCountdownFromCustomNotification() {
+        assertEquals(ClockNotificationReading(58_250L, paused = false),
+            readClockNotification(listOf("时钟"), emptySet(), null, ongoing = false, chronometerRemaining = 58_250L))
+        assertEquals(ClockNotificationReading(58_250L, paused = true),
+            readClockNotification(listOf("倒计时"), setOf(ClockAction.START), ClockKind.TIMER, ongoing = false,
+                chronometerRemaining = 58_250L))
+        assertNull(readClockNotification(emptyList(), emptySet(), null, ongoing = false, chronometerRemaining = 0L))
+    }
+
+    @Test fun readsLabeledScreenDurationsWithoutReadingOrdinaryClockText() {
+        assertEquals(59_000L, ClockScreenParser.remaining("剩余时间：００：５９"))
+        assertEquals(90_000L, ClockScreenParser.remaining("倒數計時還剩 1 分 30 秒"))
+        assertEquals(ClockKind.TIMER, ClockWords.kind("倒數計時"))
+        assertNull(ClockScreenParser.remaining("北京时间：12:30"))
+        assertNull(ClockScreenParser.remaining("剩余 12:30 开始"))
+    }
 }

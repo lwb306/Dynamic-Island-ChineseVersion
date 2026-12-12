@@ -13,6 +13,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.ui.graphics.ImageBitmap
@@ -241,27 +242,48 @@ object NotificationParser {
         // Кнопки «Часов» (пауза, продолжить, сброс) — их нажимают кнопки острова
         val clock = ClockApps.isClock(context, sbn.packageName)
         val buttons = if (clock) ClockWords.buttons(n.actions) else emptyMap()
-        val texts = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT, Notification.EXTRA_BIG_TEXT)
-            .map { ex.getCharSequence(it) }
+        val clockTexts = listOf(title, expandedTitle) + recordingTexts
         val clockKind = if (clock) ClockWords.kind(title) ?: ClockWords.kind(n.channelId)
-            ?: texts.firstNotNullOfOrNull(ClockWords::kind) else null
-        val clockReading = if (clock && !ticking && call == null && !isMedia && !recorder) {
-            readClockNotification(texts, buttons.keys, clockKind, ongoing)
-        } else {
-            null
+            ?: clockTexts.firstNotNullOfOrNull(ClockWords::kind) else null
+        val clockCandidate = clock && n.category != Notification.CATEGORY_ALARM && call == null && !isMedia && !recorder
+        val explicitCountdown = ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false)
+        val standardCountdown = explicitCountdown ||
+            clockKind == ClockKind.TIMER && !ex.containsKey(Notification.EXTRA_CHRONOMETER_COUNT_DOWN)
+        val standardClock = if (clockCandidate && standardCountdown) {
+            (ticking || explicitCountdown) && n.`when` > System.currentTimeMillis()
+        } else ticking
+        val foreground = n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0
+        var clockReading = if (clockCandidate && !standardClock) {
+            readClockNotification(clockTexts, buttons.keys, clockKind, ongoing || foreground)
+        } else null
+        var clockReadingKind = clockKind
+        if (clockCandidate && !standardClock && clockReading == null) {
+            for (views in customNotificationViews(context, n)) {
+                val layoutTexts = clockTexts + views.mapNotNull(::notificationViewText)
+                val layoutKind = clockKind ?: layoutTexts.firstNotNullOfOrNull(ClockWords::kind)
+                val elapsed = SystemClock.elapsedRealtime()
+                val remaining = views.filterIsInstance<Chronometer>().firstNotNullOfOrNull {
+                    (it.base - elapsed).takeIf { millis -> it.isCountDown && millis > 0 }
+                }
+                clockReading = readClockNotification(layoutTexts, buttons.keys, layoutKind, ongoing || foreground, remaining)
+                if (clockReading != null) {
+                    clockReadingKind = if (remaining != null) ClockKind.TIMER else layoutKind
+                    break
+                }
+            }
         }
         val pausedMs = clockReading?.takeIf { it.paused }?.millis
         val runningMs = clockReading?.takeUnless { it.paused }?.millis
         val down = when {
             recorder -> false
-            clockReading != null -> clockKind != ClockKind.STOPWATCH
+            clockReading != null -> clockReadingKind != ClockKind.STOPWATCH
             clock && clockKind == ClockKind.STOPWATCH -> false
             clock && clockKind == ClockKind.TIMER && !ex.containsKey(Notification.EXTRA_CHRONOMETER_COUNT_DOWN) -> true
-            else -> ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false)
+            else -> explicitCountdown
         }
         // Неактивный (на паузе) таймер, который остров уже убрал, снова не показываем
         val chrono = call == null && !recording.playback && !recording.finished &&
-            (recorder || !isMedia && (ticking || pausedMs != null || runningMs != null)) &&
+            (recorder || !isMedia && (standardClock || pausedMs != null || runningMs != null)) &&
             !ClockControl.wasDismissed(sbn.key, pausedMs)
         if (clock && chrono && !recorder) ClockControl.reader?.onNotificationChrono(sbn.packageName, down)
         if (pausedMs != null && chrono) ClockControl.dropPausedLater(sbn.key)
@@ -318,28 +340,11 @@ object NotificationParser {
         return true
     }
 
-    @Suppress("DEPRECATION")
     private fun readRecorderLayout(context: Context, notification: Notification): RecorderLayout? {
-        val layouts = sequenceOf(notification.bigContentView, notification.contentView, notification.headsUpContentView)
-            .filterNotNull().distinct()
         var status: String? = null
         var elapsed: Long? = null
-        for (layout in layouts) {
-            val texts = runCatching {
-                val pending = ArrayDeque<View>()
-                pending.add(layout.apply(context, FrameLayout(context)))
-                buildList {
-                    repeat(64) {
-                        val view = pending.removeFirstOrNull() ?: return@buildList
-                        if (view.visibility != View.VISIBLE) return@repeat
-                        (view as? TextView)?.text?.toString()?.trim()
-                            ?.takeIf { it.isNotEmpty() && it.length <= 160 }?.let(::add)
-                        if (view is ViewGroup) {
-                            for (i in 0 until minOf(view.childCount, 64 - pending.size)) pending.add(view.getChildAt(i))
-                        }
-                    }
-                }
-            }.getOrDefault(emptyList())
+        for (views in customNotificationViews(context, notification)) {
+            val texts = views.mapNotNull(::notificationViewText)
             status = status ?: texts.firstOrNull(::isRecordingLayoutStatus)
             elapsed = elapsed ?: texts.firstNotNullOfOrNull { text ->
                 ClockScreenParser.parse(elapsedLabel.replaceFirst(text, ""))
@@ -349,6 +354,27 @@ object NotificationParser {
         }
         return if (status != null || elapsed != null) RecorderLayout(status, elapsed) else null
     }
+
+    private fun notificationViewText(view: View): String? =
+        (view as? TextView)?.text?.toString()?.trim()?.takeIf { it.isNotEmpty() && it.length <= 160 }
+
+    @Suppress("DEPRECATION")
+    private fun customNotificationViews(context: Context, notification: Notification): Sequence<List<View>> =
+        sequenceOf(notification.bigContentView, notification.contentView, notification.headsUpContentView)
+            .filterNotNull().distinct().map { layout -> runCatching {
+                val pending = ArrayDeque<View>()
+                pending.add(layout.apply(context, FrameLayout(context)))
+                buildList {
+                    repeat(64) {
+                        val view = pending.removeFirstOrNull() ?: return@buildList
+                        if (view.visibility != View.VISIBLE) return@repeat
+                        add(view)
+                        if (view is ViewGroup) {
+                            for (i in 0 until minOf(view.childCount, 64 - pending.size)) pending.add(view.getChildAt(i))
+                        }
+                    }
+                }
+            }.getOrDefault(emptyList()) }
 
     private fun parseCall(context: Context, sbn: StatusBarNotification, title: String): CallInfo? {
         val n = sbn.notification
