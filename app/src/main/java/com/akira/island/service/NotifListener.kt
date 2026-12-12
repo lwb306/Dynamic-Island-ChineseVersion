@@ -15,6 +15,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Chronometer
 import android.widget.FrameLayout
+import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -263,24 +264,35 @@ object NotificationParser {
         if (standardClock && clockReading?.paused != true) clockReading = null
         var clockReadingKind = clockKind
         var customElapsedBase: Long? = null
-        if (clockCandidate && !standardClock && clockReading == null) {
-            for (views in customNotificationViews(context, n)) {
+        val samsungClock = clockCandidate && sbn.packageName == ClockApps.SAMSUNG &&
+            ex.containsKey(NOW_BAR_CHRONOMETER)
+        val samsungPaused = samsungClock && ClockAction.START in buttons && ClockAction.PAUSE !in buttons
+        if (samsungClock || clockCandidate && !standardClock && clockReading == null) {
+            for (views in customNotificationViews(context, n, samsungClock)) {
                 val layoutTexts = clockTexts + views.mapNotNull(::notificationViewText)
                 val layoutKind = clockKind ?: layoutTexts.firstNotNullOfOrNull(ClockWords::kind)
-                val timer = views.filterIsInstance<Chronometer>().firstOrNull {
+                val timer = if (samsungPaused) null else views.filterIsInstance<Chronometer>().firstOrNull {
                     if (it.isCountDown) it.base > elapsed else layoutKind == ClockKind.STOPWATCH && it.base in 1..elapsed
                 }
                 val millis = timer?.let { if (it.isCountDown) it.base - elapsed else elapsed - it.base }
                 if (n.category == Notification.CATEGORY_ALARM && layoutKind == null && timer == null) continue
-                clockReading = readClockNotification(layoutTexts, buttons.keys, layoutKind, ongoing || foreground, millis)
-                if (clockReading != null) {
+                val reading = readClockNotification(layoutTexts, buttons.keys, layoutKind, ongoing || foreground, millis)
+                if (reading != null) {
+                    clockReading = reading
                     clockReadingKind = if (timer?.isCountDown == true) ClockKind.TIMER else layoutKind
-                    customElapsedBase = timer?.base
+                    // One UI rounds its countdown down to whole seconds. The island rounds up.
+                    customElapsedBase = timer?.let { if (samsungClock && it.isCountDown) it.base - 999 else it.base }
                     break
                 }
             }
         }
-        val pausedMs = clockReading?.takeIf { it.paused }?.millis
+        val pausedMs = clockReading?.takeIf { it.paused }?.millis?.let { reported ->
+            if (samsungPaused && clockReadingKind == ClockKind.STOPWATCH) {
+                val previous = IslandBus.chrono.value[sbn.key]
+                val postedAt = elapsed - (wall - sbn.postTime).coerceAtLeast(0)
+                samsungPausedStopwatch(reported, previous?.elapsed(sbn.postTime, postedAt))
+            } else reported
+        }
         val runningMs = clockReading?.takeUnless { it.paused }?.millis
         val down = when {
             recorder -> false
@@ -331,6 +343,9 @@ object NotificationParser {
             }
         }
 
+        if (samsungPaused && !down && pausedMs != null) {
+            IslandBus.chrono.value[sbn.key]?.let { ClockControl.reader?.syncSamsungPause(it) }
+        }
         val live = if (call == null && !isMedia && !recorder) LiveParser.parse(context, sbn, title) else null
         val liveWasKnown = sbn.key in IslandBus.live.value
         IslandBus.live.value = IslandBus.live.value.toMutableMap().apply {
@@ -372,9 +387,14 @@ object NotificationParser {
     private fun notificationViewText(view: View): String? =
         (view as? TextView)?.text?.toString()?.trim()?.takeIf { it.isNotEmpty() && it.length <= 160 }
 
+    private const val NOW_BAR_CHRONOMETER = "android.ongoingActivityNoti.chronometerRemoteView"
+
     @Suppress("DEPRECATION")
-    private fun customNotificationViews(context: Context, notification: Notification): Sequence<List<View>> =
-        sequenceOf(notification.bigContentView, notification.contentView, notification.headsUpContentView)
+    private fun customNotificationViews(context: Context, notification: Notification, samsungClock: Boolean = false): Sequence<List<View>> {
+        val nowBar = if (samsungClock) runCatching {
+            notification.extras.getParcelable<RemoteViews>(NOW_BAR_CHRONOMETER)
+        }.getOrNull() else null
+        return sequenceOf(nowBar, notification.bigContentView, notification.contentView, notification.headsUpContentView)
             .filterNotNull().distinct().map { layout -> runCatching {
                 val pending = ArrayDeque<View>()
                 pending.add(layout.apply(context, FrameLayout(context)))
@@ -389,6 +409,7 @@ object NotificationParser {
                     }
                 }
             }.getOrDefault(emptyList()) }
+    }
 
     private fun parseCall(context: Context, sbn: StatusBarNotification, title: String): CallInfo? {
         val n = sbn.notification

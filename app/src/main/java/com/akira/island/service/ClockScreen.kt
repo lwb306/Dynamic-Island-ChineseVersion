@@ -75,12 +75,12 @@ object ClockWords {
         ClockAction.PAUSE to setOf("暂停", "暫停", "停止", "暂停计时", "暫停計時", "停止计时", "停止計時"),
         ClockAction.RESET to setOf("重置", "复位", "復位", "清零", "复零", "復零", "取消", "删除", "刪除", "重新计时", "重新計時"),
     )
-    private val timerName = Regex("таймер|(?<![a-z])(?:timer|count[ _-]?down)(?![a-z])|倒计时|倒計時|倒数计时|倒數計時|计时器|計時器")
+    private val timerName = Regex("таймер|(?<![a-z])(?:timer|count[ _-]?down)(?![a-z])|倒计时|倒計時|倒数计时|倒數計時|计时器|計時器|定时器|定時器")
     private val stopwatchName = Regex("секундомер|(?<![a-z])stop[ _-]?watch(?![a-z])|秒表|碼錶|碼表|秒錶")
 
     /** Кнопки на экране «Часов», которые остров ищет и нажимает сам, — подпись целиком. */
     internal val timerTabs = listOf("Таймер", "Timer", "Countdown", "计时器", "計時器", "倒计时", "倒計時",
-        "倒数计时", "倒數計時", "计时", "計時")
+        "倒数计时", "倒數計時", "计时", "計時", "定时器", "定時器")
     internal val stopwatchTabs = listOf("Секундомер", "Stopwatch", "秒表", "秒錶", "碼錶", "碼表")
 
     internal fun kind(label: CharSequence?): ClockKind? {
@@ -123,10 +123,10 @@ object ClockScreenParser {
     /** «4:59», «00:04:59», «01:05,23», «1:02:03.4» */
     private val time = Regex("""(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?""")
 
-    private val units = Regex("""(?=\d)(?:(\d{1,2})\s*(?:小时|小時|时|時))?(?:\s*(\d{1,3})\s*(?:分钟|分鐘|分))?(?:\s*(\d{1,3}(?:[.,]\d{1,3})?)\s*秒)?""")
+    private val units = Regex("""(?=\d)(?:(\d{1,2})\s*(?:小时|小時|时|時))?(?:\s*(\d{1,3})\s*(?:分钟|分鐘|分))?(?:\s*(\d{1,3}(?:[.,]\d{1,3})?)\s*秒[钟鐘]?)?""")
     private val anywhere = Regex("""(?<![\d:])(?:${time.pattern}|${units.pattern})(?![\d:]|[.,]\d)""")
     private val remainingLabel = Regex(
-        """^(?:(?:倒计时|倒計時|倒数计时|倒數計時|计时器|計時器)\s*)?(?:剩余|剩餘|剩下|还剩|還剩)(?:时间|時間)?\s*[:：]?\s*(.+)$"""
+        """^(?:(?:倒计时|倒計時|倒数计时|倒數計時|计时器|計時器|定时器|定時器)\s*)?(?:剩余|剩餘|剩下|还剩|還剩)(?:时间|時間)?\s*[:：]?\s*(.+)$"""
     )
     private val digitGroup = Regex("""\d{1,2}""")
     private val stopwatchFraction = Regex("""\d{1,2}:\d{2}[.,]\d{1,3}""")
@@ -197,6 +197,10 @@ internal fun clockCountdownDeadline(
 
 internal fun clockScreenBase(previous: Long?, sample: Long, preciseStopwatch: Boolean): Long =
     if (previous == null || abs(previous - sample) >= if (preciseStopwatch) 40 else 1_500) sample else previous
+
+// One UI truncates the paused stopwatch notification to whole seconds.
+internal fun samsungPausedStopwatch(reported: Long, precise: Long?): Long =
+    precise?.takeIf { reported % 1000 == 0L && it in reported..(reported + 999) } ?: reported
 
 private val pausedClock = Regex("已暫停|已暂停|暫停中|暂停中|\\bpaused\\b|приостанов|пауза", RegexOption.IGNORE_CASE)
 private val endedClock = Regex("已(?:结束|結束|完成|到期)|时间到|時間到|\\b(?:time(?:'s| is) up|timer (?:finished|expired))\\b",
@@ -641,6 +645,36 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
         performPending()
     }
 
+    /** The Compose stopwatch exposes the stopped time, including hundredths, as a description. */
+    fun syncSamsungPause(notification: ChronoInfo) {
+        if (!SettingsRepo.current.cardTimer) return
+        val reported = notification.pausedMs ?: return
+        scope.launch {
+            delay(220)
+            if (IslandBus.chrono.value[notification.key] !== notification) return@launch
+            val screenMs = runCatching { readSamsungStopwatch() }.getOrNull() ?: return@launch
+            if (screenMs == reported || screenMs / 1000 != reported / 1000) return@launch
+            val updated = notification.copy(pausedMs = screenMs)
+            IslandBus.chrono.value = IslandBus.chrono.value + (notification.key to updated)
+            ClockControl.dropPausedLater(notification.key, screenMs)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readSamsungStopwatch(): Long? {
+        val root = service.rootInActiveWindow ?: return null
+        val found = ArrayList<Display>()
+        try {
+            if (root.packageName?.toString() != ClockApps.SAMSUNG) return null
+            collect(root, found, arrayOfNulls(1), 0, HashMap(), null)
+            val main = found.filter { it.kind == ClockKind.STOPWATCH }.maxByOrNull { it.height } ?: return null
+            return durationLabel(main.node, main.kind)?.second
+        } finally {
+            found.forEach { if (it.node !== root) it.node.recycle() }
+            root.recycle()
+        }
+    }
+
     /**
      * Новое значение надписи. Возвращает, что это — идущий таймер или секундомер, — когда это уже ясно:
      * две смены подряд с ходом часов, или одна, если открыта своя вкладка или только что нажали «Старт».
@@ -763,6 +797,8 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
     }
 
     private fun durationLabel(node: AccessibilityNodeInfo, kind: ClockKind?): Pair<String, Long>? {
+        if (current == ClockApps.SAMSUNG &&
+            node.viewIdResourceName?.substringAfterLast('/') in samsungTimerLabels) return null
         sequenceOf(node.text, node.contentDescription).filterNotNull().map(CharSequence::toString).firstNotNullOfOrNull { text ->
             (ClockScreenParser.parse(text) ?: ClockScreenParser.remaining(text))?.let { text to it }
         }?.let { return it }
@@ -853,6 +889,7 @@ class ClockScreenReader(private val service: AccessibilityService, private val s
     }
 
     companion object {
+        private val samsungTimerLabels = setOf("timer_end_time_text", "timer_name_view", "timer_picker_view")
         /** Ключи таймера и секундомера, прочитанных с экрана, — в отличие от ключей уведомлений */
         const val KEY_PREFIX = "clock-screen:"
         /** Сколько после нажатия «Старт», «Пауза» или «Сброс» остров верит нажатию больше, чем цифрам */

@@ -6,6 +6,23 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ClockRecognitionTest {
+    @Test fun restoresSamsungStopwatchFractionsOnlyForTheSameSecond() {
+        assertEquals(9_280L, samsungPausedStopwatch(9_000L, 9_280L))
+        assertEquals(17_960L, samsungPausedStopwatch(17_000L, 17_960L))
+        assertEquals(9_000L, samsungPausedStopwatch(9_000L, 10_040L))
+        assertEquals(9_000L, samsungPausedStopwatch(9_000L, null))
+        assertEquals(9_280L, samsungPausedStopwatch(9_280L, 9_333L))
+    }
+
+    @Test fun readsOneUi85TimerAndStopwatchLabels() {
+        assertEquals(ClockKind.TIMER, ClockWords.kind("定时器"))
+        assertEquals(843_000L, ClockScreenParser.parse("14 分钟 3 秒钟"))
+        assertEquals(3_600_000L, ClockScreenParser.parse("1 小时 0 分钟 0 秒钟"))
+        assertEquals(4_630L, ClockScreenParser.parse("4.63秒"))
+        assertEquals(ClockAction.PAUSE, ClockWords.action("停止"))
+        assertEquals(ClockAction.START, ClockWords.action("继续"))
+    }
+
     @Test fun readsChineseDurationsAndFullWidthDisplays() {
         assertEquals(3_723_450L, ClockScreenParser.parse("０１：０２：０３．４５"))
         assertEquals(3_723_000L, ClockScreenParser.parse("1小時 2分鐘 3秒"))

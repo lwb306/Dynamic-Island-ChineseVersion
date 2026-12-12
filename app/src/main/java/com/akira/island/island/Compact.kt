@@ -288,7 +288,15 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
                         else -> AppIcon(act.c.icon, h * 0.56f, Ios.timer, tint)
                     }
                 },
-                right = { TimeText(formatDuration(act.c.elapsed(now) + if (act.c.countDown) 999 else 0), tint, 18, FontWeight.Bold.island) },
+                right = {
+                    val value = act.c.elapsed(now)
+                    val text = when {
+                        act.c.countDown -> formatDuration(value + 999)
+                        !recording && act.c.pausedMs != null -> formatDuration(value) + ".%02d".format(value % 1000 / 10)
+                        else -> formatDuration(value)
+                    }
+                    TimeText(text, tint, 18, FontWeight.Bold.island)
+                },
             )
         }
 
