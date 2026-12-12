@@ -360,9 +360,13 @@ fun IslandOverlay(
             it.pkg != null && it.pkg == foreground && (it as? Act.ChronoA)?.c?.recordingKind != RecordingKind.VOICE
         }
     }
+    val locked by IslandBus.locked.collectAsState()
+    // The device page is a destination, never a persistent capsule or a bubble.
+    val galaxy = expanded && !locked && s.galaxyPanel && com.akira.island.service.GalaxyDevice.samsung
     val available = persistent.visibleActivities(s.mediaExpandedOnly, expanded)
     val selected = focus ?: pinned.takeIf { s.bubble && s.bubbleGestures }
-    val acts = interruptions + available.withSelectedCard(selected)
+    val candidates = if (galaxy && focus == Act.Galaxy.id) available + Act.Galaxy else available
+    val acts = interruptions + candidates.withSelectedCard(selected)
     val hiddenPlayer = s.mediaExpandedOnly && !expanded && persistent.any { it is Act.MediaA }
 
     // Пока двигают ползунок «Ширина с активностью», на острове пример: стрелка и метры
@@ -492,7 +496,8 @@ fun IslandOverlay(
             enter = if (s.reduceEffects) fadeIn() else scaleIn(islandSpec(s), initialScale = 0.3f, transformOrigin = top) + fadeIn(tween(120)),
             exit = if (s.reduceEffects) fadeOut() else scaleOut(islandSpec(s), targetScale = 0.3f, transformOrigin = top) + fadeOut(tween(160)),
         ) {
-            CompositionLocalProvider(LocalActivities provides available.filterNot { it.transient },
+            val pages = if (galaxy) available + Act.Galaxy else available
+            CompositionLocalProvider(LocalActivities provides pages.filterNot { it.transient },
                 LocalHiddenPlayer provides hiddenPlayer) {
                 val bubble = lastSecondary[0]?.withoutChargingWave(showExpanded)
                 IslandRow(slot, s, primary, showExpanded, lyrics, battery, bubbleVisible, bubble, calibrating,

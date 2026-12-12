@@ -57,6 +57,8 @@ private fun searchCatalog(): List<SearchItem> {
     val appearance = tr("Оформление", "Appearance")
     val features = tr("Функции", "Features")
     return listOfNotNull(
+        if (com.akira.island.service.GalaxyDevice.samsung) SearchItem(tr("Samsung One UI", "Samsung One UI"),
+            features, Screen.GALAXY, "三星 Galaxy S Pen Shizuku 温度 设备 移动流量 网络 充电 触控笔 battery thermal") else null,
         SearchItem(tr("Положение и размер", "Position and size"), appearance, Screen.SIZE, "камера вырез капля отступ сверху смещение notch camera ширина высота top offset position width height"),
         SearchItem(tr("Размер и форма", "Size and shape"), appearance, Screen.LOOK, "радиус скругление углы карточка текст icons radius rounded corners card scale"),
         SearchItem(tr("Цвет и рамка", "Color and border"), appearance, Screen.COLORS, "заливка контур стороны прозрачность тень градиент fill outline opacity shadow gradient"),

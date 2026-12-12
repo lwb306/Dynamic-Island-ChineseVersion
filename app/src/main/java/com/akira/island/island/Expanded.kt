@@ -167,6 +167,7 @@ private fun ExpandedContentBody(act: Act, s: IslandSettings, lyrics: Lyrics?, ba
         Scaled(s.contentScale) {
             when (act) {
                 is Act.HotspotA -> HotspotDetails(act.status)
+                Act.Galaxy -> GalaxyPanel(s, battery)
                 is Act.MediaA -> MediaExpanded(act.m, s, lyrics, battery)
                 is Act.TimerA -> TimerExpanded(act.t, s)
                 is Act.StopwatchA -> StopwatchExpanded(act.w)

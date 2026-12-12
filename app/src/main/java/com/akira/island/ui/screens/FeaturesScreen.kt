@@ -104,6 +104,11 @@ fun FeaturesScreen(open: (Screen) -> Unit) {
             GroupItem(Pos.First, Icons.Rounded.Dashboard, tr("Динамические карточки", "Dynamic cards"),
                 tr("Музыка, звонки, таймеры, фонарик, навигация", "Music, calls, timers, flashlight, navigation"),
                 color = Tile.Purple, newFeatures = NewFeature.cards, onClick = { open(Screen.CARDS) }) { Arrow() }
+            if (com.akira.island.service.GalaxyDevice.samsung) {
+                GroupItem(Pos.Middle, Icons.Rounded.Tune, tr("Samsung One UI", "Samsung One UI"),
+                    tr("Устройство, сеть, S Pen и Shizuku", "Device, network, S Pen and Shizuku"),
+                    color = Tile.Blue, onClick = { open(Screen.GALAXY) }) { Arrow() }
+            }
             GroupItem(Pos.Middle, Icons.Rounded.ChatBubble, tr("Уведомления", "Notifications"),
                 tr("Сообщения приложений с ответом прямо в острове", "App messages with replies right in the island"),
                 color = Tile.Blue, onClick = { open(Screen.NOTIFICATIONS) }) { Arrow() }

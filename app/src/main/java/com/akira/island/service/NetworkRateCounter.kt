@@ -3,7 +3,7 @@ package com.akira.island.service
 import com.akira.island.core.NetworkRate
 
 /** Pure counter model. Null means no trustworthy/visible estimate, rather than an invented zero. */
-internal class NetworkRateCounter {
+internal class NetworkRateCounter(private val hideQuiet: Boolean = true) {
     private var previous: Triple<Long, Long, Long>? = null
     private var visible = false
     private var busy = 0
@@ -22,6 +22,6 @@ internal class NetworkRateCounter {
         if (rate.incoming + rate.outgoing >= 1024) { busy++; quiet = 0 } else { quiet++; busy = 0 }
         if (busy >= 1) visible = true
         if (quiet >= 3) visible = false
-        return rate.takeIf { visible }
+        return rate.takeIf { !hideQuiet || visible }
     }
 }

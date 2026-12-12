@@ -67,6 +67,8 @@ class SystemEvents(private val context: Context) {
     private var stopTetheringObserver: (() -> Unit)? = null
     private var stationReceiver: BroadcastReceiver? = null
     private var countJob: kotlinx.coroutines.Job? = null
+    private var baselineJob: kotlinx.coroutines.Job? = null
+    private var galaxyEvents: GalaxyEvents? = null
     private val s get() = SettingsRepo.current
     private val chargeCue = Runnable {
         if (active && s.evCharging && IslandBus.screenOn.value && !IslandBus.expanded.value) {
@@ -163,6 +165,7 @@ class SystemEvents(private val context: Context) {
         SystemEventObservation.state.value = SystemEventReadings(observing = true)
         HotspotMonitor.broadcastStarted()
         if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
+            galaxyEvents = GalaxyEvents(context).also { it.start() }
             countJob = SamsungHotspot.observe(context)
             val stations = object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) {
@@ -178,6 +181,7 @@ class SystemEvents(private val context: Context) {
             }.onSuccess { stationReceiver = stations }
         }
         if (Build.VERSION.SDK_INT >= 36) {
+            if (GalaxyDevice.samsung) baselineJob = HotspotTraffic.trackStart()
             stopTetheringObserver = runCatching {
                 WifiTethering.observe(context) { interfaces ->
                     if (active) {
@@ -277,9 +281,13 @@ class SystemEvents(private val context: Context) {
         stationReceiver = null
         countJob?.cancel()
         countJob = null
+        galaxyEvents?.stop()
+        galaxyEvents = null
         runCatching { stopTetheringObserver?.invoke() }
         stopTetheringObserver = null
         HotspotTraffic.interfaces.value = emptySet()
+        baselineJob?.cancel()
+        baselineJob = null
         HotspotMonitor.broadcastStopped()
         SystemEventObservation.state.value = SystemEventObservation.state.value.copy(observing = false)
         connectionJob?.cancel(); connectionJob = null
@@ -382,7 +390,7 @@ class SystemEvents(private val context: Context) {
             BluetoothDevice.ACTION_ACL_CONNECTED, BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-                ) { headsetBattery.invalidateAll(); updateVisibleHeadsetBattery(); return }
+                ) { headsetBattery.invalidateAll(); GalaxyDevice.headsetLevel.value = null; updateVisibleHeadsetBattery(); return }
                 val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
                     ?: return
                 // Без разрешения BLUETOOTH_CONNECT имени и класса устройства не узнать
@@ -402,17 +410,19 @@ class SystemEvents(private val context: Context) {
                     updateVisibleHeadsetBattery()
                     notice(s.evHeadset, notices.headset(on = false, name = name))
                 }
+                GalaxyDevice.headsetLevel.value = headsetBattery.singleConnectedLevel()
             }
 
             BT_BATTERY_CHANGED -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-                ) { headsetBattery.invalidateAll(); updateVisibleHeadsetBattery(); return }
+                ) { headsetBattery.invalidateAll(); GalaxyDevice.headsetLevel.value = null; updateVisibleHeadsetBattery(); return }
                 val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
                     ?: return
                 val level = intent.getIntExtra(EXTRA_BT_BATTERY, -1)
                 val address = runCatching { device.address }.getOrNull() ?: return
                 headsetBattery.battery(address, level)
+                GalaxyDevice.headsetLevel.value = headsetBattery.singleConnectedLevel()
                 updateVisibleHeadsetBattery()
             }
 
@@ -516,7 +526,9 @@ class SystemEvents(private val context: Context) {
         IslandBus.battery.value = BatteryInfo(level, charging, current, voltage,
             if (current != null && voltage != null) current * voltage / 1000f else null,
             remaining ?: fallback?.remainingMs,
-            remainingApproximate = remaining == null && fallback?.source == com.akira.island.core.ChargeEtaSource.OBSERVED)
+            remainingApproximate = remaining == null && fallback?.source == com.akira.island.core.ChargeEtaSource.OBSERVED,
+            temperatureC = BatteryReadings.temperatureC(intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)),
+            plugged = plugged, full = status == BatteryManager.BATTERY_STATUS_FULL)
 
         if (charging || level > LOW_BATTERY_THRESHOLD) {
             lowWarned = false

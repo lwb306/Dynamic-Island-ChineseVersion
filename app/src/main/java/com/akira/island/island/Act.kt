@@ -19,6 +19,7 @@ sealed class Act(val id: String, val transient: Boolean = false) {
     open val pkg: String? get() = null
 
     data object Idle : Act("idle")
+    data object Galaxy : Act("galaxy")
     data class HotspotA(val status: com.akira.island.service.HotspotStatus) : Act("hotspot")
     data class NoticeA(val n: Notice) : Act("notice", transient = true)
     data class TimerA(val t: TimerState) : Act("timer")

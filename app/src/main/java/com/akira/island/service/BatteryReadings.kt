@@ -2,6 +2,8 @@ package com.akira.island.service
 
 /** Sanitize optional hardware readings: unsupported sentinels must never become charging data. */
 internal object BatteryReadings {
+    fun temperatureC(tenths: Int): Float? = tenths.takeIf { it in -400..1000 }?.div(10f)
+
     fun percent(raw: Int, scale: Int): Int =
         if (raw < 0 || scale <= 0) -1 else (raw.toLong() * 100 / scale).coerceIn(0, 100).toInt()
 

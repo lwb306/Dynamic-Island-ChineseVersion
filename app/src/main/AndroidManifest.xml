@@ -5,7 +5,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android requires this permission to deliver Wi-Fi hotspot state broadcasts. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- Optional face-only mode: granted explicitly through Shizuku, not at startup. -->
+    <!-- Daily/monthly mobile totals require the optional usage access grant. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- Face and hotspot features require separate opt-in and Shizuku approval. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />

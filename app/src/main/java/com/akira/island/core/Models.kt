@@ -224,6 +224,9 @@ data class BatteryInfo(
     val remainingMs: Long? = null,
     /** True only for an approximate rate observed during this charging session. */
     val remainingApproximate: Boolean = false,
+    val temperatureC: Float? = null,
+    val plugged: Int = 0,
+    val full: Boolean = false,
 )
 
 internal const val CHARGING_WAVE_MS = 1_050

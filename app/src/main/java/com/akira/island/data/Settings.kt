@@ -541,6 +541,10 @@ data class IslandSettings(
     val fineNotchOffsetY: Int? = null,
     val samsungHotspotCount: Boolean = false,
     val mediaExpandedOnly: Boolean = false,
+    val galaxyPanel: Boolean = true,
+    val galaxyPenEvents: Boolean = true,
+    val galaxyMobileUsage: Boolean = false,
+    val galaxyThermalEvents: Boolean = false,
 
 ) {
     val notificationIconPosition: MessageIconPosition

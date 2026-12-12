@@ -191,7 +191,7 @@ private fun CompactContentBody(act: Act, s: IslandSettings, wideWidth: Dp, below
     val icon = h * 0.5f
     when (act) {
         // Пустая капсула: при желании часы слева от камеры, актуальный заряд справа.
-        is Act.Idle -> {
+        Act.Galaxy, is Act.Idle -> {
             val realKeyguard by IslandBus.keyguard.collectAsState()
             val keyguard = LocalPreviewKeyguard.current ?: realKeyguard
             val realBattery by IslandBus.battery.collectAsState()

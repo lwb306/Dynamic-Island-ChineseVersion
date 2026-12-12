@@ -71,7 +71,7 @@ object LiveParser {
         val big = ex.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
         val sub = (ex.getCharSequence(Notification.EXTRA_SUB_TEXT) ?: ex.getCharSequence(Notification.EXTRA_INFO_TEXT))
             ?.toString()?.trim().orEmpty()
-        val fields = (listOfNotNull(head, text, big, sub, n.statusChip()) +
+        val fields = (listOfNotNull(head, text, big, sub, n.statusChip()) + OneUiActivity.fields(ex, sbn.isOngoing) +
             ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().take(6).map { it.take(512).toString() })
             .filter(String::isNotBlank).distinct()
         // Собрать чужую раскладку — дорого, а обычные уведомления (акции, «заказ доставлен») её не требуют

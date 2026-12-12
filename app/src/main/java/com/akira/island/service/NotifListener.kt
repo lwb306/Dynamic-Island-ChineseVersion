@@ -166,11 +166,19 @@ object NotificationParser {
         val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()
             ?: appLabel(context, sbn.packageName)
 
-        val max = ex.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
-        val value = ex.getInt(Notification.EXTRA_PROGRESS, 0)
-        val indeterminate = ex.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
         val ongoing = n.flags and Notification.FLAG_ONGOING_EVENT != 0
-        val hasProgress = !isMedia && ((max > 0 && value < max) || (indeterminate && ongoing))
+        val foreground = n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0
+        val extraTexts = OneUiActivity.fields(ex, !isMedia && (ongoing || foreground))
+        val standardMax = ex.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+        // One UI also uses progress arcs for timers, navigation and voice recording.
+        val transfer = if (GalaxyDevice.samsung && ongoing && !isMedia && standardMax <= 0 &&
+            n.category == Notification.CATEGORY_PROGRESS && sbn.packageName != ClockApps.SAMSUNG &&
+            !isSamsungRecorder(sbn.packageName) && !isVoiceRecorderPackage(sbn.packageName))
+            OneUiActivity.progress(ex) else null
+        val max = transfer?.second ?: standardMax
+        val value = transfer?.first ?: ex.getInt(Notification.EXTRA_PROGRESS, 0)
+        val indeterminate = transfer == null && ex.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
+        val hasProgress = !isMedia && ((value >= 0 && value < max) || (indeterminate && ongoing))
         val call = when {
             isMedia -> null
             n.category == Notification.CATEGORY_CALL -> parseCall(context, sbn, title)
@@ -188,7 +196,8 @@ object NotificationParser {
             Notification.EXTRA_INFO_TEXT, Notification.EXTRA_SUMMARY_TEXT)
             .mapNotNull { ex.getCharSequence(it)?.toString() } +
             ex.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().map(CharSequence::toString) +
-            listOfNotNull(chip?.takeIf { sbn.packageName == ClockApps.SAMSUNG || samsungRecorder || isVoiceRecorderPackage(sbn.packageName) })
+            (if (sbn.packageName == ClockApps.SAMSUNG || samsungRecorder || isVoiceRecorderPackage(sbn.packageName))
+                listOfNotNull(chip) + extraTexts else emptyList())
         val expandedTitle = ex.getCharSequence(Notification.EXTRA_TITLE_BIG)?.toString().orEmpty()
         val recordingTitle = if (isRecordingLayoutStatus(title)) title else expandedTitle.takeIf(::isExplicitRecordingStatus) ?: title
         var recordingElapsed = recordingTexts.firstNotNullOfOrNull { ClockScreenParser.find(it) }
@@ -227,7 +236,7 @@ object NotificationParser {
         if (hasProgress || sbn.key in IslandBus.progress.value) IslandBus.progress.value = IslandBus.progress.value.toMutableMap().apply {
             if (hasProgress && !recorder) {
                 val detailText = (listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
-                    .mapNotNull { key -> ex.getCharSequence(key)?.takeIf { it.length <= 1024 }?.toString() } + listOfNotNull(chip))
+                    .mapNotNull { key -> ex.getCharSequence(key)?.takeIf { it.length <= 1024 }?.toString() } + listOfNotNull(chip) + extraTexts)
                     .distinct().joinToString("\n")
                 put(sbn.key, ProgressInfo(sbn.key, sbn.packageName, title, icon(context, sbn.packageName), value, max, indeterminate,
                     sbn.postTime, TransferDetailsParser.parse(detailText)))
@@ -258,7 +267,6 @@ object NotificationParser {
         val explicitCountdown = ex.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN, false)
         val wall = System.currentTimeMillis()
         val elapsed = SystemClock.elapsedRealtime()
-        val foreground = n.flags and Notification.FLAG_FOREGROUND_SERVICE != 0
         val deadline = if (clockCandidate) {
             clockCountdownDeadline(n.`when`, wall, clockKind, ticking, explicitCountdown, ongoing || foreground,
                 sbn.packageName == ClockApps.SAMSUNG)

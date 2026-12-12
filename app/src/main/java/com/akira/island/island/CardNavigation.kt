@@ -15,13 +15,16 @@ private fun Act.blocksSwitching() = transient || this is Act.CallA && c.incoming
 
 /** The charging details already live on the tools page. Include that page exactly once. */
 internal fun List<Act>.hotspotPages(): List<Act> {
-    val hotspot = firstOrNull { it is Act.HotspotA } ?: return emptyList()
+    val hotspot = firstOrNull { it is Act.HotspotA }
+    val device = Act.Galaxy in this
+    if (hotspot == null && !device) return emptyList()
     return buildList {
-        add(hotspot)
+        if (hotspot != null) add(hotspot)
         add(Act.Idle)
+        if (device) add(Act.Galaxy)
         addAll(this@hotspotPages.filterIsInstance<Act.MediaA>())
         addAll(this@hotspotPages.filterNot { it.transient || it is Act.HotspotA || it is Act.MediaA ||
-            it is Act.ChargingA || it == Act.Idle })
+            it is Act.ChargingA || it == Act.Idle || it == Act.Galaxy })
     }.distinctBy { it.id }
 }
 

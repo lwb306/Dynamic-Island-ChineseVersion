@@ -25,6 +25,7 @@ internal class HeadsetBatteryTracker {
         return bindings.containsKey(id) to bindings[id]?.let { devices[it]?.level }
     }
     fun invalidateAll() { devices.clear(); bindings.entries.forEach { it.setValue(null) } }
+    fun singleConnectedLevel(): Int? = devices.values.singleOrNull { it.noticeId != null }?.level
     fun clear() { devices.clear(); bindings.clear() }
     companion object {
         // The existing renderer truncates ring*100; avoid showing 52% for an exact 53% reading.

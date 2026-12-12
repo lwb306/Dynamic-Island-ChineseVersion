@@ -79,6 +79,7 @@ internal fun HotspotTabs(selected: String, modifier: Modifier = Modifier) {
             val title = when (page) {
                 is Act.HotspotA -> tr("Точка доступа", "Hotspot")
                 Act.Idle -> tr("Инструменты", "Quick tools")
+                Act.Galaxy -> tr("Устройство", "Galaxy device")
                 is Act.MediaA -> tr("Музыка", "Music")
                 is Act.TimerA -> tr("Таймер", "Timer")
                 is Act.StopwatchA -> tr("Секундомер", "Stopwatch")
@@ -126,6 +127,13 @@ private fun HotspotStatistics() {
         val total = stats?.total?.let(::hotspotBytes) ?: "—"
         Text(trf("Трафик интерфейса: {0}", "Hotspot interface total: {0}", total),
             color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold.island)
+        val since = stats?.observedSince
+        val transferred = stats?.observedBytes
+        if (since != null && transferred != null) {
+            val elapsed = com.akira.island.core.formatDuration(android.os.SystemClock.elapsedRealtime() - since)
+            Text(trf("За {0} наблюдения · {1}", "Observed {0} · {1}", elapsed, hotspotBytes(transferred)),
+                color = Color.LightGray, fontSize = 13.sp)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f)) {
                 Text("↓ " + tr("Загрузка", "Download"), color = Tints.Blue, fontSize = 13.sp)
@@ -141,7 +149,7 @@ private fun HotspotStatistics() {
     }
 }
 
-private fun hotspotSpeed(bytes: Double) = if (bytes < 1000) "${bytes.toLong()} B/s" else transferRateText(bytes)
+internal fun hotspotSpeed(bytes: Double) = if (bytes < 1000) "${bytes.toLong()} B/s" else transferRateText(bytes)
 
 internal fun hotspotBytes(bytes: Long): String = when {
     bytes >= 1_000_000_000L -> String.format(Locale.ROOT, "%.2f GB", bytes / 1_000_000_000.0)
