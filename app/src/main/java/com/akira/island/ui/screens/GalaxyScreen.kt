@@ -39,7 +39,7 @@ fun GalaxyScreen(onBack: () -> Unit, open: (Screen) -> Unit) {
         SectionHeader("${Build.MODEL}   ·   Android ${Build.VERSION.RELEASE}", topSpace = 0.dp)
         Group {
             GroupToggle(Pos.First, Icons.Rounded.Dashboard, tr("Вкладка устройства", "Galaxy device tab"),
-                tr("Батарея, сеть и звук в раскрытом острове", "Battery, network and audio on the expanded island"),
+                tr("Заряд, сеть и инструменты в раскрытом острове", "Battery, network and device tools on the expanded island"),
                 s.galaxyPanel, color = Tile.Blue) { on -> SettingsRepo.update { copy(galaxyPanel = on) } }
             if (GalaxyDevice.hasPen(context)) {
                 GroupToggle(Pos.Middle, Icons.Rounded.Edit, "S Pen",

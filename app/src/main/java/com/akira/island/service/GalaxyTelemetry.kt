@@ -13,6 +13,8 @@ import android.net.NetworkCapabilities
 import android.net.TrafficStats
 import android.net.wifi.WifiInfo
 import android.os.Build
+import android.os.Environment
+import android.os.StatFs
 import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
@@ -31,6 +33,7 @@ internal data class GalaxyLink(
 )
 internal data class GalaxySnapshot(
     val link: GalaxyLink?, val rate: NetworkRate?, val audioType: Int?, val protection: Boolean?,
+    val storageAvailable: Long? = null,
 )
 internal data class MobileTotals(val today: Long?, val month: Long?)
 
@@ -94,6 +97,8 @@ internal object GalaxyTelemetry {
                     runCatching { output(context) }.getOrNull(), runCatching {
                         Settings.Global.getInt(context.contentResolver, "protect_battery", -1)
                             .takeIf { it in 0..4 }?.let { it != 0 }
+                    }.getOrNull(), runCatching {
+                        StatFs(Environment.getDataDirectory().path).availableBytes.takeIf { it >= 0 }
                     }.getOrNull())
             }
             val rate = runCatching { counter.sample(TrafficStats.getTotalRxBytes(), TrafficStats.getTotalTxBytes(),

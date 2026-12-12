@@ -1,8 +1,6 @@
 package com.akira.island.island
 
-import android.media.AudioDeviceInfo
 import android.os.BatteryManager
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -55,13 +53,9 @@ internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo) {
         LocalIslandPreview.current || !GalaxyDevice.samsung) return
     val state by remember(context) { GalaxyTelemetry.readings(context) }.collectAsState(initial = null)
     val heat by GalaxyDevice.thermal.collectAsState()
-    val pen by GalaxyDevice.inserted.collectAsState()
-    val level by GalaxyDevice.headsetLevel.collectAsState()
     val link = state?.link
-    val output = state?.audioType
     val batteryColor = Color(0xFF78E5B0)
     val linkColor = Color(0xFF89C7FF)
-    val hasPen = remember(context) { GalaxyDevice.hasPen(context) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HotspotTabs(Act.Galaxy.id)
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -125,24 +119,8 @@ internal fun GalaxyPanel(s: IslandSettings, battery: BatteryInfo) {
                     Metric(tr("Месяц · мобильная", "Mobile this month"), totals?.month?.let(::hotspotBytes) ?: "—")
                 }
             }
-            GalaxySection(tr("Устройства", "Connections"), Color(0xFFCBB3FF)) {
-                Metric(tr("Модель", "Model"), Build.MODEL)
-                if (hasPen) Metric("S Pen", when (pen) {
-                    true -> tr("Вставлено", "Pen inserted")
-                    false -> tr("Извлечено", "Pen removed")
-                    null -> tr("Ожидание", "Awaiting pen event")
-                })
-                val bluetooth = output == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || output == AudioDeviceInfo.TYPE_BLE_HEADSET ||
-                    output == AudioDeviceInfo.TYPE_BLE_SPEAKER || output == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                val route = when {
-                    bluetooth -> listOfNotNull("Bluetooth", level?.let { "$it%" }).joinToString(" · ")
-                    output == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> tr("Динамик", "Speaker")
-                    output == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || output == AudioDeviceInfo.TYPE_WIRED_HEADSET ->
-                        tr("Наушники", "Headphones")
-                    output == AudioDeviceInfo.TYPE_USB_HEADSET || output == AudioDeviceInfo.TYPE_USB_DEVICE -> "USB"
-                    else -> null
-                }
-                if (route != null) Metric(tr("Аудиовыход", "Audio output"), route)
+            GalaxySection(tr("Устройство и инструменты", "Device and tools"), Color(0xFFCBB3FF)) {
+                GalaxyTools(state?.audioType, state?.storageAvailable)
             }
         }
     }
