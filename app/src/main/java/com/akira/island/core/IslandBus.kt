@@ -5,10 +5,7 @@ import android.view.Display
 import com.akira.island.data.SettingsRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,24 +95,17 @@ object IslandBus {
     @Volatile
     var lastTouch = 0L
 
-    private data class QueuedNotice(val notice: Notice, val revision: Long)
-    // A burst of messages should not disappear behind a single long-lived card.
-    private val queue = Channel<QueuedNotice>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private val messageRevisions = object : LinkedHashMap<String, Long>(128, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?) = size > 256
-    }
+    private val queue = NoticeQueue()
 
     init {
         scope.launch {
-            for (queued in queue) {
+            while (true) {
+                val queued = queue.next()
                 val n = queued.notice
-                val key = n.message?.key
-                fun removed() = key != null && (messageRevisions[key] ?: 0L) != queued.revision
-                if (removed()) continue
                 val s = SettingsRepo.current
                 // «Задержка появления»; подтверждения того, что вы только что сделали (отправлено, оплачено), — сразу
                 if (s.noticeDelayMs > 0 && n.style != NoticeStyle.SENT && n.style != NoticeStyle.PAY_DONE) delay(s.noticeDelayMs.toLong())
-                if (removed()) continue
+                if (!queue.consume(queued)) continue
                 messageDetail.value = false
                 noticeHold.value = false
                 notice.value = n
@@ -124,9 +114,8 @@ object IslandBus {
                 // Уведомление уходит по времени или раньше, если его смахнули кликом
                 withTimeoutOrNull(duration) { notice.first { it?.id != n.id } }
                 // «Пока не смахнёте»: плашка ждёт, пока её не уберут; пришло следующее событие — уступает ему
-                if (message && s.messageSeconds < 0 && notice.value?.id == n.id && waitingIsEmpty()) {
-                    val seen = posted.value
-                    combine(notice, posted) { cur, p -> cur?.id != n.id || p != seen }.first { it }
+                if (message && s.messageSeconds < 0 && notice.value?.id == n.id) {
+                    combine(notice, queue.hasPending) { cur, waiting -> cur?.id != n.id || waiting }.first { it }
                 }
                 // Пока отвечают или листают переписку, карточка остаётся; потом ещё чуть-чуть
                 while (notice.value?.id == n.id && noticeHold.value) {
@@ -154,12 +143,13 @@ object IslandBus {
         }
     }
 
-    /** Сколько событий отправлено в очередь — по нему плашка «пока не смахнёте» узнаёт, что пришло следующее */
-    private val posted = MutableStateFlow(0)
+    fun post(n: Notice) = queue.post(n)
 
-    fun post(n: Notice) {
-        queue.trySend(QueuedNotice(n, n.message?.key?.let { messageRevisions[it] } ?: 0L))
-        posted.value++
+    /** 仅上滑时批量收起。过期手势不影响下一条消息，后续新消息正常入队。 */
+    internal fun hideOnSwipeUp(current: Notice): Boolean {
+        if (!hideNotice(current)) return false
+        queue.hideQueuedFrom(current)
+        return true
     }
 
     /** Close just this presentation, retaining the notification, history and any queued messages. */
@@ -173,12 +163,9 @@ object IslandBus {
 
     /** Invalidate queued copies too, so a notification dismissed in the shade cannot reappear later. */
     fun removeMessage(key: String) {
-        messageRevisions[key] = (messageRevisions[key] ?: 0L) + 1L
+        queue.removeMessage(key)
         notice.value?.takeIf { it.message?.key == key }?.let { hideNotice(it) }
     }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun waitingIsEmpty(): Boolean = queue.isEmpty
 }
 
 /** Команды службе: скриншот без острова, блокировка, выключение и прокрутка по явному жесту. */

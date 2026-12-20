@@ -57,7 +57,7 @@ fun GesturesScreen(onBack: () -> Unit) {
                 "向内滑动可固定活动，向下滑动可展开",
                 s.bubbleGestures, color = Tile.Blue) { value -> SettingsRepo.update { copy(bubbleGestures = value) } }
         }
-        SettingsHint("上滑只收起消息弹窗，保留通知栏中的消息。左滑或右滑可清除对应通知。系统不允许清除时，仅收起弹窗。")
+        SettingsHint("上滑收起当前横幅和同一应用已排队的所有消息弹窗，保留系统通知和消息历史。新消息仍会正常弹出。左滑或右滑只清除当前通知，系统不允许清除时仅收起当前弹窗。")
     }
 
     if (swipeDialog) ChoiceDialog("横向滑动", SideSwipe.entries, s.sideSwipe, ::swipeLabel,

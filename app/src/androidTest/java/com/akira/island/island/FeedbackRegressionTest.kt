@@ -27,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.akira.island.core.*
 import com.akira.island.data.*
+import com.akira.island.service.Inbox
 import com.akira.island.ui.MainActivity
 import com.akira.island.ui.IslandTheme
 import com.akira.island.ui.screens.EventsScreen
@@ -307,6 +308,80 @@ class FeedbackRegressionTest {
             }
         } finally {
             compose.runOnUiThread { com.akira.island.service.Inbox.remove(message.key) }
+        }
+    }
+
+    @Test fun swipeUpSkipsQueuedChatsButKeepsOtherAppsAndNewPosts() {
+        fun banner(key: String, text: String, pkg: String = "sample.chat") =
+            Notice("测试会话", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue, style = NoticeStyle.MESSAGE,
+                message = AppMessage(key, pkg, "聊天", text, null, null, null))
+        val current = banner("group", "当前消息")
+        val pending = banner("other-chat", "另一条会话")
+        val other = banner("other-app", "其他应用的消息", "sample.mail")
+        val fresh = banner("group", "刚收到的新消息")
+        val burst = listOf(current, banner("group", "同一会话的更新"), other, pending)
+        val priorHistory = IslandBus.inbox.value
+        try {
+            compose.runOnUiThread {
+                SettingsRepo.update { copy(messageStyle = MessageStyle.CARD, expandStyle = ExpandStyle.INSTANT,
+                    messageSeconds = 10, noticeDelayMs = 0, historyMinutes = -1, hideWhenSourceOpen = false) }
+                IslandBus.expanded.value = false
+                burst.forEach {
+                    Inbox.add(requireNotNull(it.message), it.title)
+                    IslandBus.post(it)
+                }
+            }
+            compose.waitUntil(3_000) { IslandBus.notice.value?.id == current.id }
+            content { Box(Modifier.fillMaxSize().padding(top = 100.dp)) { IslandOverlay() } }
+            val distance = with(compose.density) { 100.dp.toPx() }
+            compose.onNodeWithText("当前消息").assertIsDisplayed().performTouchInput {
+                swipe(center, center - Offset(0f, distance), durationMillis = 240)
+            }
+            compose.runOnUiThread { IslandBus.post(fresh) }
+            compose.waitUntil(3_000) { IslandBus.notice.value?.id == other.id }
+            compose.onNodeWithText("其他应用的消息").assertIsDisplayed()
+            compose.runOnIdle {
+                assertTrue(IslandBus.inbox.value.map { it.key }.containsAll(listOf("group", "other-chat", "other-app")))
+                assertFalse(IslandBus.hideOnSwipeUp(current))
+                assertTrue(IslandBus.hideNotice(other))
+            }
+            compose.waitUntil(3_000) { IslandBus.notice.value?.id == fresh.id }
+            compose.onNodeWithText("刚收到的新消息").assertIsDisplayed()
+        } finally {
+            compose.runOnUiThread {
+                burst.forEach { IslandBus.removeMessage(requireNotNull(it.message).key) }
+                IslandBus.inbox.value = priorHistory
+            }
+        }
+    }
+
+    @Test fun scrollingLongMessageOnlyHidesQueuedChatsAfterReachingEnd() {
+        val message = AppMessage("long", "sample.long", "聊天", (1..35).joinToString("\n") { "消息第 $it 行" },
+            null, null, null)
+        val current = Notice("长消息", icon = Icons.Rounded.ChatBubble, tint = Tints.Blue,
+            style = NoticeStyle.MESSAGE, message = message)
+        val pending = current.copy(id = current.id + 1000, message = message.copy(key = "waiting", text = "同应用"))
+        val next = current.copy(id = current.id + 2000, message = message.copy(key = "mail", pkg = "sample.mail", text = "邮件"))
+        try {
+            compose.runOnUiThread {
+                SettingsRepo.update { copy(messageSeconds = 10, noticeDelayMs = 0, expandedMaxHeight = 200) }
+                listOf(current, pending, next).forEach(IslandBus::post)
+            }
+            compose.waitUntil(3_000) { IslandBus.notice.value?.id == current.id }
+            content {
+                Box(Modifier.fillMaxSize().padding(top = 100.dp)) {
+                    MessageCard(current, message, SettingsRepo.current, 338.dp, detail = true)
+                }
+            }
+            val card = compose.onNode(hasScrollAction())
+            card.performTouchInput { swipeUp() }
+            compose.runOnIdle { assertEquals(current.id, IslandBus.notice.value?.id) }
+            card.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 100_000f) }
+            compose.waitForIdle()
+            card.performTouchInput { swipeUp() }
+            compose.waitUntil(3_000) { IslandBus.notice.value?.id == next.id }
+        } finally {
+            compose.runOnUiThread { listOf("long", "waiting", "mail").forEach(IslandBus::removeMessage) }
         }
     }
 

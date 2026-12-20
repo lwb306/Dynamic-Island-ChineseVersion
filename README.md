@@ -2,7 +2,7 @@
 
 [下载中文版](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.5.7** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.5.8** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -73,7 +73,7 @@
 
 点按或下滑可展开胶囊，上滑可收起。两个活动同时进行时，第二项活动可以显示为独立气泡。
 
-**消息手势**　上滑只收起消息弹窗，保留系统通知和已保存的灵动岛历史记录。阅读长消息时，滚动到底后再上滑即可收起。左滑或右滑可移除对应的系统通知和历史记录。系统不允许清除时，仅收起弹窗。输入回复时不触发横滑清除。
+**消息手势**　在消息横幅上滑一次，收起当前横幅和同一应用已排队的所有消息弹窗，保留系统通知和已保存的灵动岛历史记录。其他应用的消息按原顺序弹出，上滑后收到的新消息也会正常提醒。阅读长消息时，滚动到底后再上滑即可收起。左滑或右滑可移除对应的系统通知和历史记录。系统不允许清除时，仅收起弹窗。输入回复时不触发横滑清除。
 
 如果系统左上角已有音乐胶囊，可在 **功能 → 动态卡片 → 播放器控件** 下开启 **仅展开时显示音乐**。此选项默认关闭。开启后，灵动岛收起时始终隐藏音乐封面、波形和音乐气泡，三星锁屏与通知面板的播放控件保持原样。开启下滑展开手势后，下拉灵动岛可打开播放器。没有其他卡片时，使用默认轻点手势也能打开播放器。轻点热点等其他卡片仍打开对应详情，来电和响铃优先。
 
@@ -102,7 +102,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.7`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.8`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 

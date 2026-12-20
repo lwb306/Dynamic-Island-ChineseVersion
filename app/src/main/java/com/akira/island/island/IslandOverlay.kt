@@ -961,7 +961,7 @@ internal fun IslandBody(
                                 when (n.swipeAction(IslandBus.notice.value?.id, IslandBus.reply.value?.noticeId == n.id,
                                         dx, dy, threshold, side)) {
                                     NoticeSwipe.NONE -> Unit
-                                    NoticeSwipe.HIDE_BANNER -> if (IslandBus.hideNotice(n) && n.message != null) haptic()
+                                    NoticeSwipe.HIDE_BANNER -> if (IslandBus.hideOnSwipeUp(n) && n.message != null) haptic()
                                     NoticeSwipe.CLEAR_NOTIFICATION -> {
                                         val key = n.message?.key
                                         if (key != null && NotifListener.dismiss(key)) haptic()

@@ -610,7 +610,7 @@ private fun Modifier.hideAtScrollEnd(scroll: ScrollState, notice: Notice, haptic
                 if (change.pressed) continue
                 val delta = change.position - down.position
                 if (!scroll.canScrollForward && isUpwardSwipe(delta.x, delta.y, threshold) &&
-                    IslandBus.hideNotice(notice)) haptic()
+                    IslandBus.hideOnSwipeUp(notice)) haptic()
                 break
             }
         }
