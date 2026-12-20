@@ -10,13 +10,14 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateRectAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -63,6 +65,7 @@ import com.akira.island.data.IslandSettings
 import com.akira.island.service.HotspotStatus
 import com.akira.island.service.HotspotTraffic
 import com.akira.island.service.SamsungHotspot
+import com.akira.island.ui.PageRateEffect
 import java.util.Locale
 
 @Composable
@@ -90,7 +93,8 @@ internal fun HotspotDetails(status: HotspotStatus) {
 @Composable
 internal fun TabbedPages(act: Act, s: IslandSettings, motion: TabMotion, body: @Composable (Act) -> Unit) {
     val locked by IslandBus.locked.collectAsState()
-    val pages = LocalActivities.current.hotspotPages()
+    val activities = LocalActivities.current
+    val pages = remember(activities) { activities.hotspotPages() }
     if (locked || LocalIslandPreview.current || pages.isEmpty()) {
         body(act)
         return
@@ -104,13 +108,12 @@ internal fun TabbedPages(act: Act, s: IslandSettings, motion: TabMotion, body: @
             body(act)
             return@Column
         }
-        AnimatedContent(
-            targetState = act,
-            contentKey = { it.id },
+        val transition = updateTransition(act.id, label = "tab body")
+        PageRateEffect(transition.currentState != transition.targetState || transition.isRunning)
+        transition.AnimatedContent(
             contentAlignment = Alignment.TopCenter,
-            label = "tab body",
             transitionSpec = {
-                val direction = if (reduced) 0 else motion.direction(targetState.id)
+                val direction = if (reduced) 0 else motion.direction(targetState)
                 val change = if (direction == 0) {
                     fadeIn(tween(duration)) togetherWith fadeOut(tween(duration))
                 } else {
@@ -120,7 +123,11 @@ internal fun TabbedPages(act: Act, s: IslandSettings, motion: TabMotion, body: @
                 }
                 change.using(SizeTransform { _, _ -> tween(duration, easing = SoftExpansionEasing) })
             },
-        ) { page -> Box(Modifier.fillMaxWidth()) { body(page) } }
+        ) { id ->
+            // 只按页面切换，热点人数变化等内容更新不重新开启动画。
+            val page = sceneActivity(id, act.id, act)
+            Box(Modifier.fillMaxWidth()) { body(page) }
+        }
     }
 }
 
@@ -129,6 +136,8 @@ private fun HotspotTabs(pages: List<Act>, selected: String, motion: TabMotion, d
     val haptic = rememberHaptic()
     val scroll = rememberScrollState()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val style = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium.island)
+    val normal = effectiveTextColor(Color.White, style, customizable = true)
     val bounds = remember { mutableStateMapOf<String, Rect>() }
     val target = bounds[selected]
     val indicator = target?.let {
@@ -170,13 +179,14 @@ private fun HotspotTabs(pages: List<Act>, selected: String, motion: TabMotion, d
                 is Act.ChargingA, is Act.PayA, is Act.NoticeA -> continue
             }
             val active = selected == page.id
-            val color by animateColorAsState(if (active) Color(0xFF99CDFF) else Color.White,
+            // 每帧只重绘文字和底色，避免标签栏重新排版。
+            val color = animateColorAsState(if (active) Color(0xFF99CDFF) else normal,
                 tween(duration / 2), label = "tab title")
-            val fill by animateColorAsState(Color.White.copy(alpha = if (active) 0f else .12f),
+            val fill = animateColorAsState(Color.White.copy(alpha = if (active) 0f else .12f),
                 tween(duration, easing = SoftExpansionEasing), label = "tab background")
             Box(Modifier.onPlaced { bounds[page.id] = Rect(it.positionInParent(), it.size.toSize()) }
                 .clip(CircleShape)
-                .background(fill)
+                .drawBehind { drawRect(fill.value) }
                 .selectable(active, role = Role.Tab) {
                     if (!active) {
                         haptic()
@@ -184,8 +194,7 @@ private fun HotspotTabs(pages: List<Act>, selected: String, motion: TabMotion, d
                         Controls.expand(page.id)
                     }
                 }.heightIn(min = 38.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-                Text(title, color = color,
-                    fontSize = 14.sp, fontWeight = FontWeight.Medium.island, maxLines = 1)
+                BasicText(title, style = style, maxLines = 1, color = { color.value })
             }
         }
     }

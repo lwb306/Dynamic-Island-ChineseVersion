@@ -138,6 +138,7 @@ import com.akira.island.service.NavScreen
 import com.akira.island.service.NotifListener
 import com.akira.island.service.Inbox
 import com.akira.island.service.PayMonitor
+import com.akira.island.ui.PageRateEffect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -177,7 +178,7 @@ private fun Act.motionFrame(expanded: Boolean): Frame {
 }
 
 @Composable
-private fun sceneActivity(frame: Frame, target: Frame, activity: Act): Act {
+internal fun <T> sceneActivity(frame: T, target: T, activity: Act): Act {
     val last = remember(frame) { arrayOf(activity) }
     if (frame == target) {
         SideEffect { last[0] = activity }
@@ -729,6 +730,9 @@ internal fun IslandBody(
     val accent = primary.surfaceAccent()
     val scene = primary.motionFrame(expanded)
     val frames = updateTransition(scene, label = "island")
+    PageRateEffect(!preview && s.expandStyle != ExpandStyle.INSTANT &&
+        frames.currentState.expanded && frames.targetState.expanded &&
+        frames.currentState.activityId != frames.targetState.activityId)
     val gradientMedia = (primary as? Act.MediaA)?.m?.takeIf { expanded && s.playerGradient && !calibrating }
     val playerLightActive = gradientMedia != null
     val playerTouch = remember(playerLightActive) { mutableStateOf(PlayerLightTouch()) }

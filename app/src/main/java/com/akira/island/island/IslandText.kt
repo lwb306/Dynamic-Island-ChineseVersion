@@ -38,7 +38,7 @@ internal fun resolveIslandTextColor(original: Color, custom: Color?): Color {
 }
 
 @Composable
-private fun effectiveTextColor(color: Color, style: TextStyle, customizable: Boolean): Color {
+internal fun effectiveTextColor(color: Color, style: TextStyle, customizable: Boolean): Color {
     val original = when {
         color != Color.Unspecified -> color
         style.color != Color.Unspecified -> style.color

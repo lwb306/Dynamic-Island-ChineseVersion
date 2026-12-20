@@ -13,6 +13,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -205,8 +206,9 @@ private fun AppRoot(launcherSettingsRequest: Int) {
 
         Box(Modifier.fillMaxSize().background(Ui.Bg)) {
             val key = stack.lastOrNull()?.name ?: "tab$tab"
-            AnimatedContent(
-                targetState = key,
+            val nav = updateTransition(key, label = "nav")
+            PageRateEffect(nav.currentState != nav.targetState || nav.isRunning)
+            nav.AnimatedContent(
                 transitionSpec = {
                     if (targetState.startsWith("tab") && initialState.startsWith("tab")) {
                         fadeIn(tween(220)) togetherWith fadeOut(tween(120))
@@ -216,7 +218,6 @@ private fun AppRoot(launcherSettingsRequest: Int) {
                         (slideInHorizontally { -it / 8 } + fadeIn()) togetherWith (slideOutHorizontally { it / 4 } + fadeOut())
                     }
                 },
-                label = "nav",
             ) { k ->
                 CompositionLocalProvider(LocalBottomBarHeight provides bottomBarHeight) {
                     when (k) {

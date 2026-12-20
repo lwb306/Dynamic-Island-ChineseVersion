@@ -13,6 +13,11 @@ class BriefPresentationTest {
         weatherCity = "Test city", latitude = 50.0, longitude = 30.0)
     private val weather = WeatherInfo("Test city", 12.0, 0, now)
 
+    @Test fun clockWeatherAndStepsShareOneAccessiblePageOrder() {
+        assertEquals(listOf(BriefPage.CLOCK, BriefPage.WEATHER, BriefPage.STEPS), BriefPage.entries)
+        assertEquals(listOf("日期和时间", "天气", "今日步数"), BriefPage.entries.map { it.title })
+    }
+
     @Test fun oldExtrasKeepTheirSourcesAndDoNotOptIntoBrief() {
         val old = Json.decodeFromString<ExtraSettings>("""{"steps":true,"analogClock":true,"weatherEnabled":true,"weatherCity":"Test city","latitude":50.0,"longitude":30.0,"apps":["example.app"]}""")
         assertFalse(old.briefEnabled)

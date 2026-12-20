@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.Density
 import com.akira.island.data.IslandFont
 import com.akira.island.data.IslandSettings
 import com.akira.island.ui.Inter
+import com.akira.island.ui.LocalPageRate
+import com.akira.island.ui.rememberPageRate
 import java.io.File
 
 /**
@@ -113,7 +115,10 @@ fun IslandTheme(content: @Composable () -> Unit) {
     val family = IslandType.family
     val shift = IslandType.shift
     val typography = remember(family, shift) { islandTypography(family) }
-    MaterialTheme(colorScheme = darkColorScheme(), typography = typography, content = content)
+    // 无障碍服务的悬浮窗独立于设置 Activity，预览嵌入设置时则共用同一个窗口。
+    CompositionLocalProvider(LocalPageRate provides rememberPageRate()) {
+        MaterialTheme(colorScheme = darkColorScheme(), typography = typography, content = content)
+    }
 }
 
 /**

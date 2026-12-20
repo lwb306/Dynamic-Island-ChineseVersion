@@ -113,7 +113,6 @@ class FollowupRegressionTest {
         compose.onNodeWithTag("brief-panel").assertIsDisplayed()
         compose.onNodeWithTag("panel-weather").assertDoesNotExist()
         compose.onNodeWithTag("brief-next").performClick()
-        compose.onNodeWithTag("brief-next").performClick()
         compose.onNodeWithTag("brief-weather-city").assertTextEquals("Moscow")
         screenshot("weather-brief")
     }

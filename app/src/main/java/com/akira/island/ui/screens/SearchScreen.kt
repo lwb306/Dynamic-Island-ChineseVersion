@@ -101,7 +101,7 @@ private fun searchCatalog(): List<SearchItem> {
         SearchItem("歌词", features, Screen.LYRICS, "同步 滚动 音乐 偏移"),
         SearchItem("系统横幅", features, Screen.BANNERS, "重复 消息 通知 弹窗"),
         SearchItem("更多控件", features, Screen.EXTRAS, "快捷方式 联系人 应用 天气 步数 时钟 音量 亮度"),
-        SearchItem("概览", features, Screen.EXTRAS, "时钟 日期 计步 天气 页面"),
+        SearchItem("概览", features, Screen.EXTRAS, "时钟 日期 天气 计步 今日步数 页面"),
         SearchItem("应用图标", "关于", Screen.LAUNCHER, "隐藏 桌面 启动器 磁贴"),
         SearchItem("权限", features, Screen.PERMISSIONS, "访问 无障碍 受限设置 授权"),
         SearchItem("保持灵动岛运行", features, Screen.KEEPALIVE, "后台 重启 停止 电池 保活"),

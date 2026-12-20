@@ -154,7 +154,7 @@ fun IslandTheme(followSystem: Boolean = false, content: @Composable () -> Unit) 
         } else null
     }
     val palette = remember(systemScheme, dark) { systemScheme?.appPalette(dark) ?: DefaultPalette }
-    CompositionLocalProvider(LocalPalette provides palette) {
+    CompositionLocalProvider(LocalPalette provides palette, LocalPageRate provides rememberPageRate()) {
         MaterialTheme(
             colorScheme = systemScheme ?: DefaultScheme,
             typography = InterTypography,

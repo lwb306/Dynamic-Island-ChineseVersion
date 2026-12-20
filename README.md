@@ -2,7 +2,7 @@
 
 [下载中文版](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.5.8** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.5.9** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -26,6 +26,12 @@
 **新版只提供简体中文。** 使用旧版中文版的用户可直接覆盖升级。即使旧版选择了其他语言或跟随系统，更新后也会自动显示简体中文，无需重置。原有位置、外观、卡片开关、手势和快捷方式会保留。
 
 界面和识别规则分别处理。系统时钟、热点、媒体和通知等功能支持中文与英文识别，已移除俄语匹配规则。其他应用发送的消息、歌曲名和联系人姓名保留原文。
+
+## 切页与概览
+
+在 **功能 → 更多控件 → 概览** 中开启概览。展开空闲灵动岛，第一页显示日期和时间，向左滑动一次或点右箭头就能看天气，再翻一页是今日步数。天气沿用原来选择的城市。还没设置城市时，可在 **更多控件 → 天气** 中选择并启用。锁屏时隐藏天气、城市和步数。
+
+翻动概览、在热点、常用功能和设备间切换，或进入其他设置页面时，应用会在动画期间向系统请求最高 **120 Hz**。切换结束或窗口隐藏后恢复原设置。实际帧率受屏幕、系统调度、负载和省电模式影响。均衡器帧率和手机全局刷新率设置保持不变。
 
 ## Galaxy S26 Ultra 适配
 
@@ -102,7 +108,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.8`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.9`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 

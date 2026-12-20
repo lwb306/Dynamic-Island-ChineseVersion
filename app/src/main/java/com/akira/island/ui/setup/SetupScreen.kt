@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -75,6 +76,7 @@ import com.akira.island.island.PreviewScene
 import com.akira.island.ui.Group
 import com.akira.island.ui.GroupItem
 import com.akira.island.ui.LocalCompactSettings
+import com.akira.island.ui.PageRateEffect
 import com.akira.island.ui.Perms
 import com.akira.island.ui.Pos
 import com.akira.island.ui.Tile
@@ -163,15 +165,15 @@ internal fun SetupFlow(
                     Box(Modifier.weight(1f).height(4.dp).background(tint, CircleShape))
                 }
             }
-            AnimatedContent(
-                targetState = step,
+            val navigation = updateTransition(step, label = "setup screen")
+            PageRateEffect(navigation.currentState != navigation.targetState || navigation.isRunning)
+            navigation.AnimatedContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 transitionSpec = {
                     val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
                     (fadeIn(tween(220)) + slideInHorizontally(tween(240)) { direction * it / 10 }) togetherWith
                         (fadeOut(tween(130)) + slideOutHorizontally(tween(190)) { -direction * it / 12 })
                 },
-                label = "setup screen",
             ) { current ->
                 CompositionLocalProvider(LocalCompactSettings provides true) {
                     Column(

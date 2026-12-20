@@ -48,12 +48,12 @@ fun ExtrasScreen(onBack: () -> Unit) {
     }
     Page("更多控件", onBack) {
         GroupToggle(Pos.Single, Icons.Rounded.Dashboard, "概览",
-            "在空闲灵动岛的展开面板中分三页显示时钟、步数和天气",
+            "展开空闲灵动岛，依次查看日期和时间、天气、今日步数",
             s.briefEnabled, color = Tile.Purple) { ExtrasRepo.update { copy(briefEnabled = it) } }
         if (s.briefEnabled) {
             GroupItem(Pos.Single, Icons.Rounded.Schedule, "时钟样式", s.briefClockStyle.title,
                 color = Tile.Purple, onClick = { clockStyle = true })
-            SettingsHint("概览可显示已启用的步数统计和所选城市的天气。快捷方式和控件位于下方。解锁后才会显示步数、天气和快捷方式。")
+            SettingsHint("第二页显示所选城市的天气，第三页显示今日步数。解锁后才会显示天气、步数和下方的快捷方式。")
         }
         GroupToggle(Pos.Single, Icons.Rounded.Tune, "控件",
             "在空闲灵动岛的展开面板中显示音量、亮度和通话记录", s.controls, color = Tile.Indigo) {
