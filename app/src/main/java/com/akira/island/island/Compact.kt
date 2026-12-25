@@ -124,6 +124,8 @@ import com.akira.island.data.ExpandStyle
 import com.akira.island.data.MessageStyle
 import com.akira.island.data.MessageIconMode
 import com.akira.island.data.MessageIconPosition
+import com.akira.island.data.GalaxyUltra
+import com.akira.island.data.messageTopDp
 import com.akira.island.data.retainedNotificationCount
 import androidx.compose.foundation.verticalScroll
 import com.akira.island.data.SettingsRepo
@@ -150,6 +152,17 @@ internal fun compactCapsuleHeight(act: Act, s: IslandSettings): Dp =
 
 /** Свободное место над камерой посередине — содержимое туда не заходит. */
 fun compactGap(s: IslandSettings): Dp = s.cameraGap.dp.coerceAtLeast(8.dp)
+
+private fun messageCameraGap(s: IslandSettings): Dp =
+    if (GalaxyUltra.current) maxOf(30.dp, compactGap(s)) else compactGap(s)
+
+/** 胶囊的首行分列避开摄像头，后续文字和居中头像从安全区开始。 */
+@Composable
+private fun messageClearance(s: IslandSettings, belowStatusBar: Boolean): Dp {
+    if (belowStatusBar) return 0.dp
+    val bar = statusBarHeight()
+    return (bar - s.messageTopDp(bar.value).dp - s.heightDp.dp).coerceAtLeast(0.dp)
+}
 
 /** Самое широкое содержимое одной боковой части. */
 fun sideMax(s: IslandSettings): Dp = activeHeight(s) * 2.6f
@@ -692,7 +705,7 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
                 }
                 Text(m.appName, color = dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!belowStatusBar) Spacer(Modifier.width(compactGap(s)))
+            if (!belowStatusBar) Spacer(Modifier.width(messageCameraGap(s)))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text("刚刚", color = dim, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 Spacer(Modifier.width(4.dp))
@@ -706,7 +719,7 @@ internal fun MessageCard(n: Notice, m: AppMessage, s: IslandSettings, @Suppress(
                 }
             }
         }
-        Spacer(Modifier.height(if (belowStatusBar) 4.dp else (messageTop(s) - s.heightDp.dp).coerceAtLeast(4.dp)))
+        Spacer(Modifier.height(messageClearance(s, belowStatusBar) + 4.dp))
         // Ниже шапки — крупнее или мельче по «Размеру содержимого»; шапка у камеры остаётся как есть
         Scaled(s.contentScale) {
             Column {
@@ -850,7 +863,7 @@ private fun MessagePill(n: Notice, m: AppMessage, s: IslandSettings, belowStatus
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(if (belowStatusBar) 8.dp else compactGap(s)))
+            Spacer(Modifier.width(if (belowStatusBar) 8.dp else messageCameraGap(s)))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(m.appName, color = dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false))
@@ -863,6 +876,7 @@ private fun MessagePill(n: Notice, m: AppMessage, s: IslandSettings, belowStatus
                 }
             }
         }
+        Spacer(Modifier.height(messageClearance(s, belowStatusBar)))
         Scaled(s.contentScale) {
             Column {
                 if (showIcon && iconPosition == MessageIconPosition.CENTER) {
@@ -928,7 +942,7 @@ fun messageTop(s: IslandSettings): Dp {
 internal fun statusBarHeight(): Dp {
     val res = LocalContext.current.resources
     val density = LocalDensity.current
-    return remember(res, density) {
+    return remember(res, density, LocalConfiguration.current.orientation) {
         @Suppress("DiscouragedApi", "InternalInsetResource")
         val id = res.getIdentifier("status_bar_height", "dimen", "android")
         if (id > 0) with(density) { res.getDimensionPixelSize(id).toDp() } else 24.dp
@@ -1249,7 +1263,7 @@ private fun MessageIcon(m: AppMessage, s: IslandSettings, belowStatusBar: Boolea
     val inbox by IslandBus.inbox.collectAsState()
     val count = if (LocalIslandPreview.current) m.history.size.coerceAtLeast(1)
         else retainedNotificationCount(m.key, inbox.map { it.key })
-    CompactRow(h, if (belowStatusBar) 8.dp else compactGap(s), sideMax(s),
+    CompactRow(h, if (belowStatusBar) 8.dp else messageCameraGap(s), sideMax(s),
         left = { AppIcon(m.appIcon, h * 0.55f, Ios.chatbubble, Tints.Blue) },
         right = { Text(count.toString(), color = Color.White, fontSize = 15.sp, style = Digits,
             maxLines = 1, softWrap = false) },

@@ -50,9 +50,11 @@ import com.akira.island.data.LandscapeMode
 import com.akira.island.data.LockScreenMode
 import com.akira.island.data.SettingsRepo
 import com.akira.island.data.GalaxyUltra
+import com.akira.island.data.panelDropRoomDp
 import com.akira.island.data.shouldUpdateDeadlines
 import com.akira.island.island.Egg
 import com.akira.island.island.ISLAND_PAD_DP
+import com.akira.island.island.islandVerticalPlacement
 import com.akira.island.island.IslandOverlay
 import com.akira.island.island.IslandTheme
 import com.akira.island.island.IslandType
@@ -586,10 +588,10 @@ class IslandService : AccessibilityService() {
      * в альбомной ориентации — такая же полоса вдоль края с камерой. Возвращает true, если что-то поменялось.
      */
     private fun placeDisplayWindow(s: IslandSettings, rotation: Int): Boolean {
-        val band = dp(GalaxyUltra.bandDp(windowBandDp(s), compactBand && rotation == 0, s.heightDp, s.activeExtra))
-        val offsetDp = s.topOffsetDp - ISLAND_PAD_DP
-        val offset = if (offsetDp % 1f == 0f) dp(offsetDp.toInt()) else
-            kotlin.math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, offsetDp, resources.displayMetrics)).toInt()
+        val vertical = islandVerticalPlacement(s, resources.displayMetrics.density, rotation == 0 && !IslandBus.landscape.value)
+        val band = dp(GalaxyUltra.bandDp(windowBandDp(s), compactBand && rotation == 0, s.heightDp, s.activeExtra)) +
+            vertical.capsuleY
+        val offset = vertical.windowY
         val p = displayParams
         val old = listOf(p.width, p.height, p.x, p.y, p.gravity)
         if (rotation == 0) {
@@ -760,7 +762,7 @@ class IslandService : AccessibilityService() {
     private fun windowBandDp(s: IslandSettings): Int = maxOf(
         (WINDOW_BAND_DP * maxOf(1f, s.contentScale / 100f)).toInt(),
         s.expandedMaxHeight.coerceIn(180, 480) + 2 * ISLAND_PAD_DP,
-    ) + if (s.expandBelowStatusBar) 96 else 0
+    ) + s.panelDropRoomDp
 
     private fun dp(v: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()

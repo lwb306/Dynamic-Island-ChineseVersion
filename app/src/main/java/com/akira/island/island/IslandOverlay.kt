@@ -126,6 +126,9 @@ import com.akira.island.data.usesCardSurface
 import com.akira.island.data.BubbleSide
 import com.akira.island.data.Elasticity
 import com.akira.island.data.MessageStyle
+import com.akira.island.data.MessagePosition
+import com.akira.island.data.customMessageTopDp
+import com.akira.island.data.messageTopDp
 import com.akira.island.data.ExpandStyle
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.sideSwipe
@@ -142,6 +145,7 @@ import com.akira.island.ui.PageRateEffect
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /** Пример активности для подбора ширины: стрелка направо и «300 м». */
@@ -155,6 +159,20 @@ val CalibrationRed = Color(0xFFFF6B6B)
 
 /** Запас вокруг острова в окне: под тень, «желе» и пузырь. */
 const val ISLAND_PAD_DP = 12
+
+/** 两条顶边分别取整，避免微调通知时，原胶囊或展开卡片跟着偏移一个像素。 */
+internal data class IslandVerticalPlacement(val windowY: Int, val capsuleY: Int, val customY: Int)
+
+internal fun islandVerticalPlacement(s: IslandSettings, density: Float, portrait: Boolean): IslandVerticalPlacement {
+    // 保留旧版窗口的取整方式，兼容原先校准好的胶囊。
+    val offsetDp = s.topOffsetDp - ISLAND_PAD_DP
+    val offsetPx = offsetDp * density
+    val origin = if (offsetDp % 1f == 0f) offsetPx.toInt() else kotlin.math.round(offsetPx).toInt()
+    if (!portrait || s.messagePosition != MessagePosition.CUSTOM) return IslandVerticalPlacement(origin, 0, 0)
+    val message = (s.customMessageTopDp * density).roundToInt() - (ISLAND_PAD_DP * density).roundToInt()
+    val window = minOf(origin, message)
+    return IslandVerticalPlacement(window, origin - window, message - window)
+}
 
 private data class Frame(
     val activityId: String,
@@ -528,7 +546,9 @@ fun IslandOverlay(
 @Composable
 internal fun CameraWakeTarget(s: IslandSettings, onBounds: (Rect) -> Unit, onWake: () -> Unit) {
     val label = "显示灵动岛"
-    Box(Modifier.layout { measurable, constraints ->
+    val portrait = !IslandBus.landscape.collectAsState().value
+    val headroom = with(LocalDensity.current) { islandVerticalPlacement(s, density, portrait).capsuleY.toDp() }
+    Box(Modifier.padding(top = headroom).layout { measurable, constraints ->
         val p = measurable.measure(constraints)
         val room = ((constraints.maxWidth - s.widthDp.dp.roundToPx() - 2 * ISLAND_PAD_DP.dp.roundToPx()) / 2).coerceAtLeast(0)
         layout(p.width, p.height) { p.place(s.offsetXDp.dp.roundToPx().coerceIn(-room, room), 0) }
@@ -565,11 +585,16 @@ internal fun IslandRow(
     val detail by IslandBus.messageDetail.collectAsState()
     val bubbleDiameter = compactCapsuleHeight(primary, s)
     val landscape = !LocalIslandPreview.current && IslandBus.landscape.collectAsState().value
-    val moveBelow = !calibrating && !wrapPreview && !landscape && rotation == 0 &&
+    val portrait = !landscape && rotation == 0
+    val vertical = islandVerticalPlacement(s, LocalDensity.current.density, portrait && !LocalIslandPreview.current)
+    val positionable = !calibrating && !wrapPreview && portrait
+    val messagePopup = positionable && primary is Act.NoticeA && primary.n.style == NoticeStyle.MESSAGE
+    val moveBelow = positionable &&
         shouldDropBelowStatusBar(primary, showExpanded, s, detail && !LocalIslandPreview.current)
-    val below = if (moveBelow) (statusBarHeight() + 4.dp - s.topOffsetDp.dp).coerceAtLeast(0.dp) else 0.dp
-    // Start the message's size animation at the card anchor, without crossing the status bar.
-    val messagePopup = moveBelow && primary is Act.NoticeA && primary.n.style == NoticeStyle.MESSAGE
+    val bar = if (moveBelow || messagePopup) statusBarHeight() else 0.dp
+    val below = if (moveBelow && !messagePopup) (bar + 4.dp - s.topOffsetDp.dp).coerceAtLeast(0.dp) else 0.dp
+    val messageTop = if (messagePopup) s.messageTopDp(bar.value).dp else 0.dp
+    // 消息首帧就使用目标位置，详情和快速回复不重新定位。其他卡片沿用原展开动画。
     val drop = animateDpAsState(below, if (messagePopup || s.reduceEffects || s.expandStyle == ExpandStyle.INSTANT)
         snap() else islandSpec(s), label = "belowStatusBar")
     val reportCompactWidth: (Int) -> Unit = remember { { compactWidth.intValue = it } }
@@ -578,7 +603,8 @@ internal fun IslandRow(
         content = {
             BubbleSlot(bubbleVisible, bubbleAct, s, bubbleDiameter, onBubbleBounds, left)
             IslandBody(primary, showExpanded, s, lyrics, battery, calibrating, onBodyBounds,
-                onBackdropShape, onBackdropSampler, onCompactWidth = reportCompactWidth, rotation = rotation, belowStatusBar = moveBelow)
+                onBackdropShape, onBackdropSampler, onCompactWidth = reportCompactWidth, rotation = rotation,
+                belowStatusBar = moveBelow || (messagePopup && messageTop >= bar))
         },
     ) { children, constraints ->
         val pad = ISLAND_PAD_DP.dp.roundToPx()
@@ -588,16 +614,20 @@ internal fun IslandRow(
         val maxBodyWidth = if (wrapPreview || !constraints.hasBoundedWidth) Constraints.Infinity
             else islandBodyWidthLimit(constraints.maxWidth, pad, bubbleSpace)
         val loose = Constraints(maxWidth = maxBodyWidth, maxHeight = constraints.maxHeight)
-        val dy = (if (messagePopup) below else drop.value).roundToPx().coerceAtLeast(0)
+        val dy = when {
+            !messagePopup -> vertical.capsuleY + drop.value.roundToPx().coerceAtLeast(0)
+            s.messagePosition == MessagePosition.CUSTOM -> vertical.customY
+            else -> (messageTop - s.topOffsetDp.dp).roundToPx().coerceAtLeast(0)
+        }
         val bodyMaxHeight = if (constraints.hasBoundedHeight) (constraints.maxHeight - dy).coerceAtLeast(0) else Constraints.Infinity
         val body = children[1].measure(loose.copy(maxHeight = bodyMaxHeight))
         val bubble = children[0].measure(loose)
         val width = if (constraints.hasBoundedWidth && !wrapPreview) constraints.maxWidth
             else (body.width + 2 * (bubble.width + pad)).coerceIn(constraints.minWidth, constraints.maxWidth)
-        layout(width, maxOf(body.height + dy, bubble.height).coerceIn(constraints.minHeight, constraints.maxHeight)) {
+        layout(width, maxOf(body.height + dy, bubble.height + vertical.capsuleY).coerceIn(constraints.minHeight, constraints.maxHeight)) {
             val placement = islandPlacement(width, body.width, compactWidth.intValue, bubble.width,
                 slot.value.roundToPx(), pad, offset, left)
-            bubble.place(placement.bubbleX, 0)
+            bubble.place(placement.bubbleX, vertical.capsuleY)
             body.place(placement.bodyX, dy)
         }
     }
@@ -605,8 +635,8 @@ internal fun IslandRow(
 
 /** Нужно ли опускать остров под строку состояния: всё, что шире/выше компактной капсулы у камеры. */
 internal fun shouldDropBelowStatusBar(primary: Act, showExpanded: Boolean, s: IslandSettings, detail: Boolean = false): Boolean {
-    // Message popups and their detail/reply views share the same top edge in every style.
-    if (primary is Act.NoticeA && primary.n.style == NoticeStyle.MESSAGE) return true
+    if (primary is Act.NoticeA && primary.n.style == NoticeStyle.MESSAGE)
+        return s.messagePosition == MessagePosition.STATUS_BAR
     if (!s.expandBelowStatusBar) return false
     if (showExpanded) return true
     return when (primary) {

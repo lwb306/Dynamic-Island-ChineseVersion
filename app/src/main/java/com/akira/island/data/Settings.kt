@@ -117,7 +117,7 @@ enum class BubbleSide(val title: String) {
 @Serializable
 enum class MessageStyle(val title: String, val hint: String) {
     CARD("卡片", "灵动岛从屏幕顶部展开，显示头像、文字和按钮"),
-    PILL("胶囊", "用小胶囊显示名称和一行文字，竖屏时在状态栏下方弹出"),
+    PILL("胶囊", "显示名称和一行消息，点按可展开详情"),
     ICON("紧凑计数", "仅显示应用图标和消息数量，点按即可阅读。"),
 }
 
@@ -464,6 +464,9 @@ data class IslandSettings(
     val galaxyPenEvents: Boolean = true,
     val galaxyMobileUsage: Boolean = false,
     val galaxyThermalEvents: Boolean = false,
+    val messagePosition: MessagePosition = MessagePosition.CAPSULE,
+    /** 自定义时距屏幕顶部的距离，以 0.1 dp 保存。切换对齐方式时保留。 */
+    val messageTopTenths: Int? = null,
 
 ) {
     val notificationIconPosition: MessageIconPosition

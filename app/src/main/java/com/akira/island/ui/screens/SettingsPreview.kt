@@ -28,6 +28,7 @@ import com.akira.island.core.GlassTilt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import com.akira.island.data.SettingsRepo
+import com.akira.island.data.MessageStyle
 import com.akira.island.island.Act
 import com.akira.island.island.AppearancePreview
 import com.akira.island.island.ISLAND_PAD_DP
@@ -95,6 +96,7 @@ fun SettingsPreview(
             } else if (onCardChange == null) {
                 val label = when {
                     event != null -> "示例事件"
+                    notificationStyle -> s.messageStyle.title
                     twoActivities && scene != PreviewScene.IDLE && scene != PreviewScene.MESSAGE -> "音乐和计时器"
                     card -> "展开后的卡片"
                     else -> "胶囊"
@@ -105,6 +107,8 @@ fun SettingsPreview(
         }
         val previewHeight = when {
             previewPlacement -> 148.dp
+            notificationStyle && s.messageStyle == MessageStyle.CARD -> if (compact) 148.dp else 180.dp
+            notificationStyle -> if (compact) 112.dp else 132.dp
             card || softPreview -> if (compact) 128.dp else 155.dp
             else -> if (compact) 62.dp else 85.dp
         }

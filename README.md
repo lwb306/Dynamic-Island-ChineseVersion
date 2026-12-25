@@ -2,7 +2,7 @@
 
 [下载中文版](https://github.com/lwb306/Dynamic-Island-ChineseVersion/releases)
 
-灵动岛中文版 **1.7.5.9** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
+灵动岛中文版 **1.7.5.10** 基于上游 Dynamic Island **1.7.4**，支持 **Android 8.0 及以上版本**。它在前置摄像头附近显示可交互的胶囊，用于控制音乐、回复通知、查看来电、导航和下载进度，也提供计时器、秒表、手电筒和天气。[上游项目](https://github.com/Arusaky/Dynamic-Island-)
 
 ## 中文版与原版的区别
 
@@ -75,7 +75,13 @@
 | 下载、充电和支付 | 查看下载进度、充电状态和受支持应用的支付提示 |
 | 空闲胶囊 | 查看时钟和电量，展开后使用天气、计时器、秒表或手电筒 |
 
-竖屏时，灵动岛的新消息在状态栏下方 4 dp 处弹出，与开启「在状态栏下方显示卡片」后的展开卡片顶部对齐。单行胶囊、完整卡片和消息计数使用相同的起始位置，打开详情或回复时保持顶部不动。
+**通知位置**　在 **功能 → 通知 → 通知位置** 中，可以为竖屏消息单独选择位置。卡片、单行胶囊和紧凑计数共用这个位置。点开详情或快速回复时，顶部保持不动。
+
+- **对齐胶囊** 是默认选项。新消息与收起的胶囊顶部平齐，首行中间为前置摄像头留出空间。
+- **状态栏下方** 沿用上一版的显示位置。在状态栏下方展开卡片时，两者顶部对齐。
+- **自定义** 按距屏幕顶部的距离定位。拖动滑块会自动切换到自定义，数值越小越靠上。点按加减号可按 0.1 dp 微调，调整范围为 0 至 120 dp。
+
+这些选项只移动消息横幅，不改变胶囊、展开卡片或来电提示的位置。横屏继续使用原有布局。
 
 点按或下滑可展开胶囊，上滑可收起。两个活动同时进行时，第二项活动可以显示为独立气泡。
 
@@ -108,7 +114,7 @@
 .\gradlew.bat testDebugUnitTest assembleDebug
 ```
 
-macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.9`。
+macOS 或 Linux 使用 `./gradlew testDebugUnitTest assembleDebug`。调试 APK 位于 `app/build/outputs/apk/debug/app-debug.apk`。维护者可运行 `assembleRelease` 构建发布包，并使用中文版发布密钥签署。发布附件名为 `DynamicIsland.apk`，标签应与应用版本一致，例如 `v1.7.5.10`。
 
 可使用 `apksigner verify --print-certs` 核对中文版发布证书的 SHA-256 指纹。
 

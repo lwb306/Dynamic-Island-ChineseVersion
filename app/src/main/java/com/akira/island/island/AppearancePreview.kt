@@ -8,12 +8,17 @@ import android.graphics.Path as AndroidPath
 import android.graphics.Shader
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -23,6 +28,8 @@ import androidx.compose.ui.semantics.testTag
 import com.akira.island.core.*
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.MessageStyle
+import com.akira.island.data.MAX_MESSAGE_TOP_TENTHS
+import com.akira.island.data.messageTopDp
 import androidx.compose.runtime.rememberUpdatedState
 
 internal val LocalIslandPreview = staticCompositionLocalOf { false }
@@ -39,7 +46,7 @@ fun AppearancePreview(s: IslandSettings, card: Boolean, scene: PreviewScene, eve
         artworkSecondaryAccent = Color(0xFFF18A9B)) }
     val media = sampleMedia.copy(playing = !s.reduceEffects)
     val timer = remember { TimerState(300_000, SystemClock.elapsedRealtime() + 192_000, pausedLeft = 192_000) }
-    val message = remember { AppMessage("preview", "", "Messages", "你好！我们几点见面？", null, null, null) }
+    val message = remember { AppMessage("preview", "", "信息", "你好！我们几点见面？", null, null, null) }
     val icon = Ios.chatbubble
     val notice = remember(message, icon) { Notice("安娜", icon = icon, tint = Tints.Blue, style = NoticeStyle.MESSAGE, message = message) }
     val chargingStartedAt = remember(scene) { SystemClock.elapsedRealtime() }
@@ -56,6 +63,17 @@ fun AppearancePreview(s: IslandSettings, card: Boolean, scene: PreviewScene, eve
         s.copy(messageStyle = if (card) MessageStyle.CARD else MessageStyle.PILL) else s
     val canExpand = event == null && scene != PreviewScene.MESSAGE && scene != PreviewScene.CHARGING
     val positioned = canExpand && (settings.softExpansion || fixedViewport)
+    // 预留固定的竖直范围，拖动时只移动消息，保持状态栏和摄像头参照点不动。
+    val messagePreview = notificationStyle && scene == PreviewScene.MESSAGE
+    val bar = if (messagePreview) statusBarHeight() else 0.dp
+    val top = if (messagePreview) s.messageTopDp(bar.value).coerceAtLeast(0f).dp else 0.dp
+    val viewport = if (messagePreview) Modifier.width(LocalConfiguration.current.screenWidthDp.dp.coerceAtMost(500.dp))
+        .drawBehind {
+            val edge = bar.toPx()
+            drawLine(Color.White.copy(alpha = 0.32f), Offset(0f, edge), Offset(size.width, edge), 1.dp.toPx())
+            drawCircle(Color.Black, 9.dp.toPx(), Offset(size.width / 2, (s.topOffsetDp + s.heightDp / 2).dp.toPx()))
+        }.padding(top = top, bottom = ((MAX_MESSAGE_TOP_TENTHS / 10f).dp - top).coerceAtLeast(0.dp))
+    else Modifier
     val previewLabel = (event as? Act.NoticeA)?.n?.let { sample ->
         listOfNotNull(sample.title.takeIf(String::isNotBlank), sample.caption, sample.state).joinToString(", ").ifBlank { null }
     } ?: "实时预览，手机操作在预览中已停用"
@@ -77,7 +95,7 @@ fun AppearancePreview(s: IslandSettings, card: Boolean, scene: PreviewScene, eve
                 }
             } finally { lightCallback?.invoke(GlassTilt.Zero) }
         }
-    }, contentAlignment = if (positioned) Alignment.TopCenter else Alignment.TopStart) {
+    }.then(viewport), contentAlignment = if (positioned || messagePreview) Alignment.TopCenter else Alignment.TopStart) {
         CompositionLocalProvider(LocalIslandPreview provides true, LocalGlassTilt provides light,
             LocalPreviewKeyguard provides previewKeyguard) {
             IslandTheme {
@@ -89,7 +107,8 @@ fun AppearancePreview(s: IslandSettings, card: Boolean, scene: PreviewScene, eve
                 } else if (positioned) {
                     IslandRow(slot, settings, act, card, null, BatteryInfo(72), false, null, false, {}, {},
                         fixedViewport = fixedViewport)
-                } else IslandBody(act, card && canExpand, settings, null, BatteryInfo(72, false), false, {})
+                } else IslandBody(act, card && canExpand, settings, null, BatteryInfo(72, false), false, {},
+                    belowStatusBar = messagePreview && top >= bar)
             }
         }
     }

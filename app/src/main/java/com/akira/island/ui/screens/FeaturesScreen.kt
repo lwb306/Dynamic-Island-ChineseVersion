@@ -53,11 +53,20 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.Timelapse
 import androidx.compose.material.icons.rounded.ViewAgenda
+import androidx.compose.material.icons.rounded.SwapVert
 import com.akira.island.data.BubbleSide
 import com.akira.island.data.LandscapeMode
 import com.akira.island.data.LockScreenMode
 import com.akira.island.data.MessageIconMode
 import com.akira.island.data.MessageStyle
+import com.akira.island.data.MessagePosition
+import com.akira.island.data.MAX_MESSAGE_TOP_TENTHS
+import com.akira.island.data.messageTopDp
+import com.akira.island.data.withMessageTop
+import com.akira.island.island.statusBarHeight
+import com.akira.island.ui.GroupStepSlider
+import com.akira.island.ui.SettingsTabs
+import kotlin.math.roundToInt
 import com.akira.island.data.NewFeature
 import com.akira.island.data.SettingsRepo
 import com.akira.island.ui.ChoiceDialog
@@ -104,7 +113,7 @@ fun FeaturesScreen(open: (Screen) -> Unit) {
                     color = Tile.Blue, onClick = { open(Screen.GALAXY) }) { Arrow() }
             }
             GroupItem(Pos.Middle, Icons.Rounded.ChatBubble, "通知",
-                "在灵动岛显示应用消息，并支持直接回复",
+                "消息横幅的位置、样式和直接回复",
                 color = Tile.Blue, onClick = { open(Screen.NOTIFICATIONS) }) { Arrow() }
             GroupItem(Pos.Middle, Icons.Rounded.NotificationsActive, "系统事件",
                 "充电、Wi-Fi、耳机、支付和闹钟",
@@ -363,6 +372,20 @@ fun NotificationsScreen(onBack: () -> Unit, open: (Screen) -> Unit) {
                 value = s.msgLines.toFloat(), range = 1f..6f, steps = 4, label = "${s.msgLines}", color = Tile.Green,
             ) { v -> SettingsRepo.update { copy(msgLines = Math.round(v)) } }
         }
+
+        SectionHeader("通知位置")
+        val bar = statusBarHeight().value
+        val top = (s.messageTopDp(bar) * 10).roundToInt().coerceIn(0, MAX_MESSAGE_TOP_TENTHS)
+        SettingsTabs(MessagePosition.entries, s.messagePosition, { it.title }) { position ->
+            SettingsRepo.update {
+                if (position == MessagePosition.CUSTOM) withMessageTop(messageTopTenths ?: top)
+                else copy(messagePosition = position)
+            }
+        }
+        GroupStepSlider(
+            Pos.Single, Icons.Rounded.SwapVert, "距屏幕顶部", top, 0..MAX_MESSAGE_TOP_TENTHS, color = Tile.Blue,
+        ) { value -> SettingsRepo.update { withMessageTop(value) } }
+        SettingsHint("竖屏时，拖动滑块或点按加减号可单独调整消息位置。数值越小越靠上。点“对齐胶囊”恢复与收起时相同的高度。")
 
         SectionHeader("显示方式")
         Group {
