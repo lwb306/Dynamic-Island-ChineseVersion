@@ -8,11 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubble
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -35,8 +32,6 @@ import org.junit.Assert.*
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
-import java.util.concurrent.atomic.AtomicReference
-import kotlin.math.roundToInt
 
 @RunWith(AndroidJUnit4::class)
 class NotificationLayoutDeviceTest {
@@ -93,90 +88,6 @@ class NotificationLayoutDeviceTest {
         compose.waitForIdle()
     }
 
-    @Test fun messageTopCanBeSetIndependentlyWithoutMovingTheIslandOrChangingTheIcon() {
-        val original = IslandSettings(fineOffsetY = 56, fineHeight = 360, expandBelowStatusBar = true,
-            messageStyle = MessageStyle.PILL, messageIconPosition = MessageIconPosition.RIGHT,
-            autoUpdateCheck = false)
-        compose.runOnUiThread {
-            SettingsRepo.update { original }
-            compose.activity.setContent { IslandTheme { NotificationsScreen({}, {}) } }
-        }
-        fun select(title: String) = compose.onNodeWithText(title).performScrollTo().performClick()
-        compose.onNodeWithText("对齐胶囊").performScrollTo().assertIsSelected()
-        select("状态栏下方")
-        compose.runOnIdle { assertEquals(MessagePosition.STATUS_BAR, SettingsRepo.current.messagePosition) }
-        compose.onNodeWithContentDescription("距屏幕顶部").performScrollTo()
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(180f) }
-        compose.onNodeWithText("自定义").assertIsSelected()
-        compose.runOnIdle { assertEquals(original.withMessageTop(180), SettingsRepo.current) }
-        compose.onNodeWithContentDescription("距屏幕顶部：增加").performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(181, SettingsRepo.current.messageTopTenths) }
-        compose.onNodeWithContentDescription("距屏幕顶部：减少").performScrollTo().performClick()
-        select("对齐胶囊")
-        compose.runOnIdle { assertEquals(original.copy(messageTopTenths = 180), SettingsRepo.current) }
-        select("自定义")
-        compose.runOnIdle { assertEquals(original.withMessageTop(180), SettingsRepo.current) }
-    }
-
-    @Test fun allStylesAndDetailsShareTheCapsuleTopAndRespectTheManualDistance() {
-        val original = IslandSettings(fineOffsetY = 56, fineHeight = 360, expandBelowStatusBar = true,
-            expandStyle = ExpandStyle.INSTANT, reduceEffects = true, autoUpdateCheck = false)
-        val popup = Act.NoticeA(notice(message()))
-        val scene = mutableStateOf<Act>(Act.Idle)
-        val settings = mutableStateOf(original)
-        val slot = mutableStateOf(0.dp)
-        val bounds = AtomicReference(Rect.Zero)
-        val density = compose.activity.resources.displayMetrics.density
-        var status = 0f
-        compose.runOnUiThread {
-            compose.activity.setContent {
-                com.akira.island.island.IslandTheme {
-                    status = statusBarHeight().value
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        IslandRow(slot, settings.value, scene.value, false, null, BatteryInfo(70), false,
-                            null, false, { bounds.set(it) }, {})
-                    }
-                }
-            }
-        }
-        val idle = compose.runOnIdle { bounds.get().also { assertFalse(it.isEmpty) }.top }
-        for (style in MessageStyle.entries) {
-            for (position in MessagePosition.entries) {
-                val s = original.copy(messageStyle = style, messagePosition = position, messageTopTenths = 193)
-                compose.runOnIdle {
-                    scene.value = popup
-                    settings.value = s
-                    IslandBus.messageDetail.value = false
-                }
-                val expected = idle + (s.messageTopDp(status) - original.topOffsetDp) * density
-                compose.runOnIdle {
-                    assertEquals("$style $position", expected, bounds.get().top, 1f)
-                    IslandBus.messageDetail.value = true
-                }
-                compose.runOnIdle { assertEquals("$style $position detail", expected, bounds.get().top, 1f) }
-            }
-        }
-        val origin = islandVerticalPlacement(original, density, true).windowY
-        val padding = (ISLAND_PAD_DP * density).roundToInt()
-        for (step in listOf(0, 20, 36, 1200)) {
-            val manual = original.withMessageTop(step)
-            val window = islandVerticalPlacement(manual, density, true).windowY
-            compose.runOnIdle {
-                settings.value = manual
-                IslandBus.messageDetail.value = false
-                scene.value = popup
-            }
-            compose.runOnIdle {
-                val top = window + padding + bounds.get().top - idle
-                assertEquals("manual $step", (step / 10f * density).roundToInt().toFloat(), top, 0.01f)
-                scene.value = Act.Idle
-            }
-            compose.runOnIdle { assertEquals("idle $step", idle + origin, bounds.get().top + window, 0.01f) }
-        }
-        compose.runOnIdle { settings.value = original }
-        compose.runOnIdle { assertEquals(idle, bounds.get().top, 0.01f) }
-    }
-
     @Test fun centeredAvatarStaysBelowTheCameraAndHonorsAvatarAppAndNone() {
         val m = message()
         for (style in listOf(MessageStyle.CARD, MessageStyle.PILL)) {
@@ -222,8 +133,8 @@ class NotificationLayoutDeviceTest {
         }
         compose.onNodeWithText("图标靠右").assertDoesNotExist()
         compose.onNodeWithText("图标位置").performScrollTo().performClick()
-        compose.onNodeWithText(MessageIconPosition.RIGHT.title).assertIsDisplayed()
-        compose.onNodeWithText(MessageIconPosition.CENTER.title).performClick()
+        compose.onNodeWithText("右侧").assertIsDisplayed()
+        compose.onNodeWithText("在摄像头下方居中").performClick()
         compose.runOnIdle {
             assertEquals(MessageIconPosition.CENTER, SettingsRepo.current.notificationIconPosition)
             assertFalse(SettingsRepo.current.messageIconRight)

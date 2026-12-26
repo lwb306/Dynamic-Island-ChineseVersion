@@ -2,10 +2,6 @@ package com.akira.island.island
 
 import com.akira.island.data.IslandSettings
 import com.akira.island.data.MessageStyle
-import com.akira.island.data.MessagePosition
-import com.akira.island.data.MAX_MESSAGE_TOP_TENTHS
-import com.akira.island.data.withMessageTop
-import kotlin.math.roundToInt
 import com.akira.island.core.AppMessage
 import com.akira.island.core.Notice
 import com.akira.island.core.NoticeStyle
@@ -20,42 +16,16 @@ import androidx.compose.ui.unit.dp
 import com.akira.island.core.BatteryInfo
 
 class IslandPlacementTest {
-    @Test fun everyManualStepLeavesTheOriginalWindowAnchorIntact() {
-        val phone = IslandSettings(fineOffsetY = 56, expandBelowStatusBar = true)
-        assertEquals(-24, islandVerticalPlacement(phone, 3.75f, true).windowY)
-        for (density in listOf(1f, 2.625f, 3.75f, 4f)) {
-            val padding = (ISLAND_PAD_DP * density).roundToInt()
-            for (s in listOf(phone, phone.copy(fineOffsetY = 65, sizeCenterRemainder = 1),
-                phone.copy(fineOffsetY = 1200), phone.copy(notch = true, fineNotchOffsetY = -100))) {
-                val original = islandVerticalPlacement(s, density, true)
-                for (step in 0..MAX_MESSAGE_TOP_TENTHS) {
-                    val manual = s.withMessageTop(step)
-                    val pos = islandVerticalPlacement(manual, density, true)
-                    assertEquals(original.windowY, pos.windowY + pos.capsuleY)
-                    assertEquals((step / 10f * density).roundToInt(), pos.windowY + padding + pos.customY)
-                    assertTrue(pos.capsuleY >= 0 && pos.customY >= 0)
-                    assertEquals(original, islandVerticalPlacement(manual, density, false))
-                }
-            }
-        }
-    }
-
-    @Test fun messagesAndDetailsChooseTheirOwnAnchorInAllThreeStyles() {
+    @Test fun messagePopupsAndDetailsUseTheExpandedCardAnchor() {
         val message = AppMessage("test", "sender", "App", "Hello", null, null, null)
         val popup = Act.NoticeA(Notice("", icon = Icons.Rounded.ChatBubble, tint = Color.White,
             style = NoticeStyle.MESSAGE, message = message))
         for (style in MessageStyle.entries) {
-            for (expandedBelow in listOf(true, false)) {
-                for (position in MessagePosition.entries) {
-                    val settings = IslandSettings(messageStyle = style, expandBelowStatusBar = expandedBelow,
-                        messagePosition = position)
-                    assertEquals(expandedBelow, shouldDropBelowStatusBar(Act.Idle, true, settings))
-                    for (detail in listOf(true, false)) {
-                        assertEquals(position == MessagePosition.STATUS_BAR,
-                            shouldDropBelowStatusBar(popup, false, settings, detail))
-                    }
-                }
-            }
+            val settings = IslandSettings(messageStyle = style, expandBelowStatusBar = true)
+            assertEquals(shouldDropBelowStatusBar(Act.Idle, true, settings),
+                shouldDropBelowStatusBar(popup, false, settings))
+            assertTrue(shouldDropBelowStatusBar(popup, false, settings, detail = true))
+            assertTrue(shouldDropBelowStatusBar(popup, false, settings.copy(expandBelowStatusBar = false)))
         }
     }
 

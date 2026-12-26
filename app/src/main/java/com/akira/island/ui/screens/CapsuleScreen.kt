@@ -219,7 +219,7 @@ fun AnimScreen(onBack: () -> Unit) {
     }) {
         SectionHeader("位置")
         GroupToggle(Pos.Single, Icons.Rounded.Height, "在状态栏下方显示卡片",
-            "竖屏时将展开卡片移至状态栏下方。消息横幅的位置可在“功能 → 通知”中单独调整。",
+            "竖屏时将展开卡片移至状态栏下方，与新消息顶部对齐。新消息始终在状态栏下方弹出。",
             s.expandBelowStatusBar, color = Tile.Blue) { SettingsRepo.update { copy(expandBelowStatusBar = it) } }
         SectionHeader("动态效果")
         Group {
